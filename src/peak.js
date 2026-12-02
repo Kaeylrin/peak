@@ -33,7 +33,8 @@ var IC={
  checklist:'M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4',
  fold:'M3 6l4 3-4 3zM11 7h10M11 12h10M11 17h10',
  music:'M9 18V5l12-2v13M9 9l12-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0ZM21 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z',
- 'next-track':'M5 5l11 7-11 7zM19 5v14'
+ 'next-track':'M5 5l11 7-11 7zM19 5v14',
+ search:'M15.5 15.5L21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z'
 };
 function svg(n,s,fill){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+IC[n]+'"/></svg>'}
 function hydrate(scope){
@@ -249,8 +250,8 @@ function nextCard(t,why,r,preview=false){
     (r>1.05?'<span class="chip mono">about '+fmt(t.est*r)+' at your pace</span>':'')+'</div>'+
     '<p class="why">'+why+'</p><div class="actions">'+
     control(svg('play',18,true)+'Start '+len+' min focus','primary','start-task')+control('Just 10 minutes','line','start10')+
-    (preview?'':'<div class="seg" role="group" aria-label="Session length">'+[25,50,90].map((n)=>
-      '<button type="button" data-act="len" data-n="'+n+'" aria-pressed="'+(S.settings.focus===n)+'">'+n+'</button>').join('')+'</div>')+'</div></section>';
+    '</div>'+(preview?'':'<div class="focus-presets"><span class="muted">Default session</span><div class="seg" role="group" aria-label="Default focus duration">'+[15,25,50,90].map((n)=>
+      '<button type="button" data-act="len" data-n="'+n+'" aria-label="'+n+' minutes" aria-pressed="'+(S.settings.focus===n)+'">'+n+'m</button>').join('')+'</div></div>')+'</section>';
 }
 function renderPreview(){
   $('preview-nav').innerHTML=navHTML(true);
@@ -283,7 +284,8 @@ function viewToday(){
     nextHTML='<section class="card glass next empty"><span class="label">'+(dn.length?'Plan complete':'Plan your day')+'</span><h2 class="big">'+(dn.length?'Everything planned is done.':'What are the 3 things that would make today a good day?')+'</h2>'+
       '<p class="muted">'+(dn.length?'Close the day, or add one more small task.':'Add a few tasks below, or pull some from your backlog.')+'</p>'+
       (sg.length?'<div class="sugg">'+sg.map(function(t){return '<div class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+t.est+' min</span></div>'+taskEditControls(t)+'<button class="btn sm line" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button></div>'}).join('')+'</div>':'')+
-      (dn.length?'<div class="actions"><button class="btn primary" type="button" data-act="shutdown">'+svg('flag',16)+'End day</button></div>':'')+'</section>';
+      '<div class="actions"><button class="btn primary" type="button" data-act="focus-add">'+svg('plus',16)+'Add a task</button>'+
+      (dn.length?'<button class="btn line" type="button" data-act="shutdown">'+svg('flag',16)+'End day</button>':'')+'</div></section>';
   }else if(match){
     const {t,why}=match;
     nextHTML=nextCard(t,why,r);
@@ -296,20 +298,51 @@ function viewToday(){
     (throttle?'<div class="card-head"><span class="muted">Throttle · up to 3 light tasks</span><button class="btn line sm" type="button" data-act="show-plan" aria-pressed="'+showFullPlan+'">'+(showFullPlan?'Show easy wins':'Show full plan')+'</button></div>':'')+
     (visible.length?'<ul class="rows">'+visible.map((t)=>taskRow(t,open.indexOf(t),open.length)).join('')+'</ul>':'<p class="muted">'+(open.length?'No light tasks in today’s plan.':'Nothing planned yet.')+'</p>')+
     (dn.length?'<div class="label rowlist-title">Done today</div><ul class="rows">'+dn.map(function(t){return '<li class="row done"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task incomplete" aria-label="Mark not done: '+esc(t.title)+'">'+svg('check',16)+'</button><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+fmt(t.actual||0)+' of focus</span></div>'+taskEditControls(t)+'</li>'}).join('')+'</ul>':'')+'</section>';
-  var energyCard='<section class="card glass energy-card" aria-label="Energy"><div><div class="label">Clock Speed</div><h2>How is your energy?</h2><p class="muted" style="margin-top:4px">Check in to get a task that fits.</p></div>'+energyButtons(level,'energy')+'</section>';
-  var habitCard='<section class="card glass" aria-label="Habits"><h2>Daily habits</h2>'+
+  var energyCard='<section class="card glass energy-card check-in-card" aria-label="Energy"><div><div class="label">Clock Speed</div><h2>How is your energy?</h2><p class="muted">Check in to get a task that fits.</p></div>'+energyButtons(level,'energy')+'</section>';
+  const habitsDone=S.habits.filter((habit)=>habit.days[k]).length;
+  var habitCard='<section class="card glass" aria-label="Habits"><div class="card-head"><h2>Daily habits</h2>'+
+    (S.habits.length?'<span class="chip mono">'+habitsDone+' / '+S.habits.length+' today</span>':'')+'</div>'+
     (S.habits.length?S.habits.map(function(h){var on=!!h.days[k],hs=habitStreak(h);return '<div class="habit'+(on?' on':'')+'"><button class="cb" type="button" data-act="habit" data-id="'+esc(h.id)+'" aria-pressed="'+on+'" aria-label="'+esc(h.name)+'">'+svg('check',14)+'</button><span class="hname">'+esc(h.name)+'</span><small>'+(hs?hs+'d':'')+'</small><button class="tool minor" type="button" data-act="habit-del" data-id="'+esc(h.id)+'" aria-label="Remove habit" data-tooltip="Remove habit">'+svg('close',14)+'</button></div>'}).join(''):'<p class="muted">Add one small habit you want to keep.</p>')+
     '<form class="addform" data-form="habit" autocomplete="off">'+requiredField('habit-in','Enter a habit name.',
       '<input class="t-input" id="habit-in" type="text" placeholder="New habit" aria-label="New habit" aria-describedby="habit-in-error" data-cuelume-type required>')+
     '<button class="btn line" type="submit" aria-label="Add habit" data-tooltip="Add habit">'+svg('plus',16)+'</button></form></section>';
-  return head+noticeHTML()+nextHTML+capHTML+'<div class="cols">'+planCard+'<div class="stack-col">'+energyCard+'<div id="music-slot"></div>'+habitCard+'</div></div>'+footerHTML();
+  return head+noticeHTML()+'<div class="today-grid"><div class="today-next">'+nextHTML+'</div>'+
+    '<div class="today-energy">'+energyCard+'</div><div class="today-capacity">'+capHTML+'</div>'+
+    '<div class="today-plan">'+planCard+'</div><div class="today-routines stack-col">'+habitCard+'<div id="music-slot"></div></div></div>'+footerHTML();
 }
+let backlogQuery='';
+const backlogFilters=[['all','All'],...Object.entries(LOADS)];
 function viewBacklog(){
-  var f=S.filter||'all',list=backlog().filter(function(t){return f==='all'||t.load===f});
-  var head='<div class="head"><div><div class="label">Ideas and later</div><h1>Backlog</h1><p class="sub">'+backlog().length+' tasks waiting. Pull in only what fits today.</p></div><div class="head-actions">'+captureButton()+'</div></div>';
-  var card='<section class="card glass"><div class="card-head"><h2>All tasks</h2><div class="seg" role="group" aria-label="Filter by weight">'+[['all','All'],['heavy','Heavy'],['medium','Medium'],['light','Light']].map(function(x){return '<button type="button" data-act="filter" data-f="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'+addForm('backlog','Add to backlog')+
-    (list.length?'<ul class="rows">'+list.map(function(t){return '<li class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+t.est+' min</span></div>'+taskEditControls(t)+'<button class="btn sm line" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button><button class="tool minor" type="button" data-act="del" data-id="'+esc(t.id)+'" aria-label="Delete task" data-tooltip="Delete task">'+svg('trash',16)+'</button></li>'}).join('')+'</ul>':'<p class="muted">Nothing here. Park ideas as they come, so they stay out of your head.</p>')+'</section>';
-  return head+noticeHTML()+card+footerHTML();
+  const tasks=backlog();
+  const filter=S.filter||'all';
+  const head='<div class="head"><div><div class="label">Ideas and later</div><h1>Backlog</h1><p class="sub">Save future work and pull in only what fits today.</p></div><div class="head-actions">'+captureButton()+'</div></div>';
+  const filters=backlogFilters.map(([key,label])=>'<button type="button" data-act="filter" data-f="'+key+
+    '" aria-pressed="'+(filter===key)+'">'+label+' <span>'+tasks.filter((task)=>key==='all'||task.load===key).length+'</span></button>').join('');
+  const rows=tasks.map((task)=>'<li class="row backlog-row" data-load="'+task.load+'">'+taskTitle(task)+taskEditControls(task)+
+    '<div class="tools"><button class="btn sm line" type="button" data-act="plan" data-id="'+esc(task.id)+'">Add to today</button>'+
+    '<button class="tool" type="button" data-act="del" data-id="'+esc(task.id)+'" aria-label="Delete task" data-tooltip="Delete task">'+svg('trash',16)+'</button></div></li>').join('');
+  return head+noticeHTML()+'<section class="card glass"><h2>Add to Backlog</h2>'+addForm('backlog','Add a task for later')+'</section>'+
+    '<section class="card glass"><div class="card-head"><h2>Saved tasks</h2><span class="muted" id="backlog-count" role="status"></span></div>'+
+    (tasks.length?'<div class="backlog-controls"><label class="backlog-search">'+svg('search',18)+
+      '<input type="search" id="backlog-search" placeholder="Search tasks" aria-label="Search backlog tasks" value="'+esc(backlogQuery)+'"></label>'+
+      '<div class="seg backlog-filters" role="group" aria-label="Filter by weight">'+filters+'</div></div>'+
+      '<ul class="rows" id="backlog-rows">'+rows+'</ul><div id="backlog-no-match" class="workspace-empty" hidden><p>No tasks match your search or weight filter.</p>'+
+      '<button class="btn line sm" type="button" data-act="clear-backlog-filters">Clear filters</button></div>':
+      '<p class="workspace-empty">No saved tasks yet. Add an idea above, or send a note here from Quick Capture.</p>')+'</section>'+footerHTML();
+}
+function updateBacklogResults(){
+  const results=$('backlog-rows');
+  if(!results)return;
+  const filter=S.filter||'all';
+  const query=backlogQuery.trim().toLocaleLowerCase();
+  let count=0;
+  for(const row of results.children){
+    row.hidden=(filter!=='all'&&row.dataset.load!==filter)||!row.querySelector('.ttl').textContent.toLocaleLowerCase().includes(query);
+    if(!row.hidden)count++;
+  }
+  for(const button of page.querySelectorAll('[data-act="filter"]'))button.setAttribute('aria-pressed',String(filter===button.dataset.f));
+  $('backlog-no-match').hidden=count!==0;
+  $('backlog-count').textContent=count+' of '+results.children.length+' tasks';
 }
 function viewPipeline(){
   const active=S.active;
@@ -317,18 +350,22 @@ function viewPipeline(){
   const cooling=active&&['break','breakdone'].includes(active.phase);
   const queued=S.tasks.filter((t)=>!t.done&&t.id!==active?.taskId);
   const done=S.tasks.filter((t)=>t.done&&t.id!==active?.taskId).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
-  const column=(label,count,items)=>'<section class="card glass pipeline-column"><div class="card-head"><h2>'+label+'</h2><span class="chip">'+count+'</span></div>'+items+'</section>';
+  const column=(label,icon,count,items,isActive=false)=>'<section class="card glass pipeline-column'+(isActive?' is-active':'')+
+    '"><div class="card-head"><h2>'+svg(icon,18)+label+'</h2><span class="chip mono">'+count+'</span></div>'+items+'</section>';
   const card=(t,controls)=>'<li class="pipeline-task">'+taskTitle(t)+taskEditControls(t)+controls+'</li>';
-  const activeCard=active?'<div class="pipeline-task"><strong>'+esc(active.title)+'</strong></div>':'';
-  const queueCards=queued.map((t)=>card(t,'<div class="actions">'+
+  const activeCard=active?'<div class="pipeline-task"><strong>'+esc(active.title)+'</strong>'+
+    '<span class="muted">'+(active.paused?'Paused':active.phase==='break'?'On a break':active.phase==='focus'?'Session running':'Check-in ready')+'</span>'+
+    '<button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'';
+  const queueCards=queued.map((t)=>card(t,'<div class="pipeline-origin">'+
+    (!t.planned?'Backlog':t.slot&&t.slot.slice(0,10)>dayKey()?'Scheduled':'Today')+'</div><div class="actions">'+
     (t.planned?'':'<button class="btn line sm" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button>')+
     (!active&&energyFits(t,energy())?'<button class="btn line sm" type="button" data-act="start-task" data-id="'+esc(t.id)+'">Start focus</button>':'')+
     '</div>')).join('');
   return '<div class="head"><div><div class="label">Task flow</div><h1>Pipeline</h1><p class="sub">Follow each task from your queue through focus and cooldown.</p></div></div>'+
-    '<div class="pipeline">'+column('Queue',queued.length,queueCards?'<ul class="rows">'+queueCards+'</ul>':'<p class="muted">Your queue is empty.</p>')+
-    column('Overclocking',focus?1:0,focus?activeCard:'<p class="muted">No active focus session.</p>')+
-    column('Cooldown',cooling?1:0,cooling?activeCard:'<p class="muted">No active break.</p>')+
-    column('Done',done.length,done.length?'<ul class="rows">'+done.map((t)=>card(t,'')).join('')+'</ul>':'<p class="muted">Completed tasks appear here.</p>')+
+    '<div class="pipeline">'+column('Queue','list',queued.length,queueCards?'<ul class="rows">'+queueCards+'</ul>':'<p class="workspace-empty">No pending tasks.</p>')+
+    column('In focus','bolt',focus?1:0,focus?activeCard:'<p class="workspace-empty">No active focus session.</p>',focus)+
+    column('Cooldown','clock',cooling?1:0,cooling?activeCard:'<p class="workspace-empty">No active break.</p>',cooling)+
+    column('Done','check',done.length,done.length?'<ul class="rows">'+done.map((t)=>card(t,'')).join('')+'</ul>':'<p class="workspace-empty">Completed tasks appear here.</p>')+
     '</div>'+footerHTML();
 }
 let mapDay='';
@@ -353,8 +390,12 @@ function viewEnergyMap(){
       '<input class="t-input" id="slot-time" name="time" type="time" aria-describedby="slot-time-error" required>')+'</div><div class="actions">'+
     '<button class="btn line sm" type="button" data-act="suggest-slot">Suggest a time</button><button class="btn primary sm" type="submit">Schedule</button></div>'+
     '<p class="muted" id="slot-feedback" role="status"></p></form>':'<p class="muted">Add a task in Today or Backlog to schedule it here.</p>';
+  const heatmap='<section class="card glass"><h2>Energy by hour</h2><p class="muted">Average Clock Speed rating at each local hour.</p>'+
+    (!averages.some((level)=>level!==null)?'<p class="workspace-empty">Check in on Today to start seeing patterns here.</p>':'')+
+    '<div class="energy-hours" aria-label="Average energy by local hour">'+hours+'</div>'+
+    '<div class="energy-legend" aria-label="Energy scale"><span data-level="2">1–2 Low</span><span data-level="3">3 Okay</span><span data-level="5">4–5 High</span></div></section>';
   return '<div class="head"><div><div class="label">Plan around your energy</div><h1>Energy Map</h1><p class="sub">See your typical energy by hour and schedule tasks for a day.</p></div></div>'+
-    '<section class="card glass"><h2>Energy by hour</h2><p class="muted">Averages from your Clock Speed check-ins. Each hour uses your latest reading for that hour each day.</p><div class="energy-hours" aria-label="Average energy by local hour">'+hours+'</div></section>'+
+    '<div class="energy-layout">'+
     '<section class="card glass"><div class="card-head"><h2>Schedule tasks</h2><label class="date-choice">Date <input type="date" id="map-day" value="'+day+'"></label></div>'+planControls+
     (dayTasks.length?'<ul class="rows">'+dayTasks.map((t)=>'<li class="row">'+taskTitle(t)+taskEditControls(t)+
       '<button class="btn line sm" type="button" data-act="unschedule" data-id="'+esc(t.id)+'">Unschedule</button>'+
@@ -363,23 +404,30 @@ function viewEnergyMap(){
     (scheduled.some((task)=>task.slot.slice(0,10)!==day)?accordion('scheduled-dates','Other scheduled days',
       '<div class="actions">'+[...new Set(scheduled.map((task)=>task.slot.slice(0,10)))].filter((date)=>date!==day)
         .map((date)=>'<button class="btn line sm" type="button" data-act="map-date" data-v="'+date+'">'+date+'</button>').join('')+'</div>'):'')+
-    '</section>'+footerHTML();
+    '</section>'+heatmap+'</div>'+footerHTML();
 }
 function viewReview(){
   var days=[],i,map={};
-  for(i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var o={k:dayKey(d),l:'SMTWTFS'.charAt(d.getDay()),min:0,today:i===0};days.push(o);map[o.k]=o}
-  var total=0,count=0,dis=0,hours={},h;for(h=6;h<=21;h++)hours[h]=0;
+  for(i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var o={k:dayKey(d),l:d.toLocaleDateString(undefined,{weekday:'short'}),min:0,today:i===0};days.push(o);map[o.k]=o}
+  var total=0,count=0,dis=0,h;
+  const hours=Array(24).fill(0);
   const week=S.sessions.filter((session)=>map[dayKey(new Date(session.start))]);
-  week.forEach(function(s){var k=dayKey(new Date(s.start));map[k].min+=s.dur;total+=s.dur;count++;dis+=s.distractions||0;var hh=new Date(s.start).getHours();if(hh>=6&&hh<=21)hours[hh]+=s.dur});
-  var maxd=Math.max.apply(null,days.map(function(x){return x.min}).concat([1])),maxh=Math.max.apply(null,Object.keys(hours).map(function(x){return hours[x]}).concat([1]));
-  var best=-1,bestv=0;for(h=6;h<=20;h++){var v=hours[h]+hours[h+1];if(v>bestv){bestv=v;best=h}}
+  week.forEach(function(s){const start=new Date(s.start);map[dayKey(start)].min+=s.dur;total+=s.dur;count++;dis+=s.distractions||0;hours[start.getHours()]+=s.dur});
+  const maxd=Math.max(1,...days.map((day)=>day.min)),maxh=Math.max(1,...hours);
+  var best=-1,bestv=0;for(h=0;h<24;h++){var v=hours[h]+hours[(h+1)%24];if(v>bestv){bestv=v;best=h}}
   var rr=rawRatio(),avgD=count?dis/count:0;
   var head='<div class="head"><div><div class="label">Benchmark · Last 7 days</div><h1>Review</h1><p class="sub">Your focus hours, completed tasks, and cooldowns.</p></div></div>';
   var stats='<section class="card glass"><div class="stats"><div class="stat"><b>'+fmt(total)+'</b><span>Focus time</span></div><div class="stat"><b>'+count+'</b><span>Sessions</span></div><div class="stat"><b>'+(count?avgD.toFixed(1):'0')+'</b><span>Distractions per session</span></div><div class="stat"><b>'+(rr?rr.toFixed(1)+'×':'None yet')+'</b><span>Real time vs estimate</span></div></div></section>';
-  var chart='<section class="card glass"><h2>Focus minutes per day</h2><div class="chart" role="img" aria-label="Focus minutes for each of the last 7 days">'+days.map(function(x){return '<div class="c'+(x.today?' hi':'')+'"><b>'+x.min+'</b><i style="height:'+Math.max(3,Math.round(x.min/maxd*110))+'px"></i><span>'+x.l+'</span></div>'}).join('')+'</div></section>';
-  var hrs='<section class="card glass"><h2>When you focus best</h2><div class="hours" role="img" aria-label="Focus minutes by hour of day">'+Object.keys(hours).map(function(x){x=+x;var inBest=bestv>0&&(x===best||x===best+1);return '<div class="c'+(inBest?' hi':'')+'"><i style="height:'+Math.max(2,Math.round(hours[x]/maxh*80))+'px"></i><span>'+(x%3===0?(x>12?x-12:x):'')+'</span></div>'}).join('')+'</div><p class="muted mono" style="font-size:12px">Hour of day, 6 AM to 9 PM</p></section>';
+  var chart='<section class="card glass"><h2>Focus minutes per day</h2>'+(!count?'<p class="workspace-empty">Your weekly chart starts after your first focus session.</p>':
+    '<div class="chart" role="img" aria-label="'+esc(days.map((day)=>day.l+' '+day.min+' minutes').join(', '))+'">'+days.map(function(x){return '<div class="c'+(x.today?' hi':'')+'"><b>'+x.min+'</b><i style="height:'+Math.max(3,Math.round(x.min/maxd*110))+'px"></i><span>'+esc(x.l)+'</span></div>'}).join('')+'</div>')+'</section>';
+  var hrs='<section class="card glass"><h2>When you focus</h2>'+(bestv?
+    '<div class="hours" role="img" aria-label="'+esc(hours.flatMap((minutes,hour)=>minutes?[hr(hour)+' '+minutes+' minutes']:[]).join(', '))+'">'+hours.map(function(minutes,hour){
+      const inBest=hour===best||hour===(best+1)%24;
+      return '<div class="c'+(inBest?' hi':'')+'" title="'+hr(hour)+', '+minutes+' min"><i style="height:'+Math.max(2,Math.round(minutes/maxh*80))+'px"></i></div>';
+    }).join('')+'</div><div class="hour-axis" aria-hidden="true"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>':
+    '<p class="workspace-empty">Log some focus time to see which hours you use most.</p>')+'</section>';
   var ins=[];
-  if(best>=0&&bestv>0)ins.push(['clock','You focus most between '+hr(best)+' and '+hr(best+2)+'. Put your hardest task in that window.']);
+  if(best>=0&&bestv>0)ins.push(['clock','You logged the most focus time between '+hr(best)+' and '+hr(best+2)+'.']);
   if(rr)ins.push(['alert','Your tasks take about '+rr.toFixed(1)+' times your estimate. Peak pads your day by '+Math.round((ratio()-1)*100)+'% so the plan stays honest.']);
   if(count)ins.push(['eye',avgD<1?'You rarely get distracted. Keep the parking lot habit.':'You log '+avgD.toFixed(1)+' distractions per session. Write the thought in the parking lot instead of acting on it.']);
   if(!ins.length)ins.push(['bolt','Finish a focus session and your patterns appear here.']);
@@ -405,7 +453,8 @@ function renderPage(){
   hideTaskTooltip();
   focusMusic.parkIfInside(page);
   const views={today:viewToday,backlog:viewBacklog,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
-  page.innerHTML=(S.active&&focusMinimized?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
+  page.innerHTML=(S.active&&focusMinimized&&S.view!=='pipeline'?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
+  if(S.view==='backlog')updateBacklogResults();
   if(!ov.open)syncFocusMusic();
 }
 
@@ -637,6 +686,7 @@ window.addEventListener('storage',(event)=>{
   focusMinimized=false;
   resetArm=false;
   pendingBackup=null;
+  backlogQuery='';
   ovMode=null;
   syncSound();
   route();
@@ -730,6 +780,7 @@ function act(name,ds,control){
     dissolveInput(input,text,offset);
     cue('close');return;
   }
+  case 'focus-add':$('addin').focus();return;
   case 'note-format':{
     const field=$(ds.id);
     field.closest('.note-editor').querySelector('.note-more').open=false;
@@ -799,7 +850,11 @@ function act(name,ds,control){
       cue('close');toast(a?.taskId===t.id?'Task deleted and timer stopped.':'Task deleted.');
     }
     break;
-  case 'filter':S.filter=ds.f;break;
+  case 'filter':
+    S.filter=ds.f;save();updateBacklogResults();return;
+  case 'clear-backlog-filters':
+    backlogQuery='';S.filter='all';$('backlog-search').value='';
+    save();updateBacklogResults();$('backlog-search').focus();return;
   case 'habit':var h=S.habits.find(function(x){return x.id===ds.id}),k=dayKey();if(h){if(h.days[k])delete h.days[k];else h.days[k]=true;cue('toggle')}break;
   case 'habit-del':S.habits=S.habits.filter(function(x){return x.id!==ds.id});cue('close');break;
   case 'clear-sample':
@@ -807,7 +862,7 @@ function act(name,ds,control){
   case 'reset':{
     if(!resetArm){resetArm=true;renderOverlay();return}
     const {sound,effects}=S.settings;
-    S=blank();Object.assign(S.settings,{sound,effects});resetArm=false;ovMode=null;focusMinimized=false;focusMusic.stop();
+    S=blank();Object.assign(S.settings,{sound,effects});resetArm=false;ovMode=null;focusMinimized=false;backlogQuery='';focusMusic.stop();
     if(writeLS(KEY,JSON.stringify(S))){
       writeLS(RESET_KEY,uid());
       toast('All data deleted');
@@ -836,6 +891,13 @@ function act(name,ds,control){
   default:return;
   }
   save();render();
+  if(['energy','len','habit','up','down'].includes(name)){
+    const replacement=[...page.querySelectorAll('[data-act="'+name+'"]')].find((button)=>
+      button.dataset.id===ds.id&&button.dataset.n===ds.n&&!button.disabled);
+    const alternative=name==='up'||name==='down'?[...page.querySelectorAll('.task-row [data-act="toggle"]')].find(
+      (button)=>button.dataset.id===ds.id):null;
+    (replacement||alternative)?.focus({preventScroll:true});
+  }
 }
 document.addEventListener('click',function(e){
   const home=e.target.closest('a.brand[href="#home"]');
@@ -961,6 +1023,7 @@ function updateAddPreview(){
 }
 document.addEventListener('input',(event)=>{
   const field=event.target;
+  if(field.id==='backlog-search'){backlogQuery=field.value;updateBacklogResults();return;}
   resetFieldEffects(field);
   if(field.id==='addin'||field.id==='add-minutes')updateAddPreview();
   if(field.id==='edit-note'||field.id==='focus-note'){
