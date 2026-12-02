@@ -285,6 +285,16 @@ section.block{padding-block:96px 24px;scroll-margin-top:12px}
 .ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--chip)}
 .feat h3{margin:4px 0 0;font-family:var(--display);font-size:19px;font-weight:600;letter-spacing:-.02em}
 .feat p{margin:0;color:var(--muted)}
+.comparison{margin-top:20px;overflow-x:auto;border-radius:20px}
+.comparison table{width:100%;min-width:580px;border-collapse:collapse;text-align:left}
+.comparison caption{padding:18px 20px 12px;text-align:left;font:600 1.3rem var(--display);letter-spacing:-.02em}
+.comparison th,.comparison td{padding:12px 20px;border-top:1px solid var(--line);vertical-align:top}
+.comparison thead{background:var(--chip)}
+.comparison th{font-weight:600}
+.comparison td{color:var(--muted)}
+.comparison tbody td:last-child{color:var(--fg)}
+.comparison a{text-underline-offset:3px}
+.comparison a:hover{text-decoration:underline}
 .guide-lead{max-width:57ch;color:var(--muted);font-size:16px}
 .guide-start,.guide-lessons{font-size:15px}
 .guide-start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start;gap:16px;margin-block:24px}
