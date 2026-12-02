@@ -127,3 +127,33 @@
 @media (prefers-reduced-motion: reduce) {
   .task-tooltip { transition: none; }
 }
+
+/* Menu Dropdown adapted for a native details trigger. https://transitions.dev/ */
+.note-more[open] .t-dropdown {
+  --dropdown-open-dur: 250ms;
+  --dropdown-pre-scale: .97;
+  --dropdown-ease: cubic-bezier(.22, 1, .36, 1);
+  transform-origin: top left;
+  animation: dropdown-open var(--dropdown-open-dur) var(--dropdown-ease) both;
+}
+@keyframes dropdown-open {
+  from { opacity: 0; transform: scale(var(--dropdown-pre-scale)); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* BeUI Text Reveal adapted to native CSS. https://beui.dev/components/motion/text-animation */
+.reveal-word { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero h1 .reveal-word {
+    animation: word-reveal 390ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .hero h1 .reveal-word:nth-child(2) { animation-delay: 65ms; }
+  .hero h1 .reveal-word:nth-child(3) { animation-delay: 130ms; }
+}
+@keyframes word-reveal {
+  from { opacity: 0; filter: blur(6px); transform: translateY(20%); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-more[open] .t-dropdown { animation: none; }
+}

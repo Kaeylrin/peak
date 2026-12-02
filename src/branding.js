@@ -9,7 +9,7 @@ const artwork = {
   },
 }
 
-export function brandImageProps(kind, theme) {
+function brandImageProps(kind, theme) {
   const [file, width, height] = artwork[kind][theme === 'light' ? 'light' : 'dark']
   return { src: import.meta.env.BASE_URL + 'branding/' + file + '?v=abstract-summit-clear', width, height }
 }

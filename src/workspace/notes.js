@@ -2,26 +2,50 @@ const marks = {
   bold: ['**', '**', 'bold text'],
   italic: ['*', '*', 'italic text'],
   underline: ['++', '++', 'underlined text'],
-  heading: ['# ', '', 'Heading'],
-  heading2: ['## ', '', 'Heading'],
-  heading3: ['### ', '', 'Heading'],
-  checklist: ['- [ ] ', '', 'Checklist item'],
 }
+
+const blocks = {
+  text: ['', 'Text'],
+  heading: ['# ', 'Heading'],
+  heading2: ['## ', 'Heading'],
+  heading3: ['### ', 'Heading'],
+  heading4: ['#### ', 'Heading'],
+  bullet: ['- ', 'List item'],
+  numbered: ['1. ', 'List item'],
+  checklist: ['- [ ] ', 'Checklist item'],
+  toggle: ['> ', 'Toggle title'],
+}
+const blockPrefix = /^(?:#{1,4} |- \[[ xX]\] |[-*] |\d+\. |> )/
 
 export function formatSelection(field, format) {
   const [start, end] = [field.selectionStart, field.selectionEnd]
-  const [before, after, placeholder] = marks[format]
-  const lineStart = start === 0 ? 0 : field.value.lastIndexOf('\n', start - 1) + 1
-  const lineFormat = after === ''
-  const from = lineFormat ? lineStart : start
+  const block = blocks[format]
+  const [before, after, placeholder] = block ? [block[0], '', block[1]] : marks[format]
+  const from = block && start > 0 ? field.value.lastIndexOf('\n', start - 1) + 1 : start
   const lineEnd = field.value.indexOf('\n', Math.max(start, end - 1))
-  const to = lineFormat ? (lineEnd === -1 ? field.value.length : lineEnd) : end
-  const selected = field.value.slice(from, to) || placeholder
-  const value = lineFormat ? selected.split('\n').map((line) =>
-    before + line.replace(/^(?:#{1,3} |- \[[ xX]\] )/, '')).join('\n') : before + selected + after
+  const to = block ? (lineEnd === -1 ? field.value.length : lineEnd) : end
+  const selected = field.value.slice(from, to)
+  let value
+  let selectionLength
+  if (block) {
+    const lines = selected.split('\n').map((line) => line.replace(blockPrefix, ''))
+    if (!selected && format !== 'text') lines[0] = placeholder
+    if (format === 'toggle') {
+      const [title, ...body] = lines
+      value = before + title + '\n' + (body.length ? body : ['Toggle content']).map((line) => '  ' + line).join('\n')
+      selectionLength = title.length
+    } else {
+      value = lines.map((line, index) => (format === 'numbered' ? (index + 1) + '. ' : before) + line).join('\n')
+      selectionLength = value.length - before.length
+    }
+  } else {
+    value = before + (selected || placeholder) + after
+    selectionLength = value.length - before.length - after.length
+  }
   field.setRangeText(value, from, to, 'end')
   field.focus()
-  field.setSelectionRange(from + before.length, from + value.length - after.length)
+  const selectionStart = from + before.length
+  field.setSelectionRange(selectionStart, selectionStart + selectionLength)
   field.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
@@ -32,17 +56,38 @@ function inline(text, escape) {
 }
 
 export function notePreview(note, escape, editable = false) {
-  return note.split('\n').filter((line, i, lines) => line || i < lines.length - 1)
-    .map((line) => inline(line, escape))
-    .map((line, index) => {
-      const heading = line.match(/^(#{1,3}) (.*)$/)
-      const check = line.match(/^- \[([ xX])\] (.*)$/)
-      if (heading) {
-        const tag = 'h' + (heading[1].length + 2)
-        return '<' + tag + '>' + heading[2] + '</' + tag + '>'
-      }
-      if (check) return '<label class="note-check"><input type="checkbox" data-note-line="' + index + '"' +
-        (check[1] === ' ' ? '' : ' checked') + (editable ? '' : ' disabled') + '><span>' + check[2] + '</span></label>'
-      return '<p>' + (line || '<br>') + '</p>'
-    }).join('')
+  if (!note) return ''
+  const lines = note.split('\n')
+  const result = []
+  let list = ''
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]
+    const heading = line.match(/^(#{1,4}) (.*)$/)
+    const check = line.match(/^- \[([ xX])\] (.*)$/)
+    const item = !check && line.match(/^(?:([-*])|(\d+)\.) (.*)$/)
+    const nextList = item ? (item[2] ? 'ol' : 'ul') : ''
+    if (list !== nextList) {
+      if (list) result.push('</' + list + '>')
+      if (nextList) result.push('<' + nextList + '>')
+      list = nextList
+    }
+    if (heading) {
+      const tag = 'h' + (heading[1].length + 2)
+      result.push('<' + tag + '>' + inline(heading[2], escape) + '</' + tag + '>')
+    } else if (check) {
+      result.push('<label class="note-check"><input type="checkbox" data-note-line="' + index + '"' +
+        (check[1] === ' ' ? '' : ' checked') + (editable ? '' : ' disabled') + '><span>' + inline(check[2], escape) + '</span></label>')
+    } else if (item) {
+      result.push('<li>' + inline(item[3], escape) + '</li>')
+    } else if (line.startsWith('> ')) {
+      const body = []
+      while (lines[index + 1]?.startsWith('  ')) body.push(inline(lines[++index].slice(2), escape))
+      result.push('<details class="note-toggle"><summary>' + inline(line.slice(2), escape) + '</summary>' +
+        (body.length ? '<p>' + body.join('\n') + '</p>' : '') + '</details>')
+    } else if (line || index < lines.length - 1) {
+      result.push('<p>' + (inline(line, escape) || '<br>') + '</p>')
+    }
+  }
+  if (list) result.push('</' + list + '>')
+  return result.join('')
 }

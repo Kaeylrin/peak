@@ -24,7 +24,11 @@ var IC={
  close:'M6 6l12 12M18 6L6 18', chevron:'M9 6l6 6-6 6', arrow:'M5 12h14M13 6l6 6-6 6', out:'M7 17L17 7M8 7h9v9',
  alert:'M12 3l10 18H2zM12 10v5M12 18h.01', heart:'M12 21s-8-5.5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.5-8 11-8 11z',
  eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', note:'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h4',
- edit:'M4 20l4.5-1 11-11-3.5-3.5-11 11L4 20zM14.5 6l3.5 3.5'
+ edit:'M4 20l4.5-1 11-11-3.5-3.5-11 11L4 20zM14.5 6l3.5 3.5',
+ bullet:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
+ numbered:'M10 7h11M10 17h11M3 4h2v5M3 9h4M3 14h4v2l-4 3v1h4',
+ checklist:'M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4',
+ fold:'M3 6l4 3-4 3zM11 7h10M11 12h10M11 17h10'
 };
 function svg(n,s,fill){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+IC[n]+'"/></svg>'}
 function hydrate(scope){
@@ -97,8 +101,9 @@ function recordEnergy(level){
   cue('select');
 }
 function loadChip(l){return '<span class="load '+l+'">'+LOADS[l]+'</span>'}
-function editLoad(t){
-  return '<button class="edit-load" type="button" data-act="edit-task" data-id="'+esc(t.id)+'" aria-haspopup="dialog" aria-label="Edit '+esc(t.title)+' (weight '+LOADS[t.load]+')" data-tooltip="Edit task details">'+loadChip(t.load)+'<span class="edit-label">'+svg('edit',13)+'Edit</span></button>'
+function taskEditControls(t){
+  return '<span class="task-edit-controls">'+loadChip(t.load)+
+    '<button class="edit-load" type="button" data-act="edit-task" data-id="'+esc(t.id)+'" aria-haspopup="dialog" aria-label="Edit '+esc(t.title)+'" data-tooltip="Edit task details">'+svg('edit',14)+'Edit</button></span>'
 }
 function loadOptions(current){
   return Object.entries(LOADS).map(([value,label])=>
@@ -212,7 +217,7 @@ function noticeHTML(){
 }
 function taskRow(t,i,n){
   return '<li class="row task-row"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task complete" aria-label="Mark done: '+esc(t.title)+'">'+svg('check',16)+'</button>'+
-    taskTitle(t)+editLoad(t)+
+    taskTitle(t)+taskEditControls(t)+
     '<div class="tools"><button class="tool play" type="button" data-tooltip="Start focus timer" data-act="start-task" data-id="'+esc(t.id)+'" aria-label="Focus on '+esc(t.title)+'">'+svg('play',16,true)+'</button>'+
     '<button class="tool minor rare" type="button" data-act="up" data-id="'+esc(t.id)+'" aria-label="Move task up" data-tooltip="Move task up"'+(i===0?' disabled':'')+'>'+svg('up',16)+'</button>'+
     '<button class="tool minor rare" type="button" data-act="down" data-id="'+esc(t.id)+'" aria-label="Move task down" data-tooltip="Move task down"'+(i===n-1?' disabled':'')+'>'+svg('down',16)+'</button>'+
@@ -236,10 +241,10 @@ function nextCard(t,why,r,preview=false){
     '<button class="btn big '+style+'" type="button" data-act="'+action+'" data-id="'+esc(t.id)+'">'+label+'</button>';
   return '<section class="card glass next" aria-label="Next up"><div class="meta"><span class="label">Next up</span></div>'+
     '<h2 class="big">'+esc(t.title)+'</h2>'+
-    '<div class="meta">'+(preview?loadChip(t.load):editLoad(t))+'<span class="chip mono">'+t.est+' min</span>'+
+    '<div class="meta">'+(preview?loadChip(t.load):taskEditControls(t))+'<span class="chip mono">'+t.est+' min</span>'+
     (r>1.05?'<span class="chip mono">about '+fmt(t.est*r)+' at your pace</span>':'')+'</div>'+
     '<p class="why">'+why+'</p><div class="actions">'+
-    control(svg('play',18,true)+'Start '+len+' min focus','lime','start-task')+control('Just 10 minutes','line','start10')+
+    control(svg('play',18,true)+'Start '+len+' min focus','primary','start-task')+control('Just 10 minutes','line','start10')+
     (preview?'':'<div class="seg" role="group" aria-label="Session length">'+[25,50,90].map((n)=>
       '<button type="button" data-act="len" data-n="'+n+'" aria-pressed="'+(S.settings.focus===n)+'">'+n+'</button>').join('')+'</div>')+'</div></section>';
 }
@@ -273,8 +278,8 @@ function viewToday(){
     var sg=backlog().slice(0,3);
     nextHTML='<section class="card glass next empty"><span class="label">'+(dn.length?'Plan complete':'Plan your day')+'</span><h2 class="big">'+(dn.length?'Everything planned is done.':'What are the 3 things that would make today a good day?')+'</h2>'+
       '<p class="muted">'+(dn.length?'Close the day, or add one more small task.':'Add a few tasks below, or pull some from your backlog.')+'</p>'+
-      (sg.length?'<div class="sugg">'+sg.map(function(t){return '<div class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+t.est+' min</span></div>'+editLoad(t)+'<button class="btn sm line" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button></div>'}).join('')+'</div>':'')+
-      (dn.length?'<div class="actions"><button class="btn lime" type="button" data-act="shutdown">'+svg('flag',16)+'End day</button></div>':'')+'</section>';
+      (sg.length?'<div class="sugg">'+sg.map(function(t){return '<div class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+t.est+' min</span></div>'+taskEditControls(t)+'<button class="btn sm line" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button></div>'}).join('')+'</div>':'')+
+      (dn.length?'<div class="actions"><button class="btn primary" type="button" data-act="shutdown">'+svg('flag',16)+'End day</button></div>':'')+'</section>';
   }else if(match){
     const {t,why}=match;
     nextHTML=nextCard(t,why,r);
@@ -286,7 +291,7 @@ function viewToday(){
   var planCard='<section class="card glass" aria-label="Today\'s plan"><div class="card-head"><h2>Today\'s plan</h2><span class="muted mono" style="font-size:12px">press <kbd>n</kbd> to add</span></div>'+progress+addForm('today','Add a task to today')+
     (throttle?'<div class="card-head"><span class="muted">Throttle · up to 3 light tasks</span><button class="btn line sm" type="button" data-act="show-plan" aria-pressed="'+showFullPlan+'">'+(showFullPlan?'Show easy wins':'Show full plan')+'</button></div>':'')+
     (visible.length?'<ul class="rows">'+visible.map((t)=>taskRow(t,open.indexOf(t),open.length)).join('')+'</ul>':'<p class="muted">'+(open.length?'No light tasks in today’s plan.':'Nothing planned yet.')+'</p>')+
-    (dn.length?'<div class="label rowlist-title">Done today</div><ul class="rows">'+dn.map(function(t){return '<li class="row done"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task incomplete" aria-label="Mark not done: '+esc(t.title)+'">'+svg('check',16)+'</button><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+fmt(t.actual||0)+' of focus</span></div>'+editLoad(t)+'</li>'}).join('')+'</ul>':'')+'</section>';
+    (dn.length?'<div class="label rowlist-title">Done today</div><ul class="rows">'+dn.map(function(t){return '<li class="row done"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task incomplete" aria-label="Mark not done: '+esc(t.title)+'">'+svg('check',16)+'</button><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+fmt(t.actual||0)+' of focus</span></div>'+taskEditControls(t)+'</li>'}).join('')+'</ul>':'')+'</section>';
   var energyCard='<section class="card glass energy-card" aria-label="Energy"><div><div class="label">Clock Speed</div><h2>How is your energy?</h2><p class="muted" style="margin-top:4px">Check in to get a task that fits.</p></div>'+energyButtons(level,'energy')+'</section>';
   var habitCard='<section class="card glass" aria-label="Habits"><h2>Daily habits</h2>'+
     (S.habits.length?S.habits.map(function(h){var on=!!h.days[k],hs=habitStreak(h);return '<div class="habit'+(on?' on':'')+'"><button class="cb" type="button" data-act="habit" data-id="'+esc(h.id)+'" aria-pressed="'+on+'" aria-label="'+esc(h.name)+'">'+svg('check',14)+'</button><span class="hname">'+esc(h.name)+'</span><small>'+(hs?hs+'d':'')+'</small><button class="tool minor" type="button" data-act="habit-del" data-id="'+esc(h.id)+'" aria-label="Remove habit" data-tooltip="Remove habit">'+svg('close',14)+'</button></div>'}).join(''):'<p class="muted">Add one small habit you want to keep.</p>')+
@@ -297,7 +302,7 @@ function viewBacklog(){
   var f=S.filter||'all',list=backlog().filter(function(t){return f==='all'||t.load===f});
   var head='<div class="head"><div><div class="label">Ideas and later</div><h1>Backlog</h1><p class="sub">'+backlog().length+' tasks waiting. Pull in only what fits today.</p></div><div class="head-actions">'+captureButton()+'</div></div>';
   var card='<section class="card glass"><div class="card-head"><h2>All tasks</h2><div class="seg" role="group" aria-label="Filter by weight">'+[['all','All'],['heavy','Heavy'],['medium','Medium'],['light','Light']].map(function(x){return '<button type="button" data-act="filter" data-f="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'+addForm('backlog','Add to backlog')+
-    (list.length?'<ul class="rows">'+list.map(function(t){return '<li class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+t.est+' min</span></div>'+editLoad(t)+'<button class="btn sm line" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button><button class="tool minor" type="button" data-act="del" data-id="'+esc(t.id)+'" aria-label="Delete task" data-tooltip="Delete task">'+svg('trash',16)+'</button></li>'}).join('')+'</ul>':'<p class="muted">Nothing here. Park ideas as they come, so they stay out of your head.</p>')+'</section>';
+    (list.length?'<ul class="rows">'+list.map(function(t){return '<li class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+t.est+' min</span></div>'+taskEditControls(t)+'<button class="btn sm line" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button><button class="tool minor" type="button" data-act="del" data-id="'+esc(t.id)+'" aria-label="Delete task" data-tooltip="Delete task">'+svg('trash',16)+'</button></li>'}).join('')+'</ul>':'<p class="muted">Nothing here. Park ideas as they come, so they stay out of your head.</p>')+'</section>';
   return head+noticeHTML()+card+footerHTML();
 }
 function viewPipeline(){
@@ -307,7 +312,7 @@ function viewPipeline(){
   const queued=S.tasks.filter((t)=>!t.done&&t.id!==active?.taskId);
   const done=S.tasks.filter((t)=>t.done&&t.id!==active?.taskId).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const column=(label,count,items)=>'<section class="card glass pipeline-column"><div class="card-head"><h2>'+label+'</h2><span class="chip">'+count+'</span></div>'+items+'</section>';
-  const card=(t,controls)=>'<li class="pipeline-task">'+taskTitle(t)+editLoad(t)+controls+'</li>';
+  const card=(t,controls)=>'<li class="pipeline-task">'+taskTitle(t)+taskEditControls(t)+controls+'</li>';
   const activeCard=active?'<div class="pipeline-task"><strong>'+esc(active.title)+'</strong></div>':'';
   const queueCards=queued.map((t)=>card(t,'<div class="actions">'+
     (t.planned?'':'<button class="btn line sm" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button>')+
@@ -339,12 +344,12 @@ function viewEnergyMap(){
   const planControls=tasks.length?'<form class="slot-form" data-form="schedule"><label>Task<select id="slot-task" name="task" required>'+
     tasks.map((t)=>'<option value="'+esc(t.id)+'">'+esc(t.title)+' · '+LOADS[t.load]+'</option>').join('')+'</select></label>'+
     '<label>Time<input id="slot-time" name="time" type="time" required></label><div class="actions">'+
-    '<button class="btn line sm" type="button" data-act="suggest-slot">Suggest a time</button><button class="btn lime sm" type="submit">Schedule</button></div>'+
+    '<button class="btn line sm" type="button" data-act="suggest-slot">Suggest a time</button><button class="btn primary sm" type="submit">Schedule</button></div>'+
     '<p class="muted" id="slot-feedback" role="status"></p></form>':'<p class="muted">Add a task in Today or Backlog to schedule it here.</p>';
   return '<div class="head"><div><div class="label">Plan around your energy</div><h1>Energy Map</h1><p class="sub">See your typical energy by hour and schedule tasks for a day.</p></div></div>'+
     '<section class="card glass"><h2>Energy by hour</h2><p class="muted">Averages from your Clock Speed check-ins. Each hour uses your latest reading for that hour each day.</p><div class="energy-hours" aria-label="Average energy by local hour">'+hours+'</div></section>'+
     '<section class="card glass"><div class="card-head"><h2>Schedule tasks</h2><label class="date-choice">Date <input type="date" id="map-day" value="'+day+'"></label></div>'+planControls+
-    (dayTasks.length?'<ul class="rows">'+dayTasks.map((t)=>'<li class="row">'+taskTitle(t)+editLoad(t)+
+    (dayTasks.length?'<ul class="rows">'+dayTasks.map((t)=>'<li class="row">'+taskTitle(t)+taskEditControls(t)+
       '<button class="btn line sm" type="button" data-act="unschedule" data-id="'+esc(t.id)+'">Unschedule</button>'+
       (lowEnergySlot(t,t.slot,averages)?'<span class="slot-warning">'+svg('alert',15)+' Usually a low-energy hour</span>':'')+'</li>').join('')+
     '</ul>':'<p class="muted">Nothing scheduled for this day.</p>')+
@@ -392,7 +397,7 @@ const hideTaskTooltip=setupTaskTooltips(page);
 function renderPage(){
   hideTaskTooltip();
   const views={today:viewToday,backlog:viewBacklog,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
-  page.innerHTML=(S.active&&focusMinimized?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn lime sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
+  page.innerHTML=(S.active&&focusMinimized?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
 }
 
 /* ---------- overlay ---------- */
@@ -409,11 +414,19 @@ function outcomeHTML(a,timeUp){
 function noteEditor(id,value,rows){
   const formatButton=(format,label,glyph)=>'<button type="button" class="btn line sm note-format '+format+
     '" data-act="note-format" data-id="'+id+'" data-v="'+format+'" aria-label="'+label+'" title="'+label+'">'+glyph+'</button>';
+  const formats=[
+    ['text','Text','T',''],['heading','Heading 1','H1','#'],['heading2','Heading 2','H2','##'],
+    ['heading3','Heading 3','H3','###'],['heading4','Heading 4','H4','####'],
+    ['bullet','Bulleted list',svg('bullet',15),'−'],['numbered','Numbered list',svg('numbered',15),'1.'],
+    ['checklist','To-do list',svg('checklist',15),'[ ]'],['toggle','Toggle list',svg('fold',15),'&gt;'],
+  ];
+  const options=formats.map(([format,label,icon,hint])=>'<button type="button" class="note-block-option" data-act="note-format" data-id="'+id+
+    '" data-v="'+format+'"><span class="note-block-icon" aria-hidden="true">'+icon+'</span><span>'+label+'</span>'+
+    '<span class="note-block-hint" aria-hidden="true">'+hint+'</span></button>').join('');
   return '<div class="note-editor"><div class="note-toolbar" role="group" aria-label="Note formatting">'+
     formatButton('bold','Bold','B')+formatButton('italic','Italic','I')+formatButton('underline','Underline','U')+formatButton('heading','Heading 1','H1')+
-    '<details class="note-more"><summary class="btn line sm" aria-label="More formatting" title="More formatting">…</summary>'+
-    '<div class="note-more-menu">'+formatButton('heading2','Heading 2','Heading 2')+formatButton('heading3','Heading 3','Heading 3')+
-    formatButton('checklist','Checklist','Checklist')+'</div></details></div>'+
+    '<details class="note-more"><summary class="btn line sm" aria-label="Block types" title="Block types" data-cuelume-toggle>…</summary>'+
+    '<div class="t-dropdown note-more-menu" role="group" aria-label="Block types">'+options+'</div></details></div>'+
     '<textarea id="'+id+'" name="note" aria-label="Task notes" rows="'+rows+'" data-cuelume-type>'+esc(value)+'</textarea>'+
     '<div class="note-preview" data-for-note="'+id+'">'+notePreview(value,esc,true)+'</div></div>';
 }
@@ -463,7 +476,7 @@ function shutdownHTML(){
     '<div class="sum"><div><b>'+dn.length+'</b><span>Tasks done</span></div><div><b>'+fmt(focusToday())+'</b><span>Focused</span></div><div><b>'+open.length+'</b><span>Unfinished</span></div></div>'+
     (open.length?'<div><div class="label" style="margin-bottom:6px">Unfinished</div><ul class="rows">'+open.map(function(t){return '<li class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span></div>'+loadChip(t.load)+'</li>'}).join('')+'</ul></div>':'')+
     '<div><label class="label" for="refl" style="display:block;margin-bottom:6px">What got in the way today?</label><textarea id="refl" placeholder="One line is enough">'+esc(S.notes[k]||'')+'</textarea></div>'+
-    (open.length?'<div class="frow"><button class="btn lime" type="button" data-act="shut-confirm" data-m="keep">Keep for tomorrow</button><button class="btn line" type="button" data-act="shut-confirm" data-m="backlog">Move to backlog</button></div>':'<div class="frow"><button class="btn lime" type="button" data-act="shut-confirm" data-m="keep">Close the day</button></div>')+'</div>';
+    (open.length?'<div class="frow"><button class="btn primary" type="button" data-act="shut-confirm" data-m="keep">Keep for tomorrow</button><button class="btn line" type="button" data-act="shut-confirm" data-m="backlog">Move to backlog</button></div>':'<div class="frow"><button class="btn primary" type="button" data-act="shut-confirm" data-m="keep">Close the day</button></div>')+'</div>';
 }
 function dialogHeading(title){
   return '<div class="card-head"><h2>'+title+'</h2><button class="icon-btn" type="button" data-act="close" aria-label="Close">'+svg('close',20)+'</button></div>';
@@ -483,7 +496,7 @@ function captureHTML(){
     '<p class="muted">Save a thought as a note now. Turn it into a task when you’re ready.</p>'+
     '<form class="capture-form" data-form="capture"><label for="capture-text">New note</label>'+
     '<textarea id="capture-text" maxlength="4000" rows="3" required autofocus data-cuelume-type>'+esc(draft)+'</textarea>'+
-    '<button class="btn lime" type="submit">Save note</button></form>'+
+    '<button class="btn primary" type="submit">Save note</button></form>'+
     '<h3>Captured notes</h3>'+(entries?'<ul class="rows">'+entries+'</ul>':'<p class="muted">No notes captured yet.</p>')+'</div>';
 }
 function editTaskHTML(t){
@@ -492,7 +505,7 @@ function editTaskHTML(t){
     '<div class="formrow"><label>Weight <select name="load" autofocus>'+loadOptions(t.load)+'</select></label>'+
     '<label>Minutes <input type="number" name="minutes" min="1" max="1440" value="'+t.est+'" required></label></div>'+
     '<div><label for="edit-note">Notes</label>'+noteEditor('edit-note',t.note||'',3)+'</div>'+
-    '<div class="actions"><button class="btn lime" type="submit">Save task</button><button class="btn line" type="button" data-act="close">Cancel</button></div></form>';
+    '<div class="actions"><button class="btn primary" type="submit">Save task</button><button class="btn line" type="button" data-act="close">Cancel</button></div></form>';
 }
 function renderOverlay(){
   document.body.append(toastEl);
@@ -505,7 +518,7 @@ function renderOverlay(){
     if(S.active&&!focusMinimized)html=focusHTML(S.active);
     else if(ovMode==='music')html='<div class="sheet music-only">'+dialogHeading('Focus Music')+musicControls()+'</div>';
     else if(ovMode==='settings')html=settingsHTML();
-    else if(ovMode==='restore')html='<div class="sheet">'+dialogHeading('Restore backup')+'<p>This replaces the tasks, history, and habits in this browser.</p><div class="actions"><button class="btn lime" type="button" data-act="restore">Restore workspace</button><button class="btn line" type="button" data-act="cancel-restore">Cancel</button></div></div>';
+    else if(ovMode==='restore')html='<div class="sheet">'+dialogHeading('Restore backup')+'<p>This replaces the tasks, history, and habits in this browser.</p><div class="actions"><button class="btn primary" type="button" data-act="restore">Restore workspace</button><button class="btn line" type="button" data-act="cancel-restore">Cancel</button></div></div>';
     else if(ovMode==='shutdown')html=shutdownHTML();
     else if(ovMode==='capture')html=captureHTML();
     else if(ovMode==='edit'&&find(editingId))html=editTaskHTML(find(editingId));
@@ -539,7 +552,7 @@ const focusTrack='8b3fqIBrNW0';
 let musicPanel;
 function musicControls(){
   return '<p class="muted">Lofi Girl · Beats to relax and study to</p>'+
-    '<div class="actions"><button class="btn lime sm" type="button" data-act="load-music">Load YouTube player</button>'+
+    '<div class="actions"><button class="btn primary sm" type="button" data-act="load-music">Load YouTube player</button>'+
     '<a class="btn line sm" href="https://www.youtube.com/watch?v='+focusTrack+'" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>';
 }
 function openMusic(){
@@ -805,11 +818,24 @@ document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');if(!el)return;
   act(el.dataset.act,el.dataset);
 });
+ov.addEventListener('click',(event)=>{
+  const more=ov.querySelector('.note-more[open]');
+  if(more&&!more.contains(event.target))more.open=false;
+});
+function dismissNoteMenu(){
+  const more=ov.querySelector('.note-more[open]');
+  if(!more)return false;
+  more.open=false;
+  more.querySelector('summary').focus();
+  return true;
+}
+ov.addEventListener('keydown',(event)=>{
+  if(event.key==='Escape'&&dismissNoteMenu())event.preventDefault();
+});
 ov.addEventListener('cancel',(event)=>{
   event.preventDefault();
-  const more=ov.querySelector('.note-more[open]');
-  if(more){more.open=false;more.querySelector('summary').focus();}
-  else if(ovMode)closeOverlay();
+  if(dismissNoteMenu())return;
+  if(ovMode)closeOverlay();
   else if(musicPanel)act('close-music',{});
   else if(S.active)act('minimize-focus',{});
 });
