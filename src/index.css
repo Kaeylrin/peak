@@ -1,0 +1,87 @@
+:root {
+  color-scheme: light;
+  --bg: #edf0f7;
+  --text: #1d2032;
+  --muted: #525c73;
+  --subtle: #626b83;
+  --surface: rgb(255 255 255 / 66%);
+  --surface-raised: rgb(255 255 255 / 88%);
+  --line: rgb(52 59 100 / 15%);
+  --highlight: rgb(255 255 255 / 92%);
+  --shadow: 0 14px 42px rgb(38 45 83 / 8%);
+  --tile: rgb(69 77 124 / 8%);
+  --violet: #6143bd;
+  --violet-soft: rgb(113 82 216 / 13%);
+  --violet-line: rgb(113 82 216 / 29%);
+  --primary: #6847d2;
+  --primary-text: #fff;
+  --green: #246449;
+  --green-soft: rgb(63 153 111 / 13%);
+  --play: #c2efd8;
+  --play-text: #164b37;
+  --amber: #80500c;
+  --amber-soft: rgb(188 120 16 / 12%);
+  --rose: #a43e58;
+  --rose-soft: rgb(194 67 99 / 11%);
+  --blue: #3661ac;
+  --blue-soft: rgb(66 119 217 / 12%);
+  --orb-one: #e3dbf7;
+  --orb-two: #dbecec;
+  --backdrop: rgb(33 30 54 / 38%);
+  font: 15px/1.5 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #10111a;
+  --text: #f1effb;
+  --muted: #b4b3c9;
+  --subtle: #9d9cb7;
+  --surface: rgb(30 30 45 / 73%);
+  --surface-raised: rgb(38 38 56 / 94%);
+  --line: rgb(203 197 247 / 13%);
+  --highlight: rgb(236 229 255 / 6%);
+  --shadow: 0 18px 42px rgb(4 4 14 / 23%);
+  --tile: rgb(205 200 249 / 7%);
+  --violet: #c2abff;
+  --violet-soft: rgb(168 138 255 / 13%);
+  --violet-line: rgb(168 138 255 / 30%);
+  --primary: #bc9dff;
+  --primary-text: #21143b;
+  --green: #a7e9c6;
+  --green-soft: rgb(118 225 170 / 11%);
+  --play: #abe9cb;
+  --play-text: #152f26;
+  --amber: #eec17e;
+  --amber-soft: rgb(236 176 74 / 11%);
+  --rose: #f1a1b2;
+  --rose-soft: rgb(241 131 155 / 11%);
+  --blue: #a4bdf6;
+  --blue-soft: rgb(121 154 235 / 13%);
+  --orb-one: #211931;
+  --orb-two: #152629;
+  --backdrop: rgb(5 5 11 / 55%);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100svh; background: var(--bg); color: var(--text); }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+a { color: inherit; text-decoration: none; }
+svg { display: block; flex-shrink: 0; }
+h1, h2, p, ul { margin: 0; }
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 4px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

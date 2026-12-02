@@ -1,0 +1,37 @@
+# Peak v1.0.0
+
+Peak is a local-first productivity app. Plan your day, start a focus session, and review how your time went.
+
+## Run locally
+
+Supported Node.js versions are 20.19 through 20.x, 22.13 through 22.x, and 24 or later.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. If Vite reports another dev process for this project, open the URL in that message to use the running server.
+
+Run `npm test` for the workspace tests and `npm run lint` to check the source. Use `npm run build` to create the static site in `dist/` and `npm run preview` to serve that build locally.
+
+## Solo workspace
+
+Open **Guide** from the landing page or workspace for step-by-step tutorials and a short visual walkthrough.
+
+- Open Peak from the landing page. Clear the example data when you’re ready to use your own tasks.
+- Add tasks from Today or Backlog. Use the Weight selector or type a shortcut like `Write intro 45m heavy`. To edit an existing task, select its weight badge and save the new weight.
+- Check in on Today to get an energy-matched task. Throttle shows up to three Light tasks when energy is low. Start focus, take a cooldown, and check in again.
+- Use Pipeline to see queued, active, cooling-down, and completed tasks. Energy Map shows your typical energy by hour and suggests open times to schedule a task.
+- Edit task notes with the formatting toolbar. Review shows saved session notes, completion by weight, and cooldown patterns.
+- Select Appearance to switch between Dark and Light. Dark is the default. Settings controls interface sounds and timer alerts individually.
+- Open Focus Music from Today or a focus session to load the YouTube player.
+- Export or restore a workspace backup in Settings. Restore replaces the current workspace after confirmation. Earlier workspace data is migrated when Peak opens, then saved on the next edit.
+
+## Source layout
+
+- `index.html` and `src/peak.css` contain the landing page, workspace shell, and shared styles.
+- `src/peak.js` renders the preview and workspace, and handles workspace interactions.
+- `src/workspace/peak-plan.js` validates backups and migrates earlier workspace data.
+
+This version supports guest use. Accounts, cross-device sync, and Squad are planned for the backend phase.

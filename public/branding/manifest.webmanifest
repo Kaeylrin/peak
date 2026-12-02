@@ -1,0 +1,14 @@
+{
+  "name": "Peak",
+  "short_name": "Peak",
+  "description": "Plan a day you can finish, focus on one task at a time, and review what happened.",
+  "start_url": "../#app",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#0C0D0F",
+  "theme_color": "#0C0D0F",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "favicon.svg?v=rounded", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
