@@ -26,7 +26,7 @@ Open **Guide** from the landing page or workspace for step-by-step tutorials and
 - Use Pipeline to see queued, active, cooling-down, and completed tasks. Energy Map shows your typical energy by hour and suggests open times to schedule a task.
 - Edit task notes with the formatting toolbar. Review shows saved session notes, completion by weight, and cooldown patterns.
 - Select Appearance to switch between Dark and Light. Dark is the default. Settings controls interface sounds and timer alerts individually.
-- Open Focus Music from Today or a focus session to load the YouTube player.
+- Use the Focus Music card on Today or beside the focus timer. Pick a track with Next and press Play to load YouTube.
 - Export or restore a workspace backup in Settings. Restore replaces the current workspace after confirmation. Earlier workspace data is migrated when Peak opens, then saved on the next edit.
 
 ## Source layout

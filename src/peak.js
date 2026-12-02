@@ -10,6 +10,7 @@ import { setupTaskTooltips } from './task-tooltips.js'
 import { taskDraft } from './workspace/task-draft.js'
 import { moveParkedNotes, stopOrphanedTimer } from './workspace/focus-lifecycle.js'
 import { dissolveInput, resetFieldEffects, showEmptyField } from './form-effects.js'
+import { createFocusMusic } from './focus-music.js'
 
 var root=document.documentElement;
 var $=function(id){return document.getElementById(id)};
@@ -30,7 +31,9 @@ var IC={
  bullet:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
  numbered:'M10 7h11M10 17h11M3 4h2v5M3 9h4M3 14h4v2l-4 3v1h4',
  checklist:'M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4',
- fold:'M3 6l4 3-4 3zM11 7h10M11 12h10M11 17h10'
+ fold:'M3 6l4 3-4 3zM11 7h10M11 12h10M11 17h10',
+ music:'M9 18V5l12-2v13M9 9l12-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0ZM21 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z',
+ 'next-track':'M5 5l11 7-11 7zM19 5v14'
 };
 function svg(n,s,fill){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+IC[n]+'"/></svg>'}
 function hydrate(scope){
@@ -40,33 +43,21 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 
 /* ---------- storage ---------- */
 var KEY='peak.v2';
+const RESET_KEY='peak.workspace-reset';
 function readLS(k){try{return localStorage.getItem(k)}catch{return null}}
 function writeLS(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}
 function uid(){return crypto.randomUUID()}
 function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 var DEFAULTS={focus:25,brk:5,capacity:300,sound:true,effects:true};
 function blank(){return {v:2,tasks:[],captures:[],sessions:[],habits:[],energy:{},energyLog:[],settings:Object.assign({},DEFAULTS),closed:{},notes:{},active:null,sample:false,view:'today',filter:'all'}}
-function seed(){
-  var now=Date.now(),DAY=864e5,S=blank();S.sample=true;
-  [['Write Chapter 3 methodology','heavy',90,true],['Review adviser notes','medium',45,true],['Reply to group chat','light',10,true],
-   ['Design the Peak footer','medium',30,false],['Study for statistics quiz','heavy',60,false],['Sort notes folder','light',20,false]
-  ].forEach(function(r){S.tasks.push({id:uid(),title:r[0],load:r[1],est:r[2],planned:r[3],done:false,actual:0,sample:true})});
-  [[1,'Draft survey questions','medium',30,45],[2,'Outline Chapter 2','heavy',60,85],[3,'Email adviser','light',20,20],[4,'Build wireframes','medium',45,70]].forEach(function(r){
-    S.tasks.push({id:uid(),title:r[1],load:r[2],est:r[3],actual:r[4],done:true,doneAt:now-r[0]*DAY,planned:false,sample:true})});
-  var pat=[[9,25,25,1],[10,50,45,0],[20,25,25,3]],counts=[2,3,1,3,2,2];
-  for(var i=1;i<=6;i++){for(var j=0;j<counts[i-1];j++){var p=pat[(i+j)%3],d=new Date();d.setDate(d.getDate()-i);d.setHours(p[0],j*40,0,0);
-    S.sessions.push({id:uid(),taskTitle:'Sample session',start:d.getTime(),planned:p[1],dur:p[2]+((i*j)%3)*5,distractions:p[3],result:'done',sample:true})}}
-  [['Drink water',5],['Read 10 pages',3],['Practice coding',9],['Stretch',1]].forEach(function(h){var days={};for(var k=1;k<=h[1];k++){days[dayKey(new Date(now-k*DAY))]=true}S.habits.push({id:uid(),name:h[0],days:days,sample:true})});
-  return S;
-}
 var S;
 try{S=parsePeakBackup(readLS(KEY))}catch{
   const legacy = readWorkspace({ getItem: readLS })
   const hasLegacy = ['peak-workspace','peak-tasks','peak-energy','peak-processes'].some((key)=>readLS(key)!==null)
-  S=hasLegacy?migrateWorkspace(legacy,blank()):seed()
+  S=hasLegacy?migrateWorkspace(legacy,blank()):blank()
 }
 function save(){
-  if(stopOrphanedTimer(S,uid)){focusMinimized=false;closeMusic();}
+  if(stopOrphanedTimer(S,uid)){focusMinimized=false;focusMusic.stop();}
   if(!writeLS(KEY,JSON.stringify(S)))toast('Peak could not save in this browser. Export a backup from Settings.')
 }
 
@@ -163,6 +154,7 @@ function toast(m){toastEl.textContent=m;toastEl.hidden=false;clearTimeout(toastT
 
 /* ---------- shell ---------- */
 var side=$('side'),page=$('page'),tabbar=$('tabbar'),ov=$('overlay'),landing=$('landing'),appwrap=$('appwrap');
+const focusMusic=createFocusMusic(svg,cue);
 var ovMode=null,resetArm=false,lastView='';
 let editingId=null;
 let focusMinimized=false;
@@ -242,7 +234,9 @@ function taskTitle(t){
 function capacityCard(done,real,cap,msg=''){
   const total=Math.max(cap,done+real,1);
   const pc=(n)=>(n/total*100).toFixed(1)+'%';
-  return '<section class="card glass" aria-label="Capacity"><div class="cap-top"><div><div class="label">Today\'s capacity</div><div class="cap-big">'+fmt(done)+' focused · '+fmt(real)+' to go</div></div><div class="cap-lim">Day limit '+fmt(cap)+'</div></div>'+
+  return '<section class="card glass" aria-label="Capacity"><div class="cap-top"><div><div class="label">Today\'s capacity</div>'+
+    '<div class="cap-big"><span><strong>'+fmt(done)+'</strong> focused</span><span><strong>'+fmt(real)+'</strong> to go</span></div></div>'+
+    '<div class="cap-lim">Day limit '+fmt(cap)+'</div></div>'+
     '<div class="track" role="img" aria-label="'+fmt(done)+' focused, '+fmt(real)+' planned, limit '+fmt(cap)+'"><i class="seg-done" style="width:'+pc(done)+'"></i><i class="seg-plan" style="width:'+pc(real)+'"></i><b class="mark" style="left:'+pc(cap)+'"></b></div>'+msg+'</section>';
 }
 function nextCard(t,why,r,preview=false){
@@ -279,7 +273,7 @@ function viewToday(){
   var st=streak();
   var head='<div class="head"><div><div class="label">'+d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+'</div><h1>Today</h1><p class="sub">'+open.length+' left · '+dn.length+' done · '+fmt(done)+' focused</p></div>'+
     '<div class="head-actions">'+(st?'<span class="chip" title="Days in a row with a focus session">'+svg('bolt',14)+st+' day streak</span>':'')+
-    captureButton()+'<button class="btn line" type="button" data-act="music">Focus Music</button><button class="btn line" type="button" data-act="shutdown">'+svg('flag',16)+'End day</button></div></div>';
+    captureButton()+'<button class="btn line" type="button" data-act="shutdown">'+svg('flag',16)+'End day</button></div></div>';
   var capHTML=capacityCard(done,real,cap,msg);
   var nextHTML;
   if(closed){
@@ -308,7 +302,7 @@ function viewToday(){
     '<form class="addform" data-form="habit" autocomplete="off">'+requiredField('habit-in','Enter a habit name.',
       '<input class="t-input" id="habit-in" type="text" placeholder="New habit" aria-label="New habit" aria-describedby="habit-in-error" data-cuelume-type required>')+
     '<button class="btn line" type="submit" aria-label="Add habit" data-tooltip="Add habit">'+svg('plus',16)+'</button></form></section>';
-  return head+noticeHTML()+nextHTML+capHTML+'<div class="cols">'+planCard+'<div class="stack-col">'+energyCard+habitCard+'</div></div>'+footerHTML();
+  return head+noticeHTML()+nextHTML+capHTML+'<div class="cols">'+planCard+'<div class="stack-col">'+energyCard+'<div id="music-slot"></div>'+habitCard+'</div></div>'+footerHTML();
 }
 function viewBacklog(){
   var f=S.filter||'all',list=backlog().filter(function(t){return f==='all'||t.load===f});
@@ -409,8 +403,10 @@ function footerHTML(){return '<footer class="site"><nav aria-label="Footer"><spa
 const hideTaskTooltip=setupTaskTooltips(page);
 function renderPage(){
   hideTaskTooltip();
+  focusMusic.parkIfInside(page);
   const views={today:viewToday,backlog:viewBacklog,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
   page.innerHTML=(S.active&&focusMinimized?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
+  if(!ov.open)syncFocusMusic();
 }
 
 /* ---------- overlay ---------- */
@@ -454,7 +450,7 @@ function focusHTML(a){
       '<button class="btn line" type="submit">Park</button></form>'+
       (a.notes.length?'<p class="muted" style="font-size:12px">'+a.notes.length+' parked. They go to your backlog when you finish.</p>':'')+
       (task?'<div class="session-notes">'+accordion('session-notes','Task notes',noteEditor('focus-note',task.note||'',3))+'</div>':'')+
-      '<div class="actions"><button class="btn line sm" type="button" data-act="music">Focus Music</button><button class="linkbtn" type="button" data-act="end">End session</button></div>';
+      '<button class="linkbtn" type="button" data-act="end">End session</button>';
   }else if(a.phase==='check'||(a.phase==='focus'&&a.ending)){
     inner=outcomeHTML(a,a.phase==='check');
   }else if(a.phase==='break'){
@@ -523,7 +519,8 @@ function captureHTML(){
     requiredField('capture-text','Enter a note to capture.',
       '<textarea class="t-input" id="capture-text" maxlength="4000" rows="3" required autofocus data-cuelume-type aria-describedby="capture-text-error">'+esc(draft)+'</textarea>')+
     '<button class="btn primary" type="submit">Save note</button></form>'+
-    '<h3>Captured notes</h3>'+(entries?'<ul class="rows">'+entries+'</ul>':'<p class="muted">No notes captured yet.</p>')+'</div>';
+    '<section class="capture-list" aria-labelledby="capture-list-title"><h3 id="capture-list-title">Captured notes</h3>'+
+    (entries?'<ul class="rows">'+entries+'</ul>':'<p class="muted">No notes captured yet.</p>')+'</section></div>';
 }
 function editTaskHTML(t){
   return '<form class="sheet" data-form="edit">'+dialogHeading('Edit task')+
@@ -543,7 +540,6 @@ function renderOverlay(){
   }
   else if(!appwrap.hidden){
     if(S.active&&!focusMinimized)html=focusHTML(S.active);
-    else if(ovMode==='music')html='<div class="sheet music-only">'+dialogHeading('Focus Music')+musicControls()+'</div>';
     else if(ovMode==='settings')html=settingsHTML();
     else if(ovMode==='restore')html='<div class="sheet">'+dialogHeading('Restore backup')+'<p>This replaces the tasks, history, and habits in this browser.</p><div class="actions"><button class="btn primary" type="button" data-act="restore">Restore workspace</button><button class="btn line" type="button" data-act="cancel-restore">Cancel</button></div></div>';
     else if(ovMode==='shutdown')html=shutdownHTML();
@@ -551,9 +547,10 @@ function renderOverlay(){
     else if(ovMode==='edit'&&find(editingId))html=editTaskHTML(find(editingId));
   }
   if(!html){
+    focusMusic.parkIfInside(ov);
     if(ov.open)ov.close();
     ov.replaceChildren();
-    closeMusic();
+    syncFocusMusic();
     return;
   }
   const previous=document.activeElement.dataset;
@@ -574,45 +571,12 @@ function renderOverlay(){
     (sameControl||heading).focus();
   }
   ov.append(toastEl);
+  syncFocusMusic();
 }
-const focusTrack='8b3fqIBrNW0';
-let musicPanel;
-function musicControls(){
-  return '<p class="muted">Lofi Girl · Beats to relax and study to</p>'+
-    '<div class="actions"><button class="btn primary sm" type="button" data-act="load-music">Load YouTube player</button>'+
-    '<a class="btn line sm" href="https://www.youtube.com/watch?v='+focusTrack+'" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>';
-}
-function openMusic(){
-  if(musicPanel)return;
-  musicPanel=document.createElement('section');
-  musicPanel.className='sheet music-panel';
-  musicPanel.setAttribute('aria-label','Focus Music player');
-  musicPanel.innerHTML='<div class="card-head"><h2>Focus Music</h2><button class="icon-btn" type="button" data-act="close-music" aria-label="Close Focus Music">'+svg('close',20)+'</button></div>'+musicControls();
-  ov.append(musicPanel);
-  musicPanel.querySelector('[data-act="load-music"]').focus();
-}
-function loadMusic(){
-  const panel=musicPanel||ov.querySelector('.music-only');
-  if(!panel||panel.querySelector('iframe'))return;
-  const player=document.createElement('iframe');
-  player.title='Lofi Girl focus music on YouTube';
-  player.src='https://www.youtube-nocookie.com/embed/'+focusTrack+'?playsinline=1';
-  player.allow='encrypted-media; picture-in-picture; fullscreen';
-  player.allowFullscreen=true;
-  player.referrerPolicy='strict-origin-when-cross-origin';
-  if(!musicPanel){
-    musicPanel=document.createElement('section');
-    musicPanel.className='sheet music-panel';
-    musicPanel.setAttribute('aria-label','Focus Music player');
-    ov.append(musicPanel);
-  }
-  musicPanel.append(player);
-  panel.querySelector('[data-act="load-music"]').remove();
-  player.focus();
-}
-function closeMusic(){
-  musicPanel?.remove();
-  musicPanel=null;
+function syncFocusMusic(){
+  const withTimer=ov.open&&ovMode!=='document'&&S.active?.phase==='focus'&&!S.active.ending&&!focusMinimized;
+  const slot=withTimer?ov:(!ov.open&&!appwrap.hidden?$('music-slot'):null);
+  focusMusic.mount(slot,Boolean(withTimer));
 }
 function updateTimerDom(){
   var a=S.active;if(!a){if(document.title!=='Peak')document.title='Peak';return}
@@ -653,7 +617,7 @@ function route(){
   previousRoute=route||'#home';ovMode=null;
   landing.hidden=isApp;appwrap.hidden=!isApp;
   var v=isApp?'app':'home';
-  if(v!==lastView){
+  if(v!==lastView||route==='#home'){
     const section=['#features','#guide','#why'].includes(route)?$(route.slice(1)):null;
     if(section){
       section.scrollIntoView({behavior:'instant'});
@@ -666,6 +630,17 @@ function route(){
   else{renderOverlay();updateTimerDom();}
 }
 window.addEventListener('hashchange',route);
+window.addEventListener('storage',(event)=>{
+  if(event.key!==RESET_KEY||!event.newValue)return;
+  try{S=parsePeakBackup(readLS(KEY));}catch{return}
+  focusMusic.stop();
+  focusMinimized=false;
+  resetArm=false;
+  pendingBackup=null;
+  ovMode=null;
+  syncSound();
+  route();
+});
 
 /* ---------- focus engine ---------- */
 function startSession(taskId,min){
@@ -712,7 +687,7 @@ function updateCooldown(status){
 function finishFocus(outcome,reason){
   var a=S.active;logSession(outcome,reason);
   focusMinimized=false;
-  closeMusic();
+  focusMusic.stop();
   if(outcome==='gave-up'){a.phase='breakdone';a.remainingMs=0;toast('Logged. Next time, try just 10 minutes.')}
   else{a.phase='break';a.totalMs=S.settings.brk*60000;a.remainingMs=a.totalMs;a.endAt=Date.now()+a.totalMs;a.paused=false;a.ending=false;a.reasonStep=false;a.notes=[];if(outcome==='done')toast('Done. That counts.')}
   save();render();
@@ -755,12 +730,6 @@ function act(name,ds,control){
     dissolveInput(input,text,offset);
     cue('close');return;
   }
-  case 'music':
-    if(S.active&&!focusMinimized){openMusic();}
-    else{ovMode='music';renderOverlay();}
-    cue('open');return;
-  case 'load-music':loadMusic();return;
-  case 'close-music':closeMusic();ov.querySelector('[data-act="music"]')?.focus();cue('close');return;
   case 'note-format':{
     const field=$(ds.id);
     field.closest('.note-editor').querySelector('.note-more').open=false;
@@ -786,7 +755,7 @@ function act(name,ds,control){
     break;
   case 'show-plan':showFullPlan=!showFullPlan;render();page.querySelector('[data-act="show-plan"]').focus();return;
   case 'minimize-focus':
-    focusMinimized=true;closeMusic();render();
+    focusMinimized=true;render();
     page.querySelector('[data-act="resume-focus"]')?.focus();return;
   case 'resume-focus':
     focusMinimized=false;ovMode=null;render();return;
@@ -798,7 +767,7 @@ function act(name,ds,control){
   case 'import':$('backup-file').click();return;
   case 'restore':
     if(!pendingBackup)return;
-    S=pendingBackup;pendingBackup=null;ovMode=null;focusMinimized=false;closeMusic();syncSound();save();render();tick();cue('success');toast('Backup restored');return;
+    S=pendingBackup;pendingBackup=null;ovMode=null;focusMinimized=false;focusMusic.stop();syncSound();save();render();tick();cue('success');toast('Backup restored');return;
   case 'cancel-restore':
     pendingBackup=null;ovMode='settings';renderOverlay();return;
   case 'energy':recordEnergy(+ds.n);break;
@@ -838,7 +807,12 @@ function act(name,ds,control){
   case 'reset':{
     if(!resetArm){resetArm=true;renderOverlay();return}
     const {sound,effects}=S.settings;
-    S=blank();Object.assign(S.settings,{sound,effects});resetArm=false;ovMode=null;toast('All data deleted');break;
+    S=blank();Object.assign(S.settings,{sound,effects});resetArm=false;ovMode=null;focusMinimized=false;focusMusic.stop();
+    if(writeLS(KEY,JSON.stringify(S))){
+      writeLS(RESET_KEY,uid());
+      toast('All data deleted');
+    }else toast('Peak could not delete data from this browser.');
+    render();return;
   }
   case 'shutdown':ovMode='shutdown';renderOverlay();return;
   case 'shut-confirm':
@@ -864,6 +838,13 @@ function act(name,ds,control){
   save();render();
 }
 document.addEventListener('click',function(e){
+  const home=e.target.closest('a.brand[href="#home"]');
+  if(home&&!e.defaultPrevented&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+    e.preventDefault();
+    if(location.hash==='#home')window.scrollTo({top:0,behavior:'instant'});
+    else location.hash='#home';
+    return;
+  }
   var el=e.target.closest('[data-act]');if(!el)return;
   act(el.dataset.act,el.dataset,el);
 });
@@ -891,7 +872,6 @@ ov.addEventListener('cancel',(event)=>{
   event.preventDefault();
   if(dismissNoteMenu())return;
   if(ovMode)closeOverlay();
-  else if(musicPanel)act('close-music',{});
   else if(S.active)act('minimize-focus',{});
 });
 function scheduleDraft(){
