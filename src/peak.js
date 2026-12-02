@@ -8,6 +8,8 @@ import { brandImage, hydrateBranding, updateBranding } from './branding.js'
 import { documents, releaseLabel } from './release-content.js'
 import { setupTaskTooltips } from './task-tooltips.js'
 import { taskDraft } from './workspace/task-draft.js'
+import { moveParkedNotes, stopOrphanedTimer } from './workspace/focus-lifecycle.js'
+import { dissolveInput, resetFieldEffects, showEmptyField } from './form-effects.js'
 
 var root=document.documentElement;
 var $=function(id){return document.getElementById(id)};
@@ -64,6 +66,7 @@ try{S=parsePeakBackup(readLS(KEY))}catch{
   S=hasLegacy?migrateWorkspace(legacy,blank()):seed()
 }
 function save(){
+  if(stopOrphanedTimer(S,uid)){focusMinimized=false;closeMusic();}
   if(!writeLS(KEY,JSON.stringify(S)))toast('Peak could not save in this browser. Export a backup from Settings.')
 }
 
@@ -196,10 +199,17 @@ function setDisclosure(id,open){
   panel.previousElementSibling.setAttribute('aria-expanded',String(open));
   panel.inert=!open;
 }
+function requiredField(id,emptyMessage,markup){
+  return '<div class="t-input-wrap" data-empty-message="'+emptyMessage+'">'+markup+
+    '<p id="'+id+'-error" class="t-error-msg" role="alert"></p></div>';
+}
 function addForm(target,ph){
   const choices=[['','Auto'],...Object.entries(LOADS)].map(([value,label])=>
     '<button class="weight-option '+value+'" type="button" data-act="add-weight" data-v="'+value+'" aria-pressed="'+!value+'">'+label+'</button>').join('');
-  return '<form class="task-add" data-form="add" data-target="'+target+'" autocomplete="off"><div class="addform"><input id="addin" type="text" placeholder="'+ph+'" aria-label="Add a task" aria-describedby="addprev" data-cuelume-type required><button class="btn dark" type="submit">'+svg('plus',16)+'Add</button></div>'+
+  const input=requiredField('addin','Enter a task name.','<div class="t-clear">'+
+    '<input class="t-input" id="addin" type="text" placeholder="'+ph+'" aria-label="Add a task" aria-describedby="addprev addin-error" data-cuelume-type required>'+
+    '<button class="t-clear-btn" id="clear-title" type="button" data-act="clear-title" aria-label="Clear task name" data-tooltip="Clear task name" hidden>'+svg('close',15)+'</button></div>');
+  return '<form class="task-add" data-form="add" data-target="'+target+'" autocomplete="off"><div class="addform">'+input+'<button class="btn dark" type="submit">'+svg('plus',16)+'Add</button></div>'+
     '<input type="hidden" id="add-weight" value=""><div class="add-options"><div class="task-estimate">'+
     '<label for="add-minutes">Estimate (min)</label><input type="number" id="add-minutes" min="1" max="1440" step="1" placeholder="30" aria-describedby="addprev"></div>'+
     accordion('weight-options','Weight <span id="weight-label">Auto · Medium</span>',
@@ -295,7 +305,9 @@ function viewToday(){
   var energyCard='<section class="card glass energy-card" aria-label="Energy"><div><div class="label">Clock Speed</div><h2>How is your energy?</h2><p class="muted" style="margin-top:4px">Check in to get a task that fits.</p></div>'+energyButtons(level,'energy')+'</section>';
   var habitCard='<section class="card glass" aria-label="Habits"><h2>Daily habits</h2>'+
     (S.habits.length?S.habits.map(function(h){var on=!!h.days[k],hs=habitStreak(h);return '<div class="habit'+(on?' on':'')+'"><button class="cb" type="button" data-act="habit" data-id="'+esc(h.id)+'" aria-pressed="'+on+'" aria-label="'+esc(h.name)+'">'+svg('check',14)+'</button><span class="hname">'+esc(h.name)+'</span><small>'+(hs?hs+'d':'')+'</small><button class="tool minor" type="button" data-act="habit-del" data-id="'+esc(h.id)+'" aria-label="Remove habit" data-tooltip="Remove habit">'+svg('close',14)+'</button></div>'}).join(''):'<p class="muted">Add one small habit you want to keep.</p>')+
-    '<form class="addform" data-form="habit" autocomplete="off"><input type="text" placeholder="New habit" aria-label="New habit" data-cuelume-type><button class="btn line" type="submit" aria-label="Add habit" data-tooltip="Add habit">'+svg('plus',16)+'</button></form></section>';
+    '<form class="addform" data-form="habit" autocomplete="off">'+requiredField('habit-in','Enter a habit name.',
+      '<input class="t-input" id="habit-in" type="text" placeholder="New habit" aria-label="New habit" aria-describedby="habit-in-error" data-cuelume-type required>')+
+    '<button class="btn line" type="submit" aria-label="Add habit" data-tooltip="Add habit">'+svg('plus',16)+'</button></form></section>';
   return head+noticeHTML()+nextHTML+capHTML+'<div class="cols">'+planCard+'<div class="stack-col">'+energyCard+habitCard+'</div></div>'+footerHTML();
 }
 function viewBacklog(){
@@ -343,7 +355,8 @@ function viewEnergyMap(){
   }).join('');
   const planControls=tasks.length?'<form class="slot-form" data-form="schedule"><label>Task<select id="slot-task" name="task" required>'+
     tasks.map((t)=>'<option value="'+esc(t.id)+'">'+esc(t.title)+' · '+LOADS[t.load]+'</option>').join('')+'</select></label>'+
-    '<label>Time<input id="slot-time" name="time" type="time" required></label><div class="actions">'+
+    '<div><label for="slot-time">Time</label>'+requiredField('slot-time','Choose a time for this task.',
+      '<input class="t-input" id="slot-time" name="time" type="time" aria-describedby="slot-time-error" required>')+'</div><div class="actions">'+
     '<button class="btn line sm" type="button" data-act="suggest-slot">Suggest a time</button><button class="btn primary sm" type="submit">Schedule</button></div>'+
     '<p class="muted" id="slot-feedback" role="status"></p></form>':'<p class="muted">Add a task in Today or Backlog to schedule it here.</p>';
   return '<div class="head"><div><div class="label">Plan around your energy</div><h1>Energy Map</h1><p class="sub">See your typical energy by hour and schedule tasks for a day.</p></div></div>'+
@@ -436,7 +449,9 @@ function focusHTML(a){
     const task=find(a.taskId);
     inner='<span class="chip mono">'+(a.paused?'Paused':'Focus')+'</span><h2 class="ftitle">'+esc(a.title)+'</h2>'+ring(a.paused?'Paused':'Remaining')+
       '<div class="frow"><button class="btn line" type="button" data-act="pause">'+svg(a.paused?'play':'pause',16,a.paused)+(a.paused?'Resume':'Pause')+'</button><button class="btn line" type="button" data-act="add5">'+svg('plus',16)+'5 min</button><button class="btn line" type="button" data-act="distract">'+svg('eye',16)+'Distracted'+(a.distractions?' ('+a.distractions+')':'')+'</button></div>'+
-      '<form class="park" data-form="park" autocomplete="off"><input id="parkin" type="text" placeholder="Stray thought? Park it here" aria-label="Park a stray thought" data-cuelume-type><button class="btn line" type="submit">Park</button></form>'+
+      '<form class="park" data-form="park" autocomplete="off">'+requiredField('parkin','Enter a thought to park.',
+        '<input class="t-input" id="parkin" type="text" placeholder="Stray thought? Park it here" aria-label="Park a stray thought" aria-describedby="parkin-error" data-cuelume-type required>')+
+      '<button class="btn line" type="submit">Park</button></form>'+
       (a.notes.length?'<p class="muted" style="font-size:12px">'+a.notes.length+' parked. They go to your backlog when you finish.</p>':'')+
       (task?'<div class="session-notes">'+accordion('session-notes','Task notes',noteEditor('focus-note',task.note||'',3))+'</div>':'')+
       '<div class="actions"><button class="btn line sm" type="button" data-act="music">Focus Music</button><button class="linkbtn" type="button" data-act="end">End session</button></div>';
@@ -462,13 +477,23 @@ function settingsHTML(){
     '<div class="formrow"><span>Focus length</span>'+chips('setfocus',[15,25,50,90],S.settings.focus,'m')+'</div>'+
     '<div class="formrow"><span>Break length</span>'+chips('setbreak',[5,10,15],S.settings.brk,'m')+'</div>'+
     '<div class="formrow"><label for="capsel">Focus hours per day</label><select id="capsel" data-set="capacity">'+caps+'</select></div>'+
-    '<div class="formrow"><span>Sound when time is up</span><button class="toggle" type="button" data-act="sound" aria-pressed="'+S.settings.sound+'" aria-label="Sound"></button></div>'+
-    '<div class="formrow"><span>Interface sound effects</span><button class="toggle" type="button" data-act="effects" aria-pressed="'+(S.settings.effects!==false)+'" aria-label="Interface sound effects"></button></div>'+
+    '<div class="formrow"><span>Sound when time is up</span>'+settingsSwitch('sound','Sound when time is up',S.settings.sound)+'</div>'+
+    '<div class="formrow"><span>Interface sound effects</span>'+settingsSwitch('effects','Interface sound effects',S.settings.effects!==false)+'</div>'+
     '<div class="label" style="margin-top:6px">Your data</div>'+
     '<p class="muted">Everything is saved in this browser only. Clearing site data removes it.</p>'+
     '<div class="frow"><button class="btn line" type="button" data-act="export">Export backup</button><button class="btn line" type="button" data-act="import">Restore backup</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div>'+
     (S.sample?'<button class="btn line" type="button" data-act="clear-sample">Clear example data</button>':'')+
     '<button class="btn line" type="button" data-act="reset">'+(resetArm?'Click again to delete everything':'Delete all my data')+'</button></div>';
+}
+function settingsSwitch(action,label,on){
+  return '<button class="t-toggle" type="button" role="switch" data-act="'+action+'" data-on="'+on+
+    '" aria-checked="'+on+'" aria-label="'+label+'"><span class="t-toggle-thumb"></span></button>';
+}
+function updateSettingsSwitch(control,on){
+  control.classList.add('is-init');
+  control.dataset.on=String(on);
+  control.setAttribute('aria-checked',String(on));
+  save();
 }
 function shutdownHTML(){
   var k=dayKey(),open=openPlan(),dn=doneToday();
@@ -495,13 +520,15 @@ function captureHTML(){
   return '<div class="sheet capture-sheet">'+dialogHeading('Quick Capture')+
     '<p class="muted">Save a thought as a note now. Turn it into a task when you’re ready.</p>'+
     '<form class="capture-form" data-form="capture"><label for="capture-text">New note</label>'+
-    '<textarea id="capture-text" maxlength="4000" rows="3" required autofocus data-cuelume-type>'+esc(draft)+'</textarea>'+
+    requiredField('capture-text','Enter a note to capture.',
+      '<textarea class="t-input" id="capture-text" maxlength="4000" rows="3" required autofocus data-cuelume-type aria-describedby="capture-text-error">'+esc(draft)+'</textarea>')+
     '<button class="btn primary" type="submit">Save note</button></form>'+
     '<h3>Captured notes</h3>'+(entries?'<ul class="rows">'+entries+'</ul>':'<p class="muted">No notes captured yet.</p>')+'</div>';
 }
 function editTaskHTML(t){
   return '<form class="sheet" data-form="edit">'+dialogHeading('Edit task')+
-    '<label>Task name <input name="title" value="'+esc(t.title)+'" required></label>'+
+    '<div><label for="edit-title">Task name</label>'+requiredField('edit-title','Enter a task name.',
+      '<input class="t-input" id="edit-title" name="title" value="'+esc(t.title)+'" aria-describedby="edit-title-error" required>')+'</div>'+
     '<div class="formrow"><label>Weight <select name="load" autofocus>'+loadOptions(t.load)+'</select></label>'+
     '<label>Minutes <input type="number" name="minutes" min="1" max="1440" value="'+t.est+'" required></label></div>'+
     '<div><label for="edit-note">Notes</label>'+noteEditor('edit-note',t.note||'',3)+'</div>'+
@@ -644,6 +671,7 @@ window.addEventListener('hashchange',route);
 function startSession(taskId,min){
   if(S.active){toast('Finish the current timer before starting another.');return;}
   var t=find(taskId),ms=min*60000,now=Date.now();
+  if(taskId&&!t)return;
   S.active={taskId:taskId||null,title:t?t.title:'Focus session',phase:'focus',totalMs:ms,remainingMs:ms,endAt:now+ms,startedAt:now,paused:false,distractions:0,notes:[],energy:energy(),ending:false,reasonStep:false,loggedMin:0};
   focusMinimized=false;expanded.add('session-notes');
   if(S.settings.sound||S.settings.effects!==false)void unlock();
@@ -663,14 +691,16 @@ function tick(){
 }
 setInterval(tick,250);
 function logSession(outcome,reason){
-  var a=S.active,t=a.taskId?find(a.taskId):null,focused=Math.round((a.totalMs-a.remainingMs)/60000);
+  const a=S.active,t=find(a.taskId);
+  const remaining=a.paused||a.phase==='check'?a.remainingMs:Math.max(0,a.endAt-Date.now());
+  const focused=Math.max(0,Math.round((a.totalMs-remaining)/60000));
   if(focused>=1||outcome==='done'||t?.note){
     a.recordId=uid();
     S.sessions.push({id:a.recordId,taskId:a.taskId,taskTitle:a.title,start:a.startedAt,planned:Math.round(a.totalMs/60000),dur:focused,distractions:a.distractions,
       result:outcome,reason:reason||null,energy:a.energy,note:t?.note||'',...(outcome==='gave-up'?{}:{cooldown:'offered'})});
   }
   if(t){t.actual=(t.actual||0)+focused;if(outcome==='done'){t.done=true;t.doneAt=Date.now()}}
-  a.notes.forEach(function(n){S.tasks.push({id:uid(),title:n,load:'light',est:10,planned:false,done:false,actual:0})});
+  moveParkedNotes(S,uid);
   a.loggedMin=focused;return focused;
 }
 function updateCooldown(status){
@@ -681,6 +711,7 @@ function updateCooldown(status){
 }
 function finishFocus(outcome,reason){
   var a=S.active;logSession(outcome,reason);
+  focusMinimized=false;
   closeMusic();
   if(outcome==='gave-up'){a.phase='breakdone';a.remainingMs=0;toast('Logged. Next time, try just 10 minutes.')}
   else{a.phase='break';a.totalMs=S.settings.brk*60000;a.remainingMs=a.totalMs;a.endAt=Date.now()+a.totalMs;a.paused=false;a.ending=false;a.reasonStep=false;a.notes=[];if(outcome==='done')toast('Done. That counts.')}
@@ -704,7 +735,7 @@ function closeOverlay(){
   if(ovMode==='document'){location.replace(previousRoute);return}
   ovMode=null;resetArm=false;editingId=null;pendingBackup=null;renderOverlay();
 }
-function act(name,ds){
+function act(name,ds,control){
   var a=S.active,t=ds.id?find(ds.id):null;
   switch(name){
   case 'theme':
@@ -716,6 +747,14 @@ function act(name,ds){
   case 'add-weight':
     $('add-weight').value=ds.v;updateAddPreview();setDisclosure('weight-options',false);
     $('weight-options').previousElementSibling.focus();cue('select');return;
+  case 'clear-title':{
+    const input=$('addin'),text=input.value,offset=input.scrollLeft;
+    input.value='';
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    input.focus();
+    dissolveInput(input,text,offset);
+    cue('close');return;
+  }
   case 'music':
     if(S.active&&!focusMinimized){openMusic();}
     else{ovMode='music';renderOverlay();}
@@ -759,7 +798,7 @@ function act(name,ds){
   case 'import':$('backup-file').click();return;
   case 'restore':
     if(!pendingBackup)return;
-    S=pendingBackup;pendingBackup=null;ovMode=null;syncSound();save();render();tick();cue('success');toast('Backup restored');return;
+    S=pendingBackup;pendingBackup=null;ovMode=null;focusMinimized=false;closeMusic();syncSound();save();render();tick();cue('success');toast('Backup restored');return;
   case 'cancel-restore':
     pendingBackup=null;ovMode='settings';renderOverlay();return;
   case 'energy':recordEnergy(+ds.n);break;
@@ -768,19 +807,29 @@ function act(name,ds){
   case 'len':S.settings.focus=+ds.n;break;
   case 'setfocus':S.settings.focus=+ds.n;break;
   case 'setbreak':S.settings.brk=+ds.n;break;
-  case 'sound':S.settings.sound=!S.settings.sound;if(S.settings.sound)void unlock();cue('toggle');break;
+  case 'sound':
+    S.settings.sound=!S.settings.sound;if(S.settings.sound)void unlock();cue('toggle');
+    updateSettingsSwitch(control,S.settings.sound);return;
   case 'effects':
     S.settings.effects=S.settings.effects===false;syncSound();
     if(S.settings.effects){void unlock();cue('toggle');}
-    break;
+    updateSettingsSwitch(control,S.settings.effects);return;
   case 'start-task':if(t)startSession(t.id,sessionLen(t));return;
   case 'start10':startSession(t?t.id:null,10);return;
-  case 'toggle':if(t){t.done=!t.done;t.doneAt=t.done?Date.now():null;cue(t.done?'success':'toggle');if(t.done)toast('Done. Nice.')}break;
+  case 'toggle':
+    if(t&&a?.taskId===t.id&&!t.done&&(a.phase==='focus'||a.phase==='check')){cue('success');finishFocus('done');return;}
+    if(t){t.done=!t.done;t.doneAt=t.done?Date.now():null;cue(t.done?'success':'toggle');if(t.done)toast('Done. Nice.')}
+    break;
   case 'up':swapPlan(ds.id,-1);break;
   case 'down':swapPlan(ds.id,1);break;
   case 'later':if(t){t.planned=false;t.slot=null;cue('close');toast('Moved to backlog')}break;
   case 'plan':if(t){t.planned=true;t.slot=null;cue('success');var n=openPlan().length;toast(n>5?n+' tasks planned. Most days fit 3 to 5.':'Added to today')}break;
-  case 'del':if(t){S.tasks=S.tasks.filter(function(x){return x.id!==t.id});cue('close');toast('Deleted')}break;
+  case 'del':
+    if(t){
+      S.tasks=S.tasks.filter((task)=>task.id!==t.id);
+      cue('close');toast(a?.taskId===t.id?'Task deleted and timer stopped.':'Task deleted.');
+    }
+    break;
   case 'filter':S.filter=ds.f;break;
   case 'habit':var h=S.habits.find(function(x){return x.id===ds.id}),k=dayKey();if(h){if(h.days[k])delete h.days[k];else h.days[k]=true;cue('toggle')}break;
   case 'habit-del':S.habits=S.habits.filter(function(x){return x.id!==ds.id});cue('close');break;
@@ -816,8 +865,14 @@ function act(name,ds){
 }
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');if(!el)return;
-  act(el.dataset.act,el.dataset);
+  act(el.dataset.act,el.dataset,el);
 });
+document.addEventListener('invalid',(event)=>{
+  if(event.target.validity.valueMissing&&showEmptyField(event.target)){
+    event.preventDefault();
+    cue('error');
+  }
+},true);
 ov.addEventListener('click',(event)=>{
   const more=ov.querySelector('.note-more[open]');
   if(more&&!more.contains(event.target))more.open=false;
@@ -865,7 +920,8 @@ document.addEventListener('submit',function(e){
   if(kind==='capture'){
     const input=$('capture-text');
     const value=input.value.trim();
-    if(!value||value.length>4000)return;
+    if(!value){showEmptyField(input);cue('error');return;}
+    if(value.length>4000)return;
     (S.captures??=[]).unshift({id:uid(),text:value});
     input.value='';save();render();$('capture-text').focus();cue('success');toast('Note captured');return;
   }
@@ -878,13 +934,16 @@ document.addEventListener('submit',function(e){
     }
     task.slot=slot;task.planned=true;save();render();cue('success');toast('Task scheduled');return;
   }
-  var inp=f.querySelector('input'),v=inp?inp.value.trim():'';if(!v)return;
+  const inp=f.querySelector('input');
+  const v=inp.value.trim();
+  if(!v){showEmptyField(inp);cue('error');return;}
   if(kind==='edit'){
     const task=find(editingId);
     const fields=new FormData(f);
     const load=fields.get('load');
     if(!task||!Object.hasOwn(LOADS,load))return;
     Object.assign(task,{title:v,est:Number(fields.get('minutes')),load,note:fields.get('note').trim()});
+    if(S.active?.taskId===task.id)S.active.title=task.title;
     closeOverlay();save();render();
     const buttons=[...page.querySelectorAll('[data-act="edit-task"]')];
     (buttons.find((button)=>button.dataset.id===task.id)||$('addin')||page).focus({preventScroll:true});
@@ -894,7 +953,12 @@ document.addEventListener('submit',function(e){
     var planned=f.dataset.target==='today';
     addTask(p,planned);
     var n=openPlan().length;if(planned&&n>5)toast(n+' tasks planned. Most days fit 3 to 5.');
-    $('add-weight').value='';f.reset();save();render();var ni=$('addin');if(ni)ni.focus();cue('success');
+    const original=inp.value,offset=inp.scrollLeft;
+    $('add-weight').value='';f.reset();save();render();
+    const nextInput=$('addin');
+    nextInput.focus();
+    dissolveInput(nextInput,original,offset);
+    cue('success');
   }else if(kind==='habit'){
     S.habits.push({id:uid(),name:v,days:{}});save();render();cue('success');
   }else if(kind==='park'&&S.active){
@@ -904,6 +968,7 @@ document.addEventListener('submit',function(e){
 function updateAddPreview(){
   const pv=$('addprev');
   const v=$('addin').value.trim();
+  $('clear-title').hidden=!$('addin').value;
   const weight=$('add-weight').value;
   const draft=readTaskDraft();
   $('add-minutes').placeholder=String(draft.est);
@@ -916,6 +981,7 @@ function updateAddPreview(){
 }
 document.addEventListener('input',(event)=>{
   const field=event.target;
+  resetFieldEffects(field);
   if(field.id==='addin'||field.id==='add-minutes')updateAddPreview();
   if(field.id==='edit-note'||field.id==='focus-note'){
     const preview=field.closest('.note-editor').querySelector('.note-preview');
@@ -969,5 +1035,6 @@ hydrateBranding();
 applyTheme();
 renderPreview();
 delete root.dataset.peakLoading;
+if(S.active?.taskId&&!find(S.active.taskId))save();
 route();
 if(S.active&&!appwrap.hidden)tick();

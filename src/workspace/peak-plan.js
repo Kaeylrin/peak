@@ -126,18 +126,20 @@ export function migrateWorkspace(legacy, plan, now = Date.now()) {
 
   const active = legacy.session
   if (active?.kind === 'focus' || active?.kind === 'cooldown') {
-    const task = plan.tasks.find(({ id }) => id === active.taskId)
+    const record = active.kind === 'cooldown' ? plan.sessions.find(({ id }) => id === active.id) : null
+    const taskId = active.taskId ?? record?.taskId
+    const task = plan.tasks.find(({ id }) => id === taskId)
     const phase = active.kind === 'focus' ? 'focus' : 'break'
     const remainingMs = isTime(active.endsAt) ? Math.max(0, active.endsAt - now) : Number(active.remaining) * 1000
     const startedAt = isTime(active.startedAt) ? active.startedAt : now
     if (isTime(remainingMs)) plan.active = {
-      taskId: task?.id ?? null, title: task?.title ?? history.at(-1)?.title ?? 'Focus session',
+      taskId: isId(taskId) ? taskId : null, title: task?.title ?? history.at(-1)?.title ?? 'Focus session',
       phase, totalMs: Math.max(remainingMs, phase === 'break' ? 300_000 : (task?.est ?? 25) * 60_000),
       remainingMs, endAt: active.endsAt ?? now + remainingMs, startedAt,
       paused: !active.endsAt && Boolean(active.paused || phase === 'break'),
       distractions: 0, notes: [], energy: isLevel(active.energy) ? active.energy : 0,
       ending: false, reasonStep: false, loggedMin: phase === 'break' ? plan.sessions.at(-1)?.dur ?? 0 : 0,
-      ...(phase === 'break' && plan.sessions.some((session) => session.id === active.id) ? { recordId: active.id } : {}),
+      ...(record ? { recordId: record.id } : {}),
     }
   }
   return plan
