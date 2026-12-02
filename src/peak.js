@@ -3,7 +3,9 @@ import { downloadBackup, parseBackup } from './workspace/backup.js'
 import { migrateWorkspace, parsePeakBackup } from './workspace/peak-plan.js'
 import { dateFromSlot, hourlyEnergy, suggestedSlot } from './workspace/energy.js'
 import { formatSelection, notePreview } from './workspace/notes.js'
-import { bind, play, setTheme, setVolume, unlock } from 'cuelume'
+import { setupInterfaceAudio } from './interface-audio.js'
+import { revealNavigation, setupFloatingCards } from './navigation-motion.js'
+import { setupSelectAccordions } from './select-accordion.js'
 import { brandImage, hydrateBranding, updateBranding } from './branding.js'
 import { documents, releaseLabel } from './release-content.js'
 import { setupTaskTooltips } from './task-tooltips.js'
@@ -152,16 +154,8 @@ function themeIcons(){
 }
 
 /* ---------- audio, toast ---------- */
-let unbindEffects;
-setTheme('bubble');
-setVolume(0.3);
-function syncSound(){
-  if(S.settings.effects!==false){unbindEffects??=bind();}
-  else if(unbindEffects){unbindEffects();unbindEffects=null;}
-}
-function cue(sound){if(S.settings.effects!==false)play(sound);}
-function beep(){if(S.settings.sound)play('attention');}
-syncSound();
+const {cue,prepare:prepareAudio,alarm:beep}=setupInterfaceAudio(()=>S.settings);
+const selectAccordions=setupSelectAccordions(cue);
 var toastT=null,toastEl=$('toast');
 function toast(m){toastEl.textContent=m;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true},2600)}
 
@@ -214,7 +208,7 @@ function addForm(target,ph){
     '<button class="weight-option" type="button" data-act="add-weight" data-v="'+value+'" aria-pressed="'+!value+'">'+
     (value?weightMeter(value)+LOADS[value]:'Auto')+'</button>').join('');
   const input=requiredField('addin','Enter a task name.','<div class="t-clear">'+
-    '<input class="t-input" id="addin" type="text" placeholder="'+ph+'" aria-label="Add a task" aria-describedby="addprev addin-error" data-cuelume-type required>'+
+    '<input class="t-input" id="addin" type="text" placeholder="'+ph+'" aria-label="Add a task" aria-describedby="addprev addin-error" data-typing-sound required>'+
     '<button class="t-clear-btn" id="clear-title" type="button" data-act="clear-title" aria-label="Clear task name" data-tooltip="Clear task name" hidden>'+svg('close',15)+'</button></div>');
   return '<form class="task-add" data-form="add" data-target="'+target+'" autocomplete="off"><div class="addform">'+input+'<button class="btn dark" type="submit">'+svg('plus',16)+'Add</button></div>'+
     '<input type="hidden" id="add-weight" value=""><div class="add-options"><div class="task-estimate">'+
@@ -318,7 +312,7 @@ function viewToday(){
     (S.habits.length?'<span class="chip mono">'+habitsDone+' / '+S.habits.length+' today</span>':'')+'</div>'+
     (S.habits.length?S.habits.map(function(h){var on=!!h.days[k],hs=habitStreak(h);return '<div class="habit'+(on?' on':'')+'"><button class="cb" type="button" data-act="habit" data-id="'+esc(h.id)+'" aria-pressed="'+on+'" aria-label="'+esc(h.name)+'">'+svg('check',14)+'</button><span class="hname">'+esc(h.name)+'</span><small>'+(hs?hs+'d':'')+'</small><button class="tool minor" type="button" data-act="habit-del" data-id="'+esc(h.id)+'" aria-label="Remove habit" data-tooltip="Remove habit">'+svg('close',14)+'</button></div>'}).join(''):'<p class="muted">Add one small habit you want to keep.</p>')+
     '<form class="addform" data-form="habit" autocomplete="off">'+requiredField('habit-in','Enter a habit name.',
-      '<input class="t-input" id="habit-in" type="text" placeholder="New habit" aria-label="New habit" aria-describedby="habit-in-error" data-cuelume-type required>')+
+      '<input class="t-input" id="habit-in" type="text" placeholder="New habit" aria-label="New habit" aria-describedby="habit-in-error" data-typing-sound required>')+
     '<button class="btn line" type="submit" aria-label="Add habit" data-tooltip="Add habit">'+svg('plus',16)+'</button></form></section>';
   return head+noticeHTML()+'<div class="today-grid"><div class="today-next">'+nextHTML+'</div>'+
     '<div class="today-energy">'+energyCard+'</div><div class="today-capacity">'+capHTML+'</div>'+
@@ -338,7 +332,7 @@ function viewBacklog(){
   return head+noticeHTML()+'<section class="card glass"><h2>Add to Backlog</h2>'+addForm('backlog','Add a task for later')+'</section>'+
     '<section class="card glass"><div class="card-head"><h2>Saved tasks</h2><span class="muted" id="backlog-count" role="status"></span></div>'+
     (tasks.length?'<div class="backlog-controls"><label class="backlog-search">'+svg('search',18)+
-      '<input type="search" id="backlog-search" placeholder="Search tasks" aria-label="Search backlog tasks" value="'+esc(backlogQuery)+'"></label>'+
+      '<input type="search" id="backlog-search" placeholder="Search tasks" aria-label="Search backlog tasks" data-typing-sound value="'+esc(backlogQuery)+'"></label>'+
       '<div class="seg backlog-filters" role="group" aria-label="Filter by weight">'+filters+'</div></div>'+
       '<ul class="rows" id="backlog-rows">'+rows+'</ul><div id="backlog-no-match" class="workspace-empty" hidden><p>No tasks match your search or weight filter.</p>'+
       '<button class="btn line sm" type="button" data-act="clear-backlog-filters">Clear filters</button></div>':
@@ -398,8 +392,8 @@ function viewEnergyMap(){
     const label=level===null?'No check-ins':level.toFixed(1)+' out of 5';
     return '<div class="energy-hour" data-level="'+(level===null?0:Math.round(level))+'" title="'+hr(hour)+', '+label+'"><span>'+hr(hour)+'</span><b>'+ (level===null?'–':level.toFixed(1))+'</b></div>';
   }).join('');
-  const planControls=tasks.length?'<form class="slot-form" data-form="schedule"><label>Task<select id="slot-task" name="task" required>'+
-    tasks.map((t)=>'<option value="'+esc(t.id)+'">'+esc(t.title)+' · '+LOADS[t.load]+'</option>').join('')+'</select></label>'+
+  const planControls=tasks.length?'<form class="slot-form" data-form="schedule"><div><label for="slot-task-trigger">Task</label><select id="slot-task" name="task" aria-label="Task" data-accordion-select required>'+
+    tasks.map((t)=>'<option value="'+esc(t.id)+'">'+esc(t.title)+' · '+LOADS[t.load]+'</option>').join('')+'</select></div>'+
     '<div><label for="slot-time">Time</label>'+requiredField('slot-time','Choose a time for this task.',
       '<input class="t-input" id="slot-time" name="time" type="time" aria-describedby="slot-time-error" required>')+'</div><div class="actions">'+
     '<button class="btn line sm" type="button" data-act="suggest-slot">Suggest a time</button><button class="btn primary sm" type="submit">Schedule</button></div>'+
@@ -468,6 +462,7 @@ function renderPage(){
   focusMusic.parkIfInside(page);
   const views={today:viewToday,backlog:viewBacklog,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
   page.innerHTML=(S.active&&focusMinimized&&S.view!=='pipeline'?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
+  selectAccordions.enhance(page);
   if(S.view==='backlog')updateBacklogResults();
   if(!ov.open)syncFocusMusic();
 }
@@ -497,9 +492,9 @@ function noteEditor(id,value,rows){
     '<span class="note-block-hint" aria-hidden="true">'+hint+'</span></button>').join('');
   return '<div class="note-editor"><div class="note-toolbar" role="group" aria-label="Note formatting">'+
     formatButton('bold','Bold','B')+formatButton('italic','Italic','I')+formatButton('underline','Underline','U')+formatButton('heading','Heading 1','H1')+
-    '<details class="note-more"><summary class="btn line sm" aria-label="Block types" title="Block types" data-cuelume-toggle>…</summary>'+
-    '<div class="t-dropdown note-more-menu" role="group" aria-label="Block types">'+options+'</div></details></div>'+
-    '<textarea id="'+id+'" name="note" aria-label="Task notes" rows="'+rows+'" data-cuelume-type>'+esc(value)+'</textarea>'+
+    '<details class="note-more"><summary class="btn line sm" aria-label="Block types" title="Block types">…</summary>'+
+    '<div class="note-more-menu" role="group" aria-label="Block types">'+options+'</div></details></div>'+
+    '<textarea id="'+id+'" name="note" aria-label="Task notes" rows="'+rows+'" data-typing-sound>'+esc(value)+'</textarea>'+
     '<div class="note-preview" data-for-note="'+id+'">'+notePreview(value,esc,true)+'</div></div>';
 }
 function focusHTML(a){
@@ -509,7 +504,7 @@ function focusHTML(a){
     inner='<span class="chip mono">'+(a.paused?'Paused':'Focus')+'</span><h2 class="ftitle">'+esc(a.title)+'</h2>'+ring(a.paused?'Paused':'Remaining')+
       '<div class="frow"><button class="btn line" type="button" data-act="pause">'+svg(a.paused?'play':'pause',16,a.paused)+(a.paused?'Resume':'Pause')+'</button><button class="btn line" type="button" data-act="add5">'+svg('plus',16)+'5 min</button><button class="btn line" type="button" data-act="distract">'+svg('eye',16)+'Distracted'+(a.distractions?' ('+a.distractions+')':'')+'</button></div>'+
       '<form class="park" data-form="park" autocomplete="off">'+requiredField('parkin','Enter a thought to park.',
-        '<input class="t-input" id="parkin" type="text" placeholder="Stray thought? Park it here" aria-label="Park a stray thought" aria-describedby="parkin-error" data-cuelume-type required>')+
+        '<input class="t-input" id="parkin" type="text" placeholder="Stray thought? Park it here" aria-label="Park a stray thought" aria-describedby="parkin-error" data-typing-sound required>')+
       '<button class="btn line" type="submit">Park</button></form>'+
       (a.notes.length?'<p class="muted" style="font-size:12px">'+a.notes.length+' parked. They go to your backlog when you finish.</p>':'')+
       (task?'<div class="session-notes">'+accordion('session-notes','Task notes',noteEditor('focus-note',task.note||'',3))+'</div>':'')+
@@ -535,9 +530,10 @@ function settingsHTML(){
     '<div class="formrow"><span>Appearance</span><button class="btn line sm" type="button" data-act="theme">'+themeIcons()+'<span data-theme-label>'+themes[theme]+'</span></button></div>'+
     '<div class="formrow"><span>Focus length</span>'+chips('setfocus',[15,25,50,90],S.settings.focus,'m')+'</div>'+
     '<div class="formrow"><span>Break length</span>'+chips('setbreak',[5,10,15],S.settings.brk,'m')+'</div>'+
-    '<div class="formrow"><label for="capsel">Focus hours per day</label><select id="capsel" data-set="capacity">'+caps+'</select></div>'+
+    '<div class="formrow"><label for="capsel-trigger">Focus hours per day</label><select id="capsel" aria-label="Focus hours per day" data-accordion-select data-set="capacity">'+caps+'</select></div>'+
     '<div class="formrow"><span>Sound when time is up</span>'+settingsSwitch('sound','Sound when time is up',S.settings.sound)+'</div>'+
-    '<div class="formrow"><span>Interface sound effects</span>'+settingsSwitch('effects','Interface sound effects',S.settings.effects!==false)+'</div>'+
+    '<div class="formrow"><span>Interface sound effects</span><div class="sound-settings">'+settingsSwitch('effects','Interface sound effects',S.settings.effects!==false)+
+    '<button class="btn line sm" type="button" data-act="sound-preview"'+(S.settings.effects===false?' disabled':'')+'>Preview sound</button></div></div>'+
     '<div class="label" style="margin-top:6px">Your data</div>'+
     '<p class="muted">Everything is saved in this browser only. Clearing site data removes it.</p>'+
     '<div class="frow"><button class="btn line" type="button" data-act="export">Export backup</button><button class="btn line" type="button" data-act="import">Restore backup</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div>'+
@@ -559,7 +555,7 @@ function shutdownHTML(){
   return '<div class="sheet" role="dialog" aria-modal="true" aria-label="End of day"><div class="card-head"><h2>End of day</h2><button class="icon-btn" type="button" data-act="close" aria-label="Close">'+svg('close',20)+'</button></div>'+
     '<div class="sum"><div><b>'+dn.length+'</b><span>Tasks done</span></div><div><b>'+fmt(focusToday())+'</b><span>Focused</span></div><div><b>'+open.length+'</b><span>Unfinished</span></div></div>'+
     (open.length?'<div><div class="label" style="margin-bottom:6px">Unfinished</div><ul class="rows">'+open.map(function(t){return '<li class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span></div>'+weightIndicator(t.load)+'</li>'}).join('')+'</ul></div>':'')+
-    '<div><label class="label" for="refl" style="display:block;margin-bottom:6px">What got in the way today?</label><textarea id="refl" placeholder="One line is enough">'+esc(S.notes[k]||'')+'</textarea></div>'+
+    '<div><label class="label" for="refl" style="display:block;margin-bottom:6px">What got in the way today?</label><textarea id="refl" data-typing-sound placeholder="One line is enough">'+esc(S.notes[k]||'')+'</textarea></div>'+
     (open.length?'<div class="frow"><button class="btn primary" type="button" data-act="shut-confirm" data-m="keep">Keep for tomorrow</button><button class="btn line" type="button" data-act="shut-confirm" data-m="backlog">Move to backlog</button></div>':'<div class="frow"><button class="btn primary" type="button" data-act="shut-confirm" data-m="keep">Close the day</button></div>')+'</div>';
 }
 function dialogHeading(title){
@@ -580,7 +576,7 @@ function captureHTML(){
     '<p class="muted">Save a thought as a note now. Turn it into a task when you’re ready.</p>'+
     '<form class="capture-form" data-form="capture"><label for="capture-text">New note</label>'+
     requiredField('capture-text','Enter a note to capture.',
-      '<textarea class="t-input" id="capture-text" maxlength="4000" rows="3" required autofocus data-cuelume-type aria-describedby="capture-text-error">'+esc(draft)+'</textarea>')+
+      '<textarea class="t-input" id="capture-text" maxlength="4000" rows="3" required autofocus data-typing-sound aria-describedby="capture-text-error">'+esc(draft)+'</textarea>')+
     '<button class="btn primary" type="submit">Save note</button></form>'+
     '<section class="capture-list" aria-labelledby="capture-list-title"><h3 id="capture-list-title">Captured notes</h3>'+
     (entries?'<ul class="rows">'+entries+'</ul>':'<p class="muted">No notes captured yet.</p>')+'</section></div>';
@@ -588,8 +584,8 @@ function captureHTML(){
 function editTaskHTML(t){
   return '<form class="sheet" data-form="edit">'+dialogHeading('Edit task')+
     '<div><label for="edit-title">Task name</label>'+requiredField('edit-title','Enter a task name.',
-      '<input class="t-input" id="edit-title" name="title" value="'+esc(t.title)+'" aria-describedby="edit-title-error" required>')+'</div>'+
-    '<div class="formrow"><label>Weight <select name="load" autofocus>'+loadOptions(t.load)+'</select></label>'+
+      '<input class="t-input" id="edit-title" name="title" value="'+esc(t.title)+'" aria-describedby="edit-title-error" data-typing-sound required>')+'</div>'+
+    '<div class="formrow"><div><label for="edit-weight-trigger">Weight</label><select id="edit-weight" name="load" aria-label="Weight" data-accordion-select autofocus>'+loadOptions(t.load)+'</select></div>'+
     '<label>Minutes <input type="number" name="minutes" min="1" max="1440" value="'+t.est+'" required></label></div>'+
     '<div><label for="edit-note">Notes</label>'+noteEditor('edit-note',t.note||'',3)+'</div>'+
     '<div class="actions"><button class="btn primary" type="submit">Save task</button><button class="btn line" type="button" data-act="close">Cancel</button></div></form>';
@@ -637,6 +633,7 @@ function renderOverlay(){
   const heading=sheet.querySelector('h2');
   heading.id='dialog-title';
   heading.tabIndex=-1;
+  selectAccordions.enhance(sheet);
   syncThemeControls(sheet);
   if(!ov.open)ov.showModal();
   else{
@@ -698,6 +695,7 @@ function route(){
   }
   documentTrigger=null;
   documentScroll=null;
+  const changed=route!==previousRoute;
   const isApp=['#app','#overview','#queue','#overclock','#processes','#today','#backlog','#review','#pipeline','#energy-map'].includes(route);
   if(route==='#queue'||route==='#backlog')S.view='backlog';
   if(['#overview','#overclock','#processes','#today'].includes(route))S.view='today';
@@ -715,8 +713,13 @@ function route(){
     else window.scrollTo({top:0,behavior:'instant'});
     lastView=v;
   }
-  if(isApp){render();page.focus({preventScroll:true});}
-  else{renderOverlay();updateTimerDom();}
+  if(isApp){
+    render();page.focus({preventScroll:true});
+    if(changed)revealNavigation(page);
+  }else{
+    renderOverlay();updateTimerDom();
+    if(changed)revealNavigation($(['#features','#guide','#why'].includes(route)?route.slice(1):'hero-intro'));
+  }
 }
 window.addEventListener('hashchange',route);
 window.addEventListener('storage',(event)=>{
@@ -728,18 +731,17 @@ window.addEventListener('storage',(event)=>{
   pendingBackup=null;
   backlogQuery='';
   ovMode=null;
-  syncSound();
   route();
 });
 
 /* ---------- focus engine ---------- */
 function startSession(taskId,min){
-  if(S.active){toast('Finish the current timer before starting another.');return;}
+  if(S.active){cue('warning');toast('Finish the current timer before starting another.');return;}
   var t=find(taskId),ms=min*60000,now=Date.now();
   if(taskId&&!t)return;
   S.active={taskId:taskId||null,title:t?t.title:'Focus session',phase:'focus',totalMs:ms,remainingMs:ms,endAt:now+ms,startedAt:now,paused:false,distractions:0,notes:[],energy:energy(),ending:false,reasonStep:false,loggedMin:0};
   focusMinimized=false;expanded.add('session-notes');
-  if(S.settings.sound||S.settings.effects!==false)void unlock();
+  prepareAudio();
   cue('open');
   save();render();
 }
@@ -785,9 +787,11 @@ function finishFocus(outcome,reason){
 
 /* ---------- actions ---------- */
 function setView(v){
+  const changed=S.view!==v;
   S.view=v;ovMode=null;previousRoute='#'+v;
   history.replaceState(null,'',previousRoute);
   save();renderPage();renderShell();updateTimerDom();page.focus({preventScroll:true});window.scrollTo(0,0);
+  if(changed)revealNavigation(page);
 }
 function swapPlan(id,dir){
   const planned=new Set(openPlan());
@@ -825,7 +829,7 @@ function act(name,ds,control){
     dissolveInput(input,text,offset);
     cue('close');return;
   }
-  case 'focus-add':$('addin').focus();return;
+  case 'focus-add':$('addin').focus();cue('tap');return;
   case 'note-format':{
     const field=$(ds.id);
     field.closest('.note-editor').querySelector('.note-more').open=false;
@@ -845,20 +849,20 @@ function act(name,ds,control){
     break;
   }
   case 'suggest-slot':suggestSchedule();return;
-  case 'map-date':mapDay=ds.v;renderPage();$('map-day').focus();return;
+  case 'map-date':mapDay=ds.v;renderPage();$('map-day').focus();cue('select');return;
   case 'unschedule':
     if(t){t.slot=null;t.planned=false;cue('close');toast('Moved to backlog');}
     break;
-  case 'show-plan':showFullPlan=!showFullPlan;render();page.querySelector('[data-act="show-plan"]').focus();return;
+  case 'show-plan':showFullPlan=!showFullPlan;render();page.querySelector('[data-act="show-plan"]').focus();cue('toggle');return;
   case 'minimize-focus':
     focusMinimized=true;render();
-    page.querySelector('[data-act="resume-focus"]')?.focus();return;
+    page.querySelector('[data-act="resume-focus"]')?.focus();cue('close');return;
   case 'resume-focus':
-    focusMinimized=false;ovMode=null;render();return;
-  case 'nav':setView(ds.v);return;
+    focusMinimized=false;ovMode=null;render();cue('open');return;
+  case 'nav':setView(ds.v);cue('navigate');return;
   case 'settings':ovMode='settings';resetArm=false;renderOverlay();cue('open');return;
   case 'close':closeOverlay();cue('close');return;
-  case 'edit-task':if(t){editingId=t.id;ovMode='edit';renderOverlay()}return;
+  case 'edit-task':if(t){editingId=t.id;ovMode='edit';renderOverlay();cue('open')}return;
   case 'weight-task':
     if(t){editingId=t.id;weightTrigger=control;ovMode='weight';renderOverlay();cue('open');}
     return;
@@ -873,34 +877,34 @@ function act(name,ds,control){
     (matching||buttons[0]||$('addin')||page).focus({preventScroll:true});
     cue('success');toast('Weight set to '+LOADS[t.load]);return;
   }
-  case 'export':downloadBackup(S);toast('Backup exported');return;
-  case 'import':$('backup-file').click();return;
+  case 'export':downloadBackup(S);cue('success');toast('Backup exported');return;
+  case 'import':cue('open');$('backup-file').click();return;
   case 'restore':
     if(!pendingBackup)return;
-    S=pendingBackup;pendingBackup=null;ovMode=null;focusMinimized=false;focusMusic.stop();syncSound();save();render();tick();cue('success');toast('Backup restored');return;
+    S=pendingBackup;pendingBackup=null;ovMode=null;focusMinimized=false;focusMusic.stop();save();render();tick();cue('success');toast('Backup restored');return;
   case 'cancel-restore':
-    pendingBackup=null;ovMode='settings';renderOverlay();return;
+    pendingBackup=null;ovMode='settings';renderOverlay();cue('close');return;
   case 'energy':recordEnergy(+ds.n);break;
   case 'recheck':
     recordEnergy(+ds.n);updateCooldown('returned');S.active=null;focusMinimized=false;break;
-  case 'len':S.settings.focus=+ds.n;break;
-  case 'setfocus':S.settings.focus=+ds.n;break;
-  case 'setbreak':S.settings.brk=+ds.n;break;
+  case 'len':case 'setfocus':S.settings.focus=+ds.n;cue('select');break;
+  case 'setbreak':S.settings.brk=+ds.n;cue('select');break;
   case 'sound':
-    S.settings.sound=!S.settings.sound;if(S.settings.sound)void unlock();cue('toggle');
+    S.settings.sound=!S.settings.sound;prepareAudio();cue('toggle');
     updateSettingsSwitch(control,S.settings.sound);return;
   case 'effects':
-    S.settings.effects=S.settings.effects===false;syncSound();
-    if(S.settings.effects){void unlock();cue('toggle');}
+    S.settings.effects=S.settings.effects===false;
+    if(S.settings.effects){prepareAudio();cue('toggle');}
+    ov.querySelector('[data-act="sound-preview"]').disabled=!S.settings.effects;
     updateSettingsSwitch(control,S.settings.effects);return;
+  case 'sound-preview':cue('success');return;
   case 'start-task':if(t)startSession(t.id,sessionLen(t));return;
   case 'start10':startSession(t?t.id:null,10);return;
   case 'toggle':
     if(t&&a?.taskId===t.id&&!t.done&&(a.phase==='focus'||a.phase==='check')){cue('success');finishFocus('done');return;}
     if(t){t.done=!t.done;t.doneAt=t.done?Date.now():null;cue(t.done?'success':'toggle');if(t.done)toast('Done. Nice.')}
     break;
-  case 'up':swapPlan(ds.id,-1);break;
-  case 'down':swapPlan(ds.id,1);break;
+  case 'up':case 'down':swapPlan(ds.id,name==='up'?-1:1);cue('select');break;
   case 'later':if(t){t.planned=false;t.slot=null;cue('close');toast('Moved to backlog')}break;
   case 'plan':if(t){t.planned=true;t.slot=null;cue('success');var n=openPlan().length;toast(n>5?n+' tasks planned. Most days fit 3 to 5.':'Added to today')}break;
   case 'del':
@@ -910,43 +914,44 @@ function act(name,ds,control){
     }
     break;
   case 'filter':
-    S.filter=ds.f;save();updateBacklogResults();return;
+    S.filter=ds.f;save();updateBacklogResults();cue('select');return;
   case 'clear-backlog-filters':
     backlogQuery='';S.filter='all';$('backlog-search').value='';
-    save();updateBacklogResults();$('backlog-search').focus();return;
-  case 'habit':var h=S.habits.find(function(x){return x.id===ds.id}),k=dayKey();if(h){if(h.days[k])delete h.days[k];else h.days[k]=true;cue('toggle')}break;
+    save();updateBacklogResults();$('backlog-search').focus();cue('close');return;
+  case 'habit':var h=S.habits.find(function(x){return x.id===ds.id}),k=dayKey();if(h){if(h.days[k])delete h.days[k];else h.days[k]=true;cue(h.days[k]?'success':'toggle')}break;
   case 'habit-del':S.habits=S.habits.filter(function(x){return x.id!==ds.id});cue('close');break;
   case 'clear-sample':
-    S.tasks=S.tasks.filter(function(x){return !x.sample});S.sessions=S.sessions.filter(function(x){return !x.sample});S.habits=S.habits.filter(function(x){return !x.sample});S.sample=false;toast('Examples cleared');break;
+    S.tasks=S.tasks.filter(function(x){return !x.sample});S.sessions=S.sessions.filter(function(x){return !x.sample});S.habits=S.habits.filter(function(x){return !x.sample});S.sample=false;cue('close');toast('Examples cleared');break;
   case 'reset':{
-    if(!resetArm){resetArm=true;renderOverlay();return}
+    if(!resetArm){resetArm=true;renderOverlay();cue('warning');return}
     const {sound,effects}=S.settings;
     S=blank();Object.assign(S.settings,{sound,effects});resetArm=false;ovMode=null;focusMinimized=false;backlogQuery='';focusMusic.stop();
     if(writeLS(KEY,JSON.stringify(S))){
       writeLS(RESET_KEY,uid());
+      cue('close');
       toast('All data deleted');
-    }else toast('Peak could not delete data from this browser.');
+    }else{cue('error');toast('Peak could not delete data from this browser.');}
     render();return;
   }
-  case 'shutdown':ovMode='shutdown';renderOverlay();return;
+  case 'shutdown':ovMode='shutdown';renderOverlay();cue('open');return;
   case 'shut-confirm':
     var k2=dayKey(),ta=$('refl');if(ta&&ta.value.trim())S.notes[k2]=ta.value.trim();
     if(ds.m==='backlog')openPlan().forEach(function(x){x.planned=false;x.slot=null});
-    S.closed[k2]=true;ovMode=null;toast('Day closed');break;
-  case 'reopen':delete S.closed[dayKey()];break;
+    S.closed[k2]=true;ovMode=null;cue('success');toast('Day closed');break;
+  case 'reopen':delete S.closed[dayKey()];cue('open');break;
   /* focus */
-  case 'pause':if(a){if(a.paused){a.paused=false;a.endAt=Date.now()+a.remainingMs}else{a.remainingMs=Math.max(0,a.endAt-Date.now());a.paused=true}}break;
-  case 'add5':if(a){a.totalMs+=300000;if(a.phase==='check'){a.phase='focus';a.paused=false;a.remainingMs=300000;a.endAt=Date.now()+300000;a.ending=false}else if(a.paused){a.remainingMs+=300000}else{a.endAt+=300000;a.remainingMs=a.endAt-Date.now()}}break;
-  case 'distract':if(a){a.distractions++;toast('Noted. Back to the task.')}break;
-  case 'end':if(a){if(!a.paused){a.remainingMs=Math.max(0,a.endAt-Date.now());a.paused=true}a.ending=true}break;
-  case 'unend':if(a){a.ending=false;if(a.paused){a.paused=false;a.endAt=Date.now()+a.remainingMs}}break;
-  case 'outcome':if(a){if(ds.o==='gave-up'){a.reasonStep=true;break}finishFocus(ds.o);return}break;
-  case 'unreason':if(a)a.reasonStep=false;break;
-  case 'reason':if(a){finishFocus('gave-up',ds.r);return}break;
+  case 'pause':if(a){if(a.paused){a.paused=false;a.endAt=Date.now()+a.remainingMs}else{a.remainingMs=Math.max(0,a.endAt-Date.now());a.paused=true}cue('toggle')}break;
+  case 'add5':if(a){a.totalMs+=300000;if(a.phase==='check'){a.phase='focus';a.paused=false;a.remainingMs=300000;a.endAt=Date.now()+300000;a.ending=false}else if(a.paused){a.remainingMs+=300000}else{a.endAt+=300000;a.remainingMs=a.endAt-Date.now()}cue('select')}break;
+  case 'distract':if(a){a.distractions++;cue('tap');toast('Noted. Back to the task.')}break;
+  case 'end':if(a){if(!a.paused){a.remainingMs=Math.max(0,a.endAt-Date.now());a.paused=true}a.ending=true;cue('open')}break;
+  case 'unend':if(a){a.ending=false;if(a.paused){a.paused=false;a.endAt=Date.now()+a.remainingMs}cue('close')}break;
+  case 'outcome':if(a){if(ds.o==='gave-up'){a.reasonStep=true;cue('open');break}cue('success');finishFocus(ds.o);return}break;
+  case 'unreason':if(a){a.reasonStep=false;cue('close')}break;
+  case 'reason':if(a){cue('select');finishFocus('gave-up',ds.r);return}break;
   case 'skip-break':
-    if(a){updateCooldown('skipped');a.phase='breakdone';a.remainingMs=0;a.paused=false;}
+    if(a){updateCooldown('skipped');a.phase='breakdone';a.remainingMs=0;a.paused=false;cue('close');}
     break;
-  case 'finish-active':S.active=null;focusMinimized=false;break;
+  case 'finish-active':S.active=null;focusMinimized=false;cue('close');break;
   default:return;
   }
   save();render();
@@ -966,24 +971,33 @@ document.addEventListener('click',function(e){
     documentTrigger=link;
     documentScroll={left:window.scrollX,top:window.scrollY};
     history.pushState({peakDocument:true},'',link.hash);
-    route();return;
+    route();cue('open');return;
   }
   const home=e.target.closest('a.brand[href="#home"]');
   if(home&&plainClick){
     e.preventDefault();
     if(location.hash==='#home')window.scrollTo({top:0,behavior:'instant'});
     else location.hash='#home';
-    return;
+    cue('navigate');return;
   }
+  const summary=e.target.closest('summary');
+  if(summary){cue(summary.parentElement.open?'close':'open');return;}
+  const anchor=e.target.closest('a[href]');
+  if(anchor&&plainClick){cue(link?'navigate':'tap');return;}
   var el=e.target.closest('[data-act]');if(!el)return;
   act(el.dataset.act,el.dataset,el);
 });
 document.addEventListener('invalid',(event)=>{
   if(event.target.validity.valueMissing&&showEmptyField(event.target)){
     event.preventDefault();
+  }
+  if(event.target.closest('form[data-form]')&&!invalidCuePending){
+    invalidCuePending=true;
+    queueMicrotask(()=>{invalidCuePending=false;});
     cue('error');
   }
 },true);
+let invalidCuePending=false;
 ov.addEventListener('click',(event)=>{
   const more=ov.querySelector('.note-more[open]');
   if(more&&!more.contains(event.target))more.open=false;
@@ -993,6 +1007,7 @@ function dismissNoteMenu(){
   if(!more)return false;
   more.open=false;
   more.querySelector('summary').focus();
+  cue('close');
   return true;
 }
 ov.addEventListener('keydown',(event)=>{
@@ -1001,7 +1016,7 @@ ov.addEventListener('keydown',(event)=>{
 ov.addEventListener('cancel',(event)=>{
   event.preventDefault();
   if(dismissNoteMenu())return;
-  if(ovMode)closeOverlay();
+  if(ovMode){closeOverlay();cue('close');}
   else if(S.active)act('minimize-focus',{});
 });
 function scheduleDraft(){
@@ -1014,11 +1029,11 @@ function updateSlotFeedback(){
 }
 function suggestSchedule(){
   const {task,day}=scheduleDraft();
-  if(!task||!day)return;
+  if(!task||!day){cue('error');return;}
   const slot=suggestedSlot(task,day,hourlyEnergy(S.energyLog||[]),S.tasks.filter((t)=>t.id!==task.id));
   if(!slot){
     $('slot-feedback').textContent='No open match in your recorded energy hours for this day. Choose a time or check in at more hours.';
-    return;
+    cue('warning');return;
   }
   $('slot-time').value=slot.slice(11);
   $('slot-feedback').textContent='Suggested from your check-ins and open time.';
@@ -1040,7 +1055,7 @@ document.addEventListener('submit',function(e){
     const slot=day+'T'+time;
     if(!task||task.id===S.active?.taskId||!dateFromSlot(slot)){
       $('slot-feedback').textContent='Choose a valid time and a task outside the active focus session.';
-      return;
+      cue('error');return;
     }
     task.slot=slot;task.planned=true;save();render();cue('success');toast('Task scheduled');return;
   }
@@ -1059,7 +1074,7 @@ document.addEventListener('submit',function(e){
     (buttons.find((button)=>button.dataset.id===task.id)||$('addin')||page).focus({preventScroll:true});
     cue('success');toast('Task updated');
   }else if(kind==='add'){
-    const p=readTaskDraft();if(!p.title)return;
+    const p=readTaskDraft();if(!p.title){cue('error');return;}
     var planned=f.dataset.target==='today';
     addTask(p,planned);
     var n=openPlan().length;if(planned&&n>5)toast(n+' tasks planned. Most days fit 3 to 5.');
@@ -1072,7 +1087,7 @@ document.addEventListener('submit',function(e){
   }else if(kind==='habit'){
     S.habits.push({id:uid(),name:v,days:{}});save();render();cue('success');
   }else if(kind==='park'&&S.active){
-    S.active.notes.push(v);inp.value='';save();renderOverlay();updateTimerDom();var pi=$('parkin');if(pi)pi.focus();toast('Parked');
+    S.active.notes.push(v);inp.value='';save();renderOverlay();updateTimerDom();var pi=$('parkin');if(pi)pi.focus();cue('success');toast('Parked');
   }
 });
 function updateAddPreview(){
@@ -1109,9 +1124,12 @@ document.addEventListener('change',async function(e){
     mapDay=el.value;
     const task=$('slot-task')?.value,time=$('slot-time')?.value;
     renderPage();$('map-day').focus();
-    if(task){$('slot-task').value=task;$('slot-time').value=time;updateSlotFeedback();}
+    if(task){$('slot-task').value=task;selectAccordions.sync($('slot-task'));$('slot-time').value=time;updateSlotFeedback();}
+    if(e.isTrusted)cue('select');
   }
-  if(el.id==='slot-task'||el.id==='slot-time')updateSlotFeedback();
+  if(el.id==='slot-task'||el.id==='slot-time'){
+    updateSlotFeedback();if(e.isTrusted)cue('select');
+  }
   if(el.matches('[data-note-line]')){
     const field=$(el.closest('.note-preview').dataset.forNote);
     const lines=field.value.split('\n');
@@ -1126,17 +1144,17 @@ document.addEventListener('change',async function(e){
       const raw=await el.files[0].text();
       if(!el.isConnected)return;
       pendingBackup=JSON.parse(raw)?.v===2?parsePeakBackup(raw):migrateWorkspace(parseBackup(raw),blank());
-      ovMode='restore';renderOverlay();
+      ovMode='restore';renderOverlay();cue('ready');
     }catch{
-      if(el.isConnected){el.value='';toast('This file is not a supported Peak backup.');}
+      if(el.isConnected){el.value='';cue('error');toast('This file is not a supported Peak backup.');}
     }
   }
 });
 document.addEventListener('keydown',function(e){
   if(appwrap.hidden||e.metaKey||e.ctrlKey||e.altKey)return;
   var tag=(e.target.tagName||'').toLowerCase();
-  if(tag==='input'||tag==='textarea'||tag==='select'||S.active||ovMode)return;
-  if(e.key==='n'||e.key==='N'){e.preventDefault();if(S.view!=='today'&&S.view!=='backlog')setView('today');$('addin')?.focus()}
+  if(tag==='input'||tag==='textarea'||tag==='select'||e.target.closest('.t-select')||S.active||ovMode)return;
+  if(e.key==='n'||e.key==='N'){e.preventDefault();if(S.view!=='today'&&S.view!=='backlog')setView('today');$('addin')?.focus();cue('tap')}
   if(e.key==='f'||e.key==='F'){var nx=nextTask();if(nx)startSession(nx.t.id,sessionLen(nx.t))}
 });
 
@@ -1145,7 +1163,8 @@ for(const badge of document.querySelectorAll('[data-release]'))badge.textContent
 hydrateBranding();
 applyTheme();
 renderPreview();
-delete root.dataset.peakLoading;
+setupFloatingCards();
 if(S.active?.taskId&&!find(S.active.taskId))save();
 route();
 if(S.active&&!appwrap.hidden)tick();
+delete root.dataset.peakLoading;
