@@ -335,12 +335,16 @@ body:has(.overlay[open]){overflow:hidden}
   min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--solid);
 }
 .sheet input[type="number"]{max-width:105px}
-.edit-load{display:inline-flex;align-items:center;gap:4px;min-height:32px;background:transparent;font-size:12px}
-.edit-load:hover{background:var(--solid)}
+.edit-load{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:3px 5px;border:1px solid var(--line);border-radius:8px;background:transparent;flex:none}
+.edit-load:hover,.edit-load:focus-visible{background:var(--solid);border-color:var(--line2)}
+.edit-label{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600}
 .task-add{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.add-options .addprev{margin-top:0}
-.add-options{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:8px}
+.add-options .addprev{margin-top:0;grid-column:1/-1}
+.add-options{display:grid;grid-template-columns:minmax(92px,max-content) minmax(0,1fr);align-items:start;gap:8px}
+.task-estimate{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
+.task-estimate input{width:76px;height:40px;padding-inline:7px;border:1px solid var(--line2);border-radius:10px;background:var(--solid)}
 .add-options .t-acc{width:min(100%,240px)}
+.add-options .t-acc-head{font-size:13px}
 .t-acc-head{
   width:100%;min-height:40px;padding:8px 12px;display:flex;align-items:center;gap:8px;
   text-align:left;border:1px solid var(--line2);border-radius:10px;background:var(--solid);
@@ -389,9 +393,23 @@ body:has(.overlay[open]){overflow:hidden}
 .date-choice{display:flex;align-items:center;gap:6px}
 .note-editor{margin-top:6px}
 .note-toolbar{display:flex;flex-wrap:wrap;gap:5px}
-.note-toolbar .btn{padding-inline:8px}
+.note-toolbar .btn{padding-inline:8px;min-width:36px}
+.note-format.bold{font-weight:750}
+.note-format.italic{font-style:italic}
+.note-format.underline{text-decoration:underline}
+.note-more{position:relative}
+.note-more summary{cursor:pointer;list-style:none}
+.note-more summary::-webkit-details-marker{display:none}
+.note-more-menu{
+  position:absolute;right:0;z-index:2;display:grid;gap:4px;min-width:125px;padding:5px;
+  border:1px solid var(--line2);border-radius:10px;background:var(--solid);box-shadow:var(--shadow)
+}
+.note-more-menu .btn{justify-content:flex-start}
 .note-preview{background:var(--chip);padding:10px;border-radius:9px;overflow-wrap:anywhere}
-.note-preview h3{margin:0 0 5px}
+.note-preview :is(h3,h4,h5){margin:0 0 5px}
+.note-preview h3{font-size:1.18em}
+.note-preview h4{font-size:1.07em}
+.note-preview h5{font-size:1em}
 .note-preview p{margin:0;white-space:pre-wrap}
 .note-preview .note-check{display:flex;align-items:flex-start;gap:6px;min-height:25px}
 .note-preview input[type="checkbox"]{height:16px;width:16px;min-height:16px;margin:3px 0}
@@ -421,9 +439,18 @@ body:has(.overlay[open]){overflow:hidden}
 .task-row .rmain{min-width:100px}
 .task-row{flex-wrap:wrap}
 .task-row .tools{margin-left:auto}
+.day-progress{display:grid;gap:5px;color:var(--muted);font-size:13px}
+.day-progress progress{width:100%;height:7px;accent-color:var(--accent)}
+.capture-count{display:grid;place-items:center;min-width:20px;height:20px;padding-inline:4px;border-radius:99px;background:var(--chip);font-size:12px}
+.capture-form,.capture-entry{display:grid;gap:8px}
+.capture-form .btn{justify-self:start}
+.capture-sheet h3{margin:0}
+.capture-entry{padding:12px;border:1px solid var(--line);border-radius:12px}
+.capture-entry p{white-space:pre-wrap;overflow-wrap:anywhere}
 .toast{max-width:min(360px,calc(100% - 32px));width:max-content}
 @media (max-width:560px){
   .pill-nav a.link:not(.guide-link){display:none}
+  .add-options{grid-template-columns:98px minmax(0,1fr)}
   .hero{padding-top:38px}
   .win-main{padding:12px}
   .head-actions .btn{padding-inline:12px}
@@ -433,6 +460,7 @@ body:has(.overlay[open]){overflow:hidden}
   .seg button{min-width:0;padding-inline:9px}
 }
 @media (max-width:360px){
+  .add-options{grid-template-columns:minmax(0,1fr)}
   .pill-nav{gap:2px;padding-left:8px}
   .pill-nav .brand{--peak-brand-height:23px;margin-right:2px}
   .pill-nav a.link{padding-inline:6px}

@@ -7,6 +7,7 @@ import { bind, play, setTheme, setVolume, unlock } from 'cuelume'
 import { brandImage, hydrateBranding, updateBranding } from './branding.js'
 import { documents, releaseLabel } from './release-content.js'
 import { setupTaskTooltips } from './task-tooltips.js'
+import { taskDraft } from './workspace/task-draft.js'
 
 var root=document.documentElement;
 var $=function(id){return document.getElementById(id)};
@@ -22,7 +23,8 @@ var IC={
  pause:'M8 5v14M16 5v14', clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2', flag:'M5 21V4h11l-2 4 2 4H5', back:'M15 6l-6 6 6 6',
  close:'M6 6l12 12M18 6L6 18', chevron:'M9 6l6 6-6 6', arrow:'M5 12h14M13 6l6 6-6 6', out:'M7 17L17 7M8 7h9v9',
  alert:'M12 3l10 18H2zM12 10v5M12 18h.01', heart:'M12 21s-8-5.5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.5-8 11-8 11z',
- eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', note:'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h4'
+ eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', note:'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h4',
+ edit:'M4 20l4.5-1 11-11-3.5-3.5-11 11L4 20zM14.5 6l3.5 3.5'
 };
 function svg(n,s,fill){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+IC[n]+'"/></svg>'}
 function hydrate(scope){
@@ -37,7 +39,7 @@ function writeLS(k,v){try{localStorage.setItem(k,v);return true}catch{return fal
 function uid(){return crypto.randomUUID()}
 function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 var DEFAULTS={focus:25,brk:5,capacity:300,sound:true,effects:true};
-function blank(){return {v:2,tasks:[],sessions:[],habits:[],energy:{},energyLog:[],settings:Object.assign({},DEFAULTS),closed:{},notes:{},active:null,sample:false,view:'today',filter:'all'}}
+function blank(){return {v:2,tasks:[],captures:[],sessions:[],habits:[],energy:{},energyLog:[],settings:Object.assign({},DEFAULTS),closed:{},notes:{},active:null,sample:false,view:'today',filter:'all'}}
 function seed(){
   var now=Date.now(),DAY=864e5,S=blank();S.sample=true;
   [['Write Chapter 3 methodology','heavy',90,true],['Review adviser notes','medium',45,true],['Reply to group chat','light',10,true],
@@ -96,7 +98,7 @@ function recordEnergy(level){
 }
 function loadChip(l){return '<span class="load '+l+'">'+LOADS[l]+'</span>'}
 function editLoad(t){
-  return '<button class="load edit-load '+t.load+'" type="button" data-act="edit-task" data-id="'+esc(t.id)+'" aria-haspopup="dialog" aria-label="Edit '+esc(t.title)+' (weight '+LOADS[t.load]+')" data-tooltip="Edit task details">'+LOADS[t.load]+svg('chevron',12)+'</button>'
+  return '<button class="edit-load" type="button" data-act="edit-task" data-id="'+esc(t.id)+'" aria-haspopup="dialog" aria-label="Edit '+esc(t.title)+' (weight '+LOADS[t.load]+')" data-tooltip="Edit task details">'+loadChip(t.load)+'<span class="edit-label">'+svg('edit',13)+'Edit</span></button>'
 }
 function loadOptions(current){
   return Object.entries(LOADS).map(([value,label])=>
@@ -113,19 +115,6 @@ function nextTask(){
   var why=e>=4?'Energy is '+ENERGY[e-1].toLowerCase()+', so start with your hardest work.':e<=2?'Energy is '+ENERGY[e-1].toLowerCase()+'. Start small to get moving.':'Steady energy suits a medium task.';
   return {t:hit,why:why};
 }
-function parseAdd(text){
-  var t=text.trim(),est=null,load=null;
-  let suffix
-  while ((suffix = t.match(/\s+(?:(heavy|medium|light)|(\d+(?:\.\d+)?)\s*(hrs?|h|mins?|m))$/i))) {
-    if (suffix[1] && load===null) load=suffix[1].toLowerCase()
-    else if (suffix[2] && est===null) est=Math.min(1440,Math.max(1,Math.round(Number(suffix[2])*(suffix[3][0].toLowerCase()==='h'?60:1))))
-    else break
-    t=t.slice(0,suffix.index).trimEnd()
-  }
-  est=est??30;
-  return {title:t,est:est,load:load||(est>=60?'heavy':est>=30?'medium':'light')};
-}
-
 /* ---------- theme ---------- */
 const themes = { light:'Light', dark:'Dark' }
 let theme = root.dataset.theme
@@ -206,9 +195,17 @@ function addForm(target,ph){
   const choices=[['','Auto'],...Object.entries(LOADS)].map(([value,label])=>
     '<button class="weight-option '+value+'" type="button" data-act="add-weight" data-v="'+value+'" aria-pressed="'+!value+'">'+label+'</button>').join('');
   return '<form class="task-add" data-form="add" data-target="'+target+'" autocomplete="off"><div class="addform"><input id="addin" type="text" placeholder="'+ph+'" aria-label="Add a task" aria-describedby="addprev" data-cuelume-type required><button class="btn dark" type="submit">'+svg('plus',16)+'Add</button></div>'+
-    '<input type="hidden" id="add-weight" value=""><div class="add-options">'+accordion('weight-options','Weight <span id="weight-label">Auto</span>',
+    '<input type="hidden" id="add-weight" value=""><div class="add-options"><div class="task-estimate">'+
+    '<label for="add-minutes">Estimate (min)</label><input type="number" id="add-minutes" min="1" max="1440" step="1" placeholder="30" aria-describedby="addprev"></div>'+
+    accordion('weight-options','Weight <span id="weight-label">Auto · Medium</span>',
       '<div class="weight-options" role="group" aria-label="Task weight">'+choices+'</div>')+
-    '<div class="addprev" id="addprev">Try <b>Write intro 45m heavy</b> to set a duration and weight.</div></div></form>';
+    '<div class="addprev" id="addprev">Try <b>Write intro 45m</b>. Auto uses the estimate unless you choose a weight.</div></div></form>';
+}
+function readTaskDraft(){
+  return taskDraft($('addin').value,$('add-minutes').value,$('add-weight').value);
+}
+function addTask(draft,planned){
+  S.tasks.push({id:uid(),...draft,planned,done:false,actual:0});
 }
 function noticeHTML(){
   return S.sample?'<div class="notice glass"><span>Example tasks and history are loaded so you can see how Peak works.</span><button class="btn line sm" type="button" data-act="clear-sample">Clear examples</button></div>':'';
@@ -267,7 +264,7 @@ function viewToday(){
   var st=streak();
   var head='<div class="head"><div><div class="label">'+d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+'</div><h1>Today</h1><p class="sub">'+open.length+' left · '+dn.length+' done · '+fmt(done)+' focused</p></div>'+
     '<div class="head-actions">'+(st?'<span class="chip" title="Days in a row with a focus session">'+svg('bolt',14)+st+' day streak</span>':'')+
-    '<button class="btn line" type="button" data-act="music">Focus Music</button><button class="btn line" type="button" data-act="shutdown">'+svg('flag',16)+'End day</button></div></div>';
+    captureButton()+'<button class="btn line" type="button" data-act="music">Focus Music</button><button class="btn line" type="button" data-act="shutdown">'+svg('flag',16)+'End day</button></div></div>';
   var capHTML=capacityCard(done,real,cap,msg);
   var nextHTML;
   if(closed){
@@ -284,7 +281,9 @@ function viewToday(){
   }else{
     nextHTML='<section class="card glass next empty"><span class="label">Next up</span><h2 class="big">Make room for an easier task.</h2><p class="muted">Add a task that fits your current energy, or choose one from the full plan.</p></section>';
   }
-  var planCard='<section class="card glass" aria-label="Today\'s plan"><div class="card-head"><h2>Today\'s plan</h2><span class="muted mono" style="font-size:12px">press <kbd>n</kbd> to add</span></div>'+addForm('today','Add a task to today')+
+  const totalTasks=open.length+dn.length;
+  const progress=totalTasks?'<div class="day-progress"><label for="task-progress">'+dn.length+' of '+totalTasks+' tasks completed today</label><progress id="task-progress" value="'+dn.length+'" max="'+totalTasks+'"></progress></div>':'';
+  var planCard='<section class="card glass" aria-label="Today\'s plan"><div class="card-head"><h2>Today\'s plan</h2><span class="muted mono" style="font-size:12px">press <kbd>n</kbd> to add</span></div>'+progress+addForm('today','Add a task to today')+
     (throttle?'<div class="card-head"><span class="muted">Throttle · up to 3 light tasks</span><button class="btn line sm" type="button" data-act="show-plan" aria-pressed="'+showFullPlan+'">'+(showFullPlan?'Show easy wins':'Show full plan')+'</button></div>':'')+
     (visible.length?'<ul class="rows">'+visible.map((t)=>taskRow(t,open.indexOf(t),open.length)).join('')+'</ul>':'<p class="muted">'+(open.length?'No light tasks in today’s plan.':'Nothing planned yet.')+'</p>')+
     (dn.length?'<div class="label rowlist-title">Done today</div><ul class="rows">'+dn.map(function(t){return '<li class="row done"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task incomplete" aria-label="Mark not done: '+esc(t.title)+'">'+svg('check',16)+'</button><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+fmt(t.actual||0)+' of focus</span></div>'+editLoad(t)+'</li>'}).join('')+'</ul>':'')+'</section>';
@@ -296,7 +295,7 @@ function viewToday(){
 }
 function viewBacklog(){
   var f=S.filter||'all',list=backlog().filter(function(t){return f==='all'||t.load===f});
-  var head='<div class="head"><div><div class="label">Ideas and later</div><h1>Backlog</h1><p class="sub">'+backlog().length+' tasks waiting. Pull in only what fits today.</p></div></div>';
+  var head='<div class="head"><div><div class="label">Ideas and later</div><h1>Backlog</h1><p class="sub">'+backlog().length+' tasks waiting. Pull in only what fits today.</p></div><div class="head-actions">'+captureButton()+'</div></div>';
   var card='<section class="card glass"><div class="card-head"><h2>All tasks</h2><div class="seg" role="group" aria-label="Filter by weight">'+[['all','All'],['heavy','Heavy'],['medium','Medium'],['light','Light']].map(function(x){return '<button type="button" data-act="filter" data-f="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'+addForm('backlog','Add to backlog')+
     (list.length?'<ul class="rows">'+list.map(function(t){return '<li class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+t.est+' min</span></div>'+editLoad(t)+'<button class="btn sm line" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button><button class="tool minor" type="button" data-act="del" data-id="'+esc(t.id)+'" aria-label="Delete task" data-tooltip="Delete task">'+svg('trash',16)+'</button></li>'}).join('')+'</ul>':'<p class="muted">Nothing here. Park ideas as they come, so they stay out of your head.</p>')+'</section>';
   return head+noticeHTML()+card+footerHTML();
@@ -408,9 +407,13 @@ function outcomeHTML(a,timeUp){
     (timeUp?'<button class="linkbtn" type="button" data-act="add5">Keep going, 5 more minutes</button>':'<button class="linkbtn" type="button" data-act="unend">Back to focus</button>');
 }
 function noteEditor(id,value,rows){
-  const formatButtons=[['bold','Bold'],['italic','Italic'],['underline','Underline'],['heading','Heading'],['checklist','Checklist']];
-  return '<div class="note-editor"><div class="note-toolbar" role="group" aria-label="Note formatting">'+formatButtons.map(([value,label])=>
-    '<button type="button" class="btn line sm" data-act="note-format" data-id="'+id+'" data-v="'+value+'">'+label+'</button>').join('')+'</div>'+
+  const formatButton=(format,label,glyph)=>'<button type="button" class="btn line sm note-format '+format+
+    '" data-act="note-format" data-id="'+id+'" data-v="'+format+'" aria-label="'+label+'" title="'+label+'">'+glyph+'</button>';
+  return '<div class="note-editor"><div class="note-toolbar" role="group" aria-label="Note formatting">'+
+    formatButton('bold','Bold','B')+formatButton('italic','Italic','I')+formatButton('underline','Underline','U')+formatButton('heading','Heading 1','H1')+
+    '<details class="note-more"><summary class="btn line sm" aria-label="More formatting" title="More formatting">…</summary>'+
+    '<div class="note-more-menu">'+formatButton('heading2','Heading 2','Heading 2')+formatButton('heading3','Heading 3','Heading 3')+
+    formatButton('checklist','Checklist','Checklist')+'</div></details></div>'+
     '<textarea id="'+id+'" name="note" aria-label="Task notes" rows="'+rows+'" data-cuelume-type>'+esc(value)+'</textarea>'+
     '<div class="note-preview" data-for-note="'+id+'">'+notePreview(value,esc,true)+'</div></div>';
 }
@@ -465,6 +468,24 @@ function shutdownHTML(){
 function dialogHeading(title){
   return '<div class="card-head"><h2>'+title+'</h2><button class="icon-btn" type="button" data-act="close" aria-label="Close">'+svg('close',20)+'</button></div>';
 }
+function captureButton(){
+  const count=S.captures?.length||0;
+  return '<button class="btn line" type="button" data-act="capture" aria-haspopup="dialog">'+svg('note',16)+'Quick Capture'+
+    (count?'<span class="capture-count">'+count+'</span>':'')+'</button>';
+}
+function captureHTML(){
+  const draft=$('capture-text')?.value||'';
+  const entries=(S.captures||[]).map((capture)=>'<li class="capture-entry"><p>'+esc(capture.text)+'</p><div class="actions">'+
+    '<button class="btn line sm" type="button" data-act="capture-task" data-id="'+esc(capture.id)+'" data-target="today">Add to Today</button>'+
+    '<button class="btn line sm" type="button" data-act="capture-task" data-id="'+esc(capture.id)+'" data-target="backlog">Add to Backlog</button>'+
+    '<button class="btn line sm" type="button" data-act="capture-delete" data-id="'+esc(capture.id)+'" aria-label="Discard captured note">Discard</button></div></li>').join('');
+  return '<div class="sheet capture-sheet">'+dialogHeading('Quick Capture')+
+    '<p class="muted">Save a thought as a note now. Turn it into a task when you’re ready.</p>'+
+    '<form class="capture-form" data-form="capture"><label for="capture-text">New note</label>'+
+    '<textarea id="capture-text" maxlength="4000" rows="3" required autofocus data-cuelume-type>'+esc(draft)+'</textarea>'+
+    '<button class="btn lime" type="submit">Save note</button></form>'+
+    '<h3>Captured notes</h3>'+(entries?'<ul class="rows">'+entries+'</ul>':'<p class="muted">No notes captured yet.</p>')+'</div>';
+}
 function editTaskHTML(t){
   return '<form class="sheet" data-form="edit">'+dialogHeading('Edit task')+
     '<label>Task name <input name="title" value="'+esc(t.title)+'" required></label>'+
@@ -486,6 +507,7 @@ function renderOverlay(){
     else if(ovMode==='settings')html=settingsHTML();
     else if(ovMode==='restore')html='<div class="sheet">'+dialogHeading('Restore backup')+'<p>This replaces the tasks, history, and habits in this browser.</p><div class="actions"><button class="btn lime" type="button" data-act="restore">Restore workspace</button><button class="btn line" type="button" data-act="cancel-restore">Cancel</button></div></div>';
     else if(ovMode==='shutdown')html=shutdownHTML();
+    else if(ovMode==='capture')html=captureHTML();
     else if(ovMode==='edit'&&find(editingId))html=editTaskHTML(find(editingId));
   }
   if(!html){
@@ -566,10 +588,12 @@ function updateTimerDom(){
 function render(){
   if(appwrap.hidden)return;
   const draft=$('addin')?.value;
+  const minutes=$('add-minutes')?.value;
   const weight=$('add-weight')?.value;
   renderShell();renderPage();renderOverlay();updateTimerDom();
   if(draft!==undefined&&$('addin')){
     $('addin').value=draft;
+    $('add-minutes').value=minutes;
     $('add-weight').value=weight;
     updateAddPreview();
   }
@@ -685,7 +709,24 @@ function act(name,ds){
     cue('open');return;
   case 'load-music':loadMusic();return;
   case 'close-music':closeMusic();ov.querySelector('[data-act="music"]')?.focus();cue('close');return;
-  case 'note-format':formatSelection($(ds.id),ds.v);cue('tap');return;
+  case 'note-format':{
+    const field=$(ds.id);
+    field.closest('.note-editor').querySelector('.note-more').open=false;
+    formatSelection(field,ds.v);cue('tap');return;
+  }
+  case 'capture':ovMode='capture';renderOverlay();cue('open');return;
+  case 'capture-task':case 'capture-delete':{
+    const note=S.captures?.find((capture)=>capture.id===ds.id);
+    if(!note)return;
+    if(name==='capture-task'){
+      const firstLine=note.text.split('\n',1)[0].trim();
+      const draft=taskDraft(firstLine);
+      addTask({...draft,title:draft.title||firstLine,note:note.text},ds.target==='today');
+      toast(ds.target==='today'?'Added to Today':'Added to Backlog');cue('success');
+    }else{toast('Note discarded');cue('close');}
+    S.captures=S.captures.filter((capture)=>capture.id!==ds.id);
+    break;
+  }
   case 'suggest-slot':suggestSchedule();return;
   case 'map-date':mapDay=ds.v;renderPage();$('map-day').focus();return;
   case 'unschedule':
@@ -766,7 +807,9 @@ document.addEventListener('click',function(e){
 });
 ov.addEventListener('cancel',(event)=>{
   event.preventDefault();
-  if(ovMode)closeOverlay();
+  const more=ov.querySelector('.note-more[open]');
+  if(more){more.open=false;more.querySelector('summary').focus();}
+  else if(ovMode)closeOverlay();
   else if(musicPanel)act('close-music',{});
   else if(S.active)act('minimize-focus',{});
 });
@@ -793,6 +836,13 @@ function suggestSchedule(){
 document.addEventListener('submit',function(e){
   var f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
   var kind=f.dataset.form;
+  if(kind==='capture'){
+    const input=$('capture-text');
+    const value=input.value.trim();
+    if(!value||value.length>4000)return;
+    (S.captures??=[]).unshift({id:uid(),text:value});
+    input.value='';save();render();$('capture-text').focus();cue('success');toast('Note captured');return;
+  }
   if(kind==='schedule'){
     const {task,day,time}=scheduleDraft();
     const slot=day+'T'+time;
@@ -810,14 +860,13 @@ document.addEventListener('submit',function(e){
     if(!task||!Object.hasOwn(LOADS,load))return;
     Object.assign(task,{title:v,est:Number(fields.get('minutes')),load,note:fields.get('note').trim()});
     closeOverlay();save();render();
-    const buttons=[...page.querySelectorAll('.row [data-act="edit-task"]')];
+    const buttons=[...page.querySelectorAll('[data-act="edit-task"]')];
     (buttons.find((button)=>button.dataset.id===task.id)||$('addin')||page).focus({preventScroll:true});
     cue('success');toast('Task updated');
   }else if(kind==='add'){
-    var p=parseAdd(v);if(!p.title)return;
-    p.load=$('add-weight').value||p.load;
+    const p=readTaskDraft();if(!p.title)return;
     var planned=f.dataset.target==='today';
-    S.tasks.push({id:uid(),title:p.title,load:p.load,est:p.est,planned:planned,done:false,actual:0});
+    addTask(p,planned);
     var n=openPlan().length;if(planned&&n>5)toast(n+' tasks planned. Most days fit 3 to 5.');
     $('add-weight').value='';f.reset();save();render();var ni=$('addin');if(ni)ni.focus();cue('success');
   }else if(kind==='habit'){
@@ -830,17 +879,18 @@ function updateAddPreview(){
   const pv=$('addprev');
   const v=$('addin').value.trim();
   const weight=$('add-weight').value;
-  $('weight-label').textContent=LOADS[weight]||'Auto';
+  const draft=readTaskDraft();
+  $('add-minutes').placeholder=String(draft.est);
+  $('weight-label').textContent=weight?LOADS[weight]:'Auto · '+LOADS[draft.load];
   for(const choice of $('weight-options').querySelectorAll('.weight-option')){
     choice.setAttribute('aria-pressed',String(choice.dataset.v===weight));
   }
-  if(!v){pv.innerHTML='Try <b>Write intro 45m heavy</b> to set a duration and weight.';return}
-  const p=parseAdd(v);
-  pv.textContent=p.title+' · '+p.est+' min · '+LOADS[$('add-weight').value||p.load];
+  if(!v&&!$('add-minutes').value&&!weight){pv.innerHTML='Try <b>Write intro 45m</b>. Auto uses the estimate unless you choose a weight.';return}
+  pv.textContent=[draft.title,draft.est+' min',LOADS[draft.load]].filter(Boolean).join(' · ');
 }
 document.addEventListener('input',(event)=>{
   const field=event.target;
-  if(field.id==='addin')updateAddPreview();
+  if(field.id==='addin'||field.id==='add-minutes')updateAddPreview();
   if(field.id==='edit-note'||field.id==='focus-note'){
     const preview=field.closest('.note-editor').querySelector('.note-preview');
     preview.innerHTML=notePreview(field.value,esc,true);

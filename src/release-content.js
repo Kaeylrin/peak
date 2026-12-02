@@ -8,7 +8,7 @@ const changelog = ['Changelog', `
     <h3>Peak ${releaseLabel}</h3>
     <p>A solo workspace for planning around your energy, focusing on a task, and reviewing how your week went.</p>
   </section>
-  <section><h3>Plan your day</h3><ul><li>Today and Backlog for daily work and ideas, with editable weights and estimates.</li><li>Clock Speed, Throttle, and Energy Map for picking work and finding a time that fits.</li></ul></section>
+  <section><h3>Plan your day</h3><ul><li>Today and Backlog for daily work, with progress counts, a visible Edit action, and estimate-based Auto weight.</li><li>Quick Capture for saving ideas as notes and turning them into tasks.</li><li>Clock Speed, Throttle, and Energy Map for picking work and finding a time that fits.</li></ul></section>
   <section><h3>Focus and follow through</h3><ul><li>Pipeline, focus timers, Cooldown, distraction logging, and optional Focus Music.</li><li>Formatted task and session notes, daily habits, and end-of-day reflection.</li></ul></section>
   <section><h3>Review and manage your workspace</h3><ul><li>Weekly Benchmark, local backups, Dark and Light themes, and Bubble sound effects.</li><li>A step-by-step Guide and visual walkthrough.</li></ul></section>`]
 
@@ -18,7 +18,7 @@ export const documents = {
   '#changelog-v0.1.0': changelog,
   '#privacy': ['Privacy', `
     <p class="document-intro">Peak saves your workspace in the browser profile you use to open it.</p>
-    <section><h3>Data saved in your browser</h3><p>Peak stores tasks, notes, habits, check-ins, focus history, settings and daily reflections in browser storage. The v1 workspace runs as a guest and saves workspace changes on the device where you make them.</p></section>
+    <section><h3>Data saved in your browser</h3><p>Peak stores tasks, task notes, Quick Capture notes, habits, check-ins, focus history, settings and daily reflections in browser storage. The v1 workspace runs as a guest and saves workspace changes on the device where you make them.</p></section>
     <section><h3>Export, restore, or delete</h3><p>Exporting creates a file on your device. Keep that file somewhere you trust because it can contain your notes and history. Restoring replaces the current workspace after confirmation. Use <strong>Settings → Delete all my data</strong> to clear workspace content, or clear Peak’s site data through your browser to remove stored workspace data and preferences.</p></section>
     <section><h3>External services</h3><p>The page requests its fonts from Google Fonts. Choosing <strong>Load YouTube player</strong> in Focus Music connects to YouTube. Google describes how these services handle information in its <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p></section>
   `],

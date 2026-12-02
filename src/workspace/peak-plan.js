@@ -27,6 +27,12 @@ function sessionIsValid(session) {
     optional(session.cooldown, (value) => ['offered', 'skipped', 'completed', 'returned'].includes(value))
 }
 
+function capturesAreValid(captures) {
+  return Array.isArray(captures) && captures.every((capture) => isObject(capture) &&
+    isId(capture.id) && isText(capture.text) && Boolean(capture.text.trim()) && capture.text.length <= 4000) &&
+    new Set(captures.map(({ id }) => id)).size === captures.length
+}
+
 function timerIsValid(timer) {
   return timer === null || (isObject(timer) && isText(timer.title) &&
     (timer.taskId === null || isId(timer.taskId)) &&
@@ -43,6 +49,7 @@ export function parsePeakBackup(raw) {
   if (!isObject(state) || state.v !== 2 ||
       !Array.isArray(state.tasks) || !state.tasks.every(taskIsValid) ||
       new Set(state.tasks.map(({ id }) => id)).size !== state.tasks.length ||
+      !optional(state.captures, capturesAreValid) ||
       !Array.isArray(state.sessions) || !state.sessions.every(sessionIsValid) ||
       !Array.isArray(state.habits) || !state.habits.every((habit) => isObject(habit) &&
         isId(habit.id) && isText(habit.name) && entriesMatch(habit.days, isBoolean)) ||
