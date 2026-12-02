@@ -340,7 +340,6 @@ section.block{padding-block:96px 24px;scroll-margin-top:12px}
 .guide-start h3,.document-sheet h3{margin:0;font-family:var(--display);font-size:1.3rem;line-height:1.2}
 .guide-video{margin:0;overflow:hidden;border-radius:20px}
 .guide-video video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#0c0d0f}
-.guide-video figcaption{padding:10px 16px;color:var(--muted)}
 .guide-start ol,.guide-lessons ol,.document-sheet ul{margin:0;padding-inline-start:1.35em}
 .guide-start li+li,.guide-lessons li+li,.document-sheet li+li{margin-top:6px}
 .guide-lessons{display:grid;gap:10px}
