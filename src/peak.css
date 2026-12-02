@@ -53,8 +53,10 @@ button{cursor:pointer}
 .icon-btn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:transparent;border:0;color:var(--muted)}
 .icon-btn:hover{background:var(--chip);color:var(--fg)}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
-.load{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:7px;border:1px solid currentColor;font-weight:400;white-space:nowrap}
-.load.heavy{color:var(--heavy)} .load.medium{color:var(--medium)} .load.light{color:var(--light)}
+.weight-meter{display:block;flex:none;fill:currentColor}
+.weight-meter-empty{opacity:.27}
+.weight-indicator{display:inline-grid;place-items:center;width:28px;min-height:28px;flex:none}
+.weight-summary strong{margin-inline-start:auto;padding-inline:8px;font-variant-numeric:tabular-nums}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--chip);font-size:12px;font-weight:500}
 .label{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .footer-brand{display:inline-flex;align-items:center;--peak-brand-height:24px}
@@ -372,7 +374,9 @@ body:has(.overlay[open]){overflow:hidden}
   min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--solid);
 }
 .sheet input[type="number"]{max-width:105px}
-.task-edit-controls{display:inline-flex;align-items:center;gap:6px;flex:none}
+.task-edit-controls{display:inline-flex;align-items:center;gap:3px;flex:none}
+.weight-trigger{width:40px;min-height:40px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:9px;background:transparent}
+.weight-trigger:hover,.weight-trigger:focus-visible{background:var(--solid);border-color:var(--line2)}
 .edit-load{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 7px;border:1px solid transparent;border-radius:8px;background:transparent;font-size:12px;font-weight:600}
 .edit-load:hover,.edit-load:focus-visible{background:var(--solid);border-color:var(--line2)}
 .task-add{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
@@ -404,11 +408,13 @@ body:has(.overlay[open]){overflow:hidden}
 .acc-content{padding:6px 2px 2px}
 #weight-label{color:var(--muted)}
 .weight-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.weight-option{min-height:38px;border:1px solid var(--line2);border-radius:8px;background:var(--chip)}
-.weight-option.heavy{color:var(--heavy)}
-.weight-option.medium{color:var(--medium)}
-.weight-option.light{color:var(--light)}
-.weight-option[aria-pressed="true"]{border-color:currentColor;background:var(--solid)}
+.weight-option{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;border:1px solid var(--line2);border-radius:8px;background:var(--chip)}
+.weight-option[aria-pressed="true"]{border-color:currentColor;background:var(--solid);font-weight:600}
+.weight-sheet{width:min(380px,100%)}
+.weight-task-title{overflow-wrap:anywhere}
+.weight-picker{display:grid;gap:8px}
+.weight-picker .weight-option{justify-content:flex-start;min-height:46px;padding-inline:14px}
+.weight-picker .weight-option svg:last-child:not(.weight-meter){margin-inline-start:auto}
 .energy{gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
 .energy button{padding:10px 4px;min-height:68px;justify-content:center}
 .energy button span{font-size:12px}

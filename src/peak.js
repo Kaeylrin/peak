@@ -80,6 +80,7 @@ function habitStreak(h){var d=new Date(),n=0;if(!h.days[dayKey(d)])d.setDate(d.g
 function energy(){return S.energy[dayKey()]||0}
 var ENERGY=['Drained','Low','Okay','Good','Sharp'];
 var LOADS={heavy:'Heavy',medium:'Medium',light:'Light'};
+const WEIGHTS=['light','medium','heavy'];
 let showFullPlan=false;
 function energyFits(t,level){
   return !level||level>=4||t.load==='light'||(level===3&&t.load==='medium');
@@ -95,14 +96,25 @@ function recordEnergy(level){
   showFullPlan=false;
   cue('select');
 }
-function loadChip(l){return '<span class="load '+l+'">'+LOADS[l]+'</span>'}
+function weightMeter(load){
+  const count=WEIGHTS.indexOf(load)+1;
+  return '<svg class="weight-meter" width="13" height="12" viewBox="0 0 13 12" aria-hidden="true">'+
+    [5,8,12].map((height,index)=>'<rect x="'+index*5+'" y="'+(12-height)+'" width="3" height="'+height+'" rx=".75"'+
+      (index<count?'':' class="weight-meter-empty"')+'/>').join('')+'</svg>';
+}
+function weightIndicator(load){
+  const label='Weight: '+LOADS[load];
+  return '<span class="weight-indicator" role="img" aria-label="'+label+'" title="'+label+'">'+weightMeter(load)+'</span>';
+}
 function taskEditControls(t){
-  return '<span class="task-edit-controls">'+loadChip(t.load)+
+  return '<span class="task-edit-controls"><button class="weight-trigger" type="button" data-act="weight-task" data-id="'+esc(t.id)+
+    '" aria-haspopup="dialog" aria-label="Change weight for '+esc(t.title)+' (currently '+LOADS[t.load]+')" data-tooltip="'+LOADS[t.load]+
+    ' weight · Click to change">'+weightMeter(t.load)+'</button>'+
     '<button class="edit-load" type="button" data-act="edit-task" data-id="'+esc(t.id)+'" aria-haspopup="dialog" aria-label="Edit '+esc(t.title)+'" data-tooltip="Edit task details">'+svg('edit',14)+'Edit</button></span>'
 }
 function loadOptions(current){
-  return Object.entries(LOADS).map(([value,label])=>
-    '<option value="'+value+'"'+(current===value?' selected':'')+'>'+label+'</option>').join('')
+  return WEIGHTS.map((value)=>
+    '<option value="'+value+'"'+(current===value?' selected':'')+'>'+LOADS[value]+'</option>').join('')
 }
 function sessionLen(t){var left=t?Math.max(5,t.est-(t.actual||0)):S.settings.focus;return Math.min(S.settings.focus,Math.max(5,Math.ceil(left/5)*5))}
 
@@ -158,6 +170,7 @@ var side=$('side'),page=$('page'),tabbar=$('tabbar'),ov=$('overlay'),landing=$('
 const focusMusic=createFocusMusic(svg,cue);
 var ovMode=null,resetArm=false,lastView='';
 let editingId=null;
+let weightTrigger=null;
 let focusMinimized=false;
 var NAV=[['today','Today','today'],['backlog','Backlog','list'],['pipeline','Pipeline','later'],['energy-map','Energy Map','clock'],['review','Review','chart']];
 function navHTML(preview=false){
@@ -197,8 +210,9 @@ function requiredField(id,emptyMessage,markup){
     '<p id="'+id+'-error" class="t-error-msg" role="alert"></p></div>';
 }
 function addForm(target,ph){
-  const choices=[['','Auto'],...Object.entries(LOADS)].map(([value,label])=>
-    '<button class="weight-option '+value+'" type="button" data-act="add-weight" data-v="'+value+'" aria-pressed="'+!value+'">'+label+'</button>').join('');
+  const choices=['',...WEIGHTS].map((value)=>
+    '<button class="weight-option" type="button" data-act="add-weight" data-v="'+value+'" aria-pressed="'+!value+'">'+
+    (value?weightMeter(value)+LOADS[value]:'Auto')+'</button>').join('');
   const input=requiredField('addin','Enter a task name.','<div class="t-clear">'+
     '<input class="t-input" id="addin" type="text" placeholder="'+ph+'" aria-label="Add a task" aria-describedby="addprev addin-error" data-cuelume-type required>'+
     '<button class="t-clear-btn" id="clear-title" type="button" data-act="clear-title" aria-label="Clear task name" data-tooltip="Clear task name" hidden>'+svg('close',15)+'</button></div>');
@@ -246,7 +260,7 @@ function nextCard(t,why,r,preview=false){
     '<button class="btn big '+style+'" type="button" data-act="'+action+'" data-id="'+esc(t.id)+'">'+label+'</button>';
   return '<section class="card glass next" aria-label="Next up"><div class="meta"><span class="label">Next up</span></div>'+
     '<h2 class="big">'+esc(t.title)+'</h2>'+
-    '<div class="meta">'+(preview?loadChip(t.load):taskEditControls(t))+'<span class="chip mono">'+t.est+' min</span>'+
+    '<div class="meta">'+(preview?weightIndicator(t.load):taskEditControls(t))+'<span class="chip mono">'+t.est+' min</span>'+
     (r>1.05?'<span class="chip mono">about '+fmt(t.est*r)+' at your pace</span>':'')+'</div>'+
     '<p class="why">'+why+'</p><div class="actions">'+
     control(svg('play',18,true)+'Start '+len+' min focus','primary','start-task')+control('Just 10 minutes','line','start10')+
@@ -258,7 +272,7 @@ function renderPreview(){
   $('preview-main').innerHTML=nextCard({title:'Write Chapter 3 methodology',load:'heavy',est:90},
     'Energy is good, so start with your hardest work.',1.4,true)+capacityCard(45,125,300)+
     '<ul class="rows">'+[{title:'Review adviser notes',load:'medium',est:45},{title:'Reply to group chat',load:'light',est:10}].map((t)=>
-      '<li class="row"><span class="cb"></span>'+taskTitle(t)+loadChip(t.load)+'</li>').join('')+'</ul>';
+      '<li class="row"><span class="cb"></span>'+taskTitle(t)+weightIndicator(t.load)+'</li>').join('')+'</ul>';
 }
 function viewToday(){
   var k=dayKey(),d=new Date(),open=openPlan(),dn=doneToday(),closed=S.closed[k];
@@ -432,9 +446,9 @@ function viewReview(){
   if(count)ins.push(['eye',avgD<1?'You rarely get distracted. Keep the parking lot habit.':'You log '+avgD.toFixed(1)+' distractions per session. Write the thought in the parking lot instead of acting on it.']);
   if(!ins.length)ins.push(['bolt','Finish a focus session and your patterns appear here.']);
   var insights='<section class="card glass"><h2>What this means</h2><ul class="insights">'+ins.map(function(x){return '<li>'+svg(x[0],18)+'<span>'+x[1]+'</span></li>'}).join('')+'</ul></section>';
-  const completion=Object.entries(LOADS).map(([load,label])=>'<li class="row">'+loadChip(load)+'<strong>'+
+  const completion=WEIGHTS.map((load)=>'<li class="row weight-summary">'+weightMeter(load)+'<span>'+LOADS[load]+'</span><strong>'+
     S.tasks.filter((task)=>task.done&&task.load===load&&task.doneAt&&map[dayKey(new Date(task.doneAt))]).length+
-    '</strong><span class="muted">'+label+' tasks completed</span></li>').join('');
+    '</strong></li>').join('');
   const breaks=week.filter((session)=>session.cooldown);
   const cooldown='<section class="card glass"><h2>Cooldowns</h2>'+(breaks.length?
     '<p>'+breaks.filter((s)=>s.cooldown==='completed').length+' finished · '+breaks.filter((s)=>s.cooldown==='skipped').length+
@@ -544,7 +558,7 @@ function shutdownHTML(){
   var k=dayKey(),open=openPlan(),dn=doneToday();
   return '<div class="sheet" role="dialog" aria-modal="true" aria-label="End of day"><div class="card-head"><h2>End of day</h2><button class="icon-btn" type="button" data-act="close" aria-label="Close">'+svg('close',20)+'</button></div>'+
     '<div class="sum"><div><b>'+dn.length+'</b><span>Tasks done</span></div><div><b>'+fmt(focusToday())+'</b><span>Focused</span></div><div><b>'+open.length+'</b><span>Unfinished</span></div></div>'+
-    (open.length?'<div><div class="label" style="margin-bottom:6px">Unfinished</div><ul class="rows">'+open.map(function(t){return '<li class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span></div>'+loadChip(t.load)+'</li>'}).join('')+'</ul></div>':'')+
+    (open.length?'<div><div class="label" style="margin-bottom:6px">Unfinished</div><ul class="rows">'+open.map(function(t){return '<li class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span></div>'+weightIndicator(t.load)+'</li>'}).join('')+'</ul></div>':'')+
     '<div><label class="label" for="refl" style="display:block;margin-bottom:6px">What got in the way today?</label><textarea id="refl" placeholder="One line is enough">'+esc(S.notes[k]||'')+'</textarea></div>'+
     (open.length?'<div class="frow"><button class="btn primary" type="button" data-act="shut-confirm" data-m="keep">Keep for tomorrow</button><button class="btn line" type="button" data-act="shut-confirm" data-m="backlog">Move to backlog</button></div>':'<div class="frow"><button class="btn primary" type="button" data-act="shut-confirm" data-m="keep">Close the day</button></div>')+'</div>';
 }
@@ -580,6 +594,16 @@ function editTaskHTML(t){
     '<div><label for="edit-note">Notes</label>'+noteEditor('edit-note',t.note||'',3)+'</div>'+
     '<div class="actions"><button class="btn primary" type="submit">Save task</button><button class="btn line" type="button" data-act="close">Cancel</button></div></form>';
 }
+function weightTaskHTML(task){
+  return '<div class="sheet weight-sheet">'+dialogHeading('Change task weight')+
+    '<p class="muted weight-task-title">'+esc(task.title)+'</p><div class="weight-picker" role="group" aria-label="Task weight">'+
+    WEIGHTS.map((load)=>{
+      const selected=task.load===load;
+      return '<button class="weight-option" type="button" data-act="set-task-weight" data-id="'+esc(task.id)+
+        '" data-v="'+load+'" aria-pressed="'+selected+'"'+(selected?' autofocus':'')+'>'+
+        weightMeter(load)+LOADS[load]+(selected?svg('check',16):'')+'</button>';
+    }).join('')+'</div></div>';
+}
 function renderOverlay(){
   document.body.append(toastEl);
   let html='';
@@ -593,6 +617,7 @@ function renderOverlay(){
     else if(ovMode==='restore')html='<div class="sheet">'+dialogHeading('Restore backup')+'<p>This replaces the tasks, history, and habits in this browser.</p><div class="actions"><button class="btn primary" type="button" data-act="restore">Restore workspace</button><button class="btn line" type="button" data-act="cancel-restore">Cancel</button></div></div>';
     else if(ovMode==='shutdown')html=shutdownHTML();
     else if(ovMode==='capture')html=captureHTML();
+    else if(ovMode==='weight'&&find(editingId))html=weightTaskHTML(find(editingId));
     else if(ovMode==='edit'&&find(editingId))html=editTaskHTML(find(editingId));
   }
   if(!html){
@@ -651,19 +676,34 @@ function render(){
     updateAddPreview();
   }
 }
-let previousRoute='#home';
+let previousRoute='';
+let documentTrigger=null;
+let documentScroll=null;
+function dismissDocument(){
+  ovMode=null;
+  renderOverlay();
+  documentTrigger?.focus({preventScroll:true});
+  if(documentScroll)window.scrollTo({...documentScroll,behavior:'instant'});
+  documentTrigger=null;
+  documentScroll=null;
+}
 function route(){
   hideTaskTooltip();
   if(Object.hasOwn(documents,location.hash)){
     ovMode='document';renderOverlay();return;
   }
   const route=location.hash;
+  if(ovMode==='document'&&route===previousRoute&&lastView){
+    dismissDocument();return;
+  }
+  documentTrigger=null;
+  documentScroll=null;
   const isApp=['#app','#overview','#queue','#overclock','#processes','#today','#backlog','#review','#pipeline','#energy-map'].includes(route);
   if(route==='#queue'||route==='#backlog')S.view='backlog';
   if(['#overview','#overclock','#processes','#today'].includes(route))S.view='today';
   if(route==='#review')S.view='review';
   if(route==='#pipeline'||route==='#energy-map')S.view=route.slice(1);
-  previousRoute=route||'#home';ovMode=null;
+  previousRoute=route;ovMode=null;
   landing.hidden=isApp;appwrap.hidden=!isApp;
   var v=isApp?'app':'home';
   if(v!==lastView||route==='#home'){
@@ -757,8 +797,13 @@ function swapPlan(id,dir){
 }
 let pendingBackup=null;
 function closeOverlay(){
-  if(ovMode==='document'){location.replace(previousRoute);return}
+  if(ovMode==='document'){
+    if(history.state?.peakDocument){history.back();return}
+    history.replaceState(null,'',location.pathname+location.search+previousRoute);
+    dismissDocument();return;
+  }
   ovMode=null;resetArm=false;editingId=null;pendingBackup=null;renderOverlay();
+  weightTrigger?.focus({preventScroll:true});weightTrigger=null;
 }
 function act(name,ds,control){
   var a=S.active,t=ds.id?find(ds.id):null;
@@ -814,6 +859,20 @@ function act(name,ds,control){
   case 'settings':ovMode='settings';resetArm=false;renderOverlay();cue('open');return;
   case 'close':closeOverlay();cue('close');return;
   case 'edit-task':if(t){editingId=t.id;ovMode='edit';renderOverlay()}return;
+  case 'weight-task':
+    if(t){editingId=t.id;weightTrigger=control;ovMode='weight';renderOverlay();cue('open');}
+    return;
+  case 'set-task-weight':{
+    if(!t||editingId!==t.id||ovMode!=='weight'||!Object.hasOwn(LOADS,ds.v))return;
+    const fromNext=Boolean(weightTrigger?.closest('.next'));
+    t.load=ds.v;
+    closeOverlay();save();render();
+    const buttons=[...page.querySelectorAll('[data-act="weight-task"]')].filter(
+      (button)=>button.dataset.id===t.id&&button.getClientRects().length);
+    const matching=buttons.find((button)=>Boolean(button.closest('.next'))===fromNext);
+    (matching||buttons[0]||$('addin')||page).focus({preventScroll:true});
+    cue('success');toast('Weight set to '+LOADS[t.load]);return;
+  }
   case 'export':downloadBackup(S);toast('Backup exported');return;
   case 'import':$('backup-file').click();return;
   case 'restore':
@@ -900,8 +959,17 @@ function act(name,ds,control){
   }
 }
 document.addEventListener('click',function(e){
+  const link=e.target.closest('a[href^="#"]');
+  const plainClick=!e.defaultPrevented&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey;
+  if(plainClick&&link&&Object.hasOwn(documents,link.hash)){
+    e.preventDefault();
+    documentTrigger=link;
+    documentScroll={left:window.scrollX,top:window.scrollY};
+    history.pushState({peakDocument:true},'',link.hash);
+    route();return;
+  }
   const home=e.target.closest('a.brand[href="#home"]');
-  if(home&&!e.defaultPrevented&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+  if(home&&plainClick){
     e.preventDefault();
     if(location.hash==='#home')window.scrollTo({top:0,behavior:'instant'});
     else location.hash='#home';
