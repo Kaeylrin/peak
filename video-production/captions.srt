@@ -1,0 +1,89 @@
+1
+00:00:00,215 --> 00:00:04,927
+STEP 01   Peak
+Plan around your energy, focus on one task, and review your day.
+
+2
+00:00:04,927 --> 00:00:10,406
+STEP 02   Today
+Plan your day around the time you have.
+
+3
+00:00:10,406 --> 00:00:12,236
+STEP 03   Clock Speed
+Check in to get a task that fits your energy.
+
+4
+00:00:12,236 --> 00:00:14,746
+STEP 04   Task weight
+One bar is Light, two are Medium, and three are Heavy.
+
+5
+00:00:14,746 --> 00:00:16,067
+STEP 05   Task notes
+Open Edit and keep a checklist beside your task.
+
+6
+00:00:16,067 --> 00:00:25,722
+STEP 06   Task details
+Change the weight in the accordion or add a checklist.
+
+7
+00:00:25,722 --> 00:00:33,296
+STEP 07   Quick Capture
+Jot down ideas and send them to your Backlog.
+
+8
+00:00:33,296 --> 00:00:35,073
+STEP 08   Backlog
+Search saved work and narrow it by task weight.
+
+9
+00:00:35,073 --> 00:00:42,046
+STEP 09   Energy Map
+Spot patterns in your check-ins and plan a time to work.
+
+10
+00:00:42,046 --> 00:00:45,956
+STEP 10   Daily habits
+Add a small habit and check it off.
+
+11
+00:00:45,956 --> 00:00:48,579
+STEP 11   Focus Music
+Preview tracks and play them while working.
+
+12
+00:00:48,579 --> 00:00:56,609
+STEP 12   Focus timer
+Start a session, park a thought, or take a pause.
+
+13
+00:00:56,609 --> 00:01:03,696
+STEP 13   Pipeline
+Follow a task through focus, cooldown, and completion.
+
+14
+00:01:03,696 --> 00:01:06,420
+STEP 14   Review
+Check your focus history and weekly benchmark.
+
+15
+00:01:06,420 --> 00:01:11,138
+STEP 15   Settings
+Adjust timers, appearance, and sound. Export a backup any time.
+
+16
+00:01:11,138 --> 00:01:13,878
+STEP 16   Throttle
+On a low-energy day, bring lighter tasks forward.
+
+17
+00:01:13,878 --> 00:01:21,484
+STEP 17   End day
+Write a reflection and decide what carries over.
+
+18
+00:01:21,484 --> 00:01:24,505
+STEP 18   Workspace ready
+Your plan, habits, and focus history stay in this browser.
