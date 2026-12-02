@@ -6,6 +6,7 @@ import { formatSelection, notePreview } from './workspace/notes.js'
 import { bind, play, setTheme, setVolume, unlock } from 'cuelume'
 import { brandImage, hydrateBranding, updateBranding } from './branding.js'
 import { documents, releaseLabel } from './release-content.js'
+import { setupTaskTooltips } from './task-tooltips.js'
 
 var root=document.documentElement;
 var $=function(id){return document.getElementById(id)};
@@ -95,7 +96,7 @@ function recordEnergy(level){
 }
 function loadChip(l){return '<span class="load '+l+'">'+LOADS[l]+'</span>'}
 function editLoad(t){
-  return '<button class="load edit-load '+t.load+'" type="button" data-act="edit-task" data-id="'+esc(t.id)+'" aria-haspopup="dialog" aria-label="Edit '+esc(t.title)+' (weight '+LOADS[t.load]+')" title="Edit task weight">'+LOADS[t.load]+svg('chevron',12)+'</button>'
+  return '<button class="load edit-load '+t.load+'" type="button" data-act="edit-task" data-id="'+esc(t.id)+'" aria-haspopup="dialog" aria-label="Edit '+esc(t.title)+' (weight '+LOADS[t.load]+')" data-tooltip="Edit task details">'+LOADS[t.load]+svg('chevron',12)+'</button>'
 }
 function loadOptions(current){
   return Object.entries(LOADS).map(([value,label])=>
@@ -213,13 +214,13 @@ function noticeHTML(){
   return S.sample?'<div class="notice glass"><span>Example tasks and history are loaded so you can see how Peak works.</span><button class="btn line sm" type="button" data-act="clear-sample">Clear examples</button></div>':'';
 }
 function taskRow(t,i,n){
-  return '<li class="row task-row"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" aria-label="Mark done: '+esc(t.title)+'">'+svg('check',16)+'</button>'+
+  return '<li class="row task-row"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task complete" aria-label="Mark done: '+esc(t.title)+'">'+svg('check',16)+'</button>'+
     taskTitle(t)+editLoad(t)+
-    '<div class="tools"><button class="tool play" type="button" data-act="start-task" data-id="'+esc(t.id)+'" aria-label="Focus on '+esc(t.title)+'">'+svg('play',16,true)+'</button>'+
-    '<button class="tool minor rare" type="button" data-act="up" data-id="'+esc(t.id)+'" aria-label="Move up"'+(i===0?' disabled':'')+'>'+svg('up',16)+'</button>'+
-    '<button class="tool minor rare" type="button" data-act="down" data-id="'+esc(t.id)+'" aria-label="Move down"'+(i===n-1?' disabled':'')+'>'+svg('down',16)+'</button>'+
-    '<button class="tool minor" type="button" data-act="later" data-id="'+esc(t.id)+'" aria-label="Move to backlog">'+svg('later',16)+'</button>'+
-    '<button class="tool minor" type="button" data-act="del" data-id="'+esc(t.id)+'" aria-label="Delete">'+svg('trash',16)+'</button></div></li>';
+    '<div class="tools"><button class="tool play" type="button" data-tooltip="Start focus timer" data-act="start-task" data-id="'+esc(t.id)+'" aria-label="Focus on '+esc(t.title)+'">'+svg('play',16,true)+'</button>'+
+    '<button class="tool minor rare" type="button" data-act="up" data-id="'+esc(t.id)+'" aria-label="Move task up" data-tooltip="Move task up"'+(i===0?' disabled':'')+'>'+svg('up',16)+'</button>'+
+    '<button class="tool minor rare" type="button" data-act="down" data-id="'+esc(t.id)+'" aria-label="Move task down" data-tooltip="Move task down"'+(i===n-1?' disabled':'')+'>'+svg('down',16)+'</button>'+
+    '<button class="tool minor" type="button" data-act="later" data-id="'+esc(t.id)+'" aria-label="Move to Backlog" data-tooltip="Move to Backlog">'+svg('later',16)+'</button>'+
+    '<button class="tool minor" type="button" data-act="del" data-id="'+esc(t.id)+'" aria-label="Delete task" data-tooltip="Delete task">'+svg('trash',16)+'</button></div></li>';
 }
 function taskTitle(t){
   const slot=dateFromSlot(t.slot);
@@ -286,18 +287,18 @@ function viewToday(){
   var planCard='<section class="card glass" aria-label="Today\'s plan"><div class="card-head"><h2>Today\'s plan</h2><span class="muted mono" style="font-size:12px">press <kbd>n</kbd> to add</span></div>'+addForm('today','Add a task to today')+
     (throttle?'<div class="card-head"><span class="muted">Throttle · up to 3 light tasks</span><button class="btn line sm" type="button" data-act="show-plan" aria-pressed="'+showFullPlan+'">'+(showFullPlan?'Show easy wins':'Show full plan')+'</button></div>':'')+
     (visible.length?'<ul class="rows">'+visible.map((t)=>taskRow(t,open.indexOf(t),open.length)).join('')+'</ul>':'<p class="muted">'+(open.length?'No light tasks in today’s plan.':'Nothing planned yet.')+'</p>')+
-    (dn.length?'<div class="label rowlist-title">Done today</div><ul class="rows">'+dn.map(function(t){return '<li class="row done"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" aria-label="Mark not done: '+esc(t.title)+'">'+svg('check',16)+'</button><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+fmt(t.actual||0)+' of focus</span></div>'+editLoad(t)+'</li>'}).join('')+'</ul>':'')+'</section>';
+    (dn.length?'<div class="label rowlist-title">Done today</div><ul class="rows">'+dn.map(function(t){return '<li class="row done"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task incomplete" aria-label="Mark not done: '+esc(t.title)+'">'+svg('check',16)+'</button><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+fmt(t.actual||0)+' of focus</span></div>'+editLoad(t)+'</li>'}).join('')+'</ul>':'')+'</section>';
   var energyCard='<section class="card glass energy-card" aria-label="Energy"><div><div class="label">Clock Speed</div><h2>How is your energy?</h2><p class="muted" style="margin-top:4px">Check in to get a task that fits.</p></div>'+energyButtons(level,'energy')+'</section>';
   var habitCard='<section class="card glass" aria-label="Habits"><h2>Daily habits</h2>'+
-    (S.habits.length?S.habits.map(function(h){var on=!!h.days[k],hs=habitStreak(h);return '<div class="habit'+(on?' on':'')+'"><button class="cb" type="button" data-act="habit" data-id="'+esc(h.id)+'" aria-pressed="'+on+'" aria-label="'+esc(h.name)+'">'+svg('check',14)+'</button><span class="hname">'+esc(h.name)+'</span><small>'+(hs?hs+'d':'')+'</small><button class="tool minor" type="button" data-act="habit-del" data-id="'+esc(h.id)+'" aria-label="Remove habit">'+svg('close',14)+'</button></div>'}).join(''):'<p class="muted">Add one small habit you want to keep.</p>')+
-    '<form class="addform" data-form="habit" autocomplete="off"><input type="text" placeholder="New habit" aria-label="New habit" data-cuelume-type><button class="btn line" type="submit" aria-label="Add habit">'+svg('plus',16)+'</button></form></section>';
+    (S.habits.length?S.habits.map(function(h){var on=!!h.days[k],hs=habitStreak(h);return '<div class="habit'+(on?' on':'')+'"><button class="cb" type="button" data-act="habit" data-id="'+esc(h.id)+'" aria-pressed="'+on+'" aria-label="'+esc(h.name)+'">'+svg('check',14)+'</button><span class="hname">'+esc(h.name)+'</span><small>'+(hs?hs+'d':'')+'</small><button class="tool minor" type="button" data-act="habit-del" data-id="'+esc(h.id)+'" aria-label="Remove habit" data-tooltip="Remove habit">'+svg('close',14)+'</button></div>'}).join(''):'<p class="muted">Add one small habit you want to keep.</p>')+
+    '<form class="addform" data-form="habit" autocomplete="off"><input type="text" placeholder="New habit" aria-label="New habit" data-cuelume-type><button class="btn line" type="submit" aria-label="Add habit" data-tooltip="Add habit">'+svg('plus',16)+'</button></form></section>';
   return head+noticeHTML()+nextHTML+capHTML+'<div class="cols">'+planCard+'<div class="stack-col">'+energyCard+habitCard+'</div></div>'+footerHTML();
 }
 function viewBacklog(){
   var f=S.filter||'all',list=backlog().filter(function(t){return f==='all'||t.load===f});
   var head='<div class="head"><div><div class="label">Ideas and later</div><h1>Backlog</h1><p class="sub">'+backlog().length+' tasks waiting. Pull in only what fits today.</p></div></div>';
   var card='<section class="card glass"><div class="card-head"><h2>All tasks</h2><div class="seg" role="group" aria-label="Filter by weight">'+[['all','All'],['heavy','Heavy'],['medium','Medium'],['light','Light']].map(function(x){return '<button type="button" data-act="filter" data-f="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'}).join('')+'</div></div>'+addForm('backlog','Add to backlog')+
-    (list.length?'<ul class="rows">'+list.map(function(t){return '<li class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+t.est+' min</span></div>'+editLoad(t)+'<button class="btn sm line" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button><button class="tool minor" type="button" data-act="del" data-id="'+esc(t.id)+'" aria-label="Delete">'+svg('trash',16)+'</button></li>'}).join('')+'</ul>':'<p class="muted">Nothing here. Park ideas as they come, so they stay out of your head.</p>')+'</section>';
+    (list.length?'<ul class="rows">'+list.map(function(t){return '<li class="row"><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+t.est+' min</span></div>'+editLoad(t)+'<button class="btn sm line" type="button" data-act="plan" data-id="'+esc(t.id)+'">Add to today</button><button class="tool minor" type="button" data-act="del" data-id="'+esc(t.id)+'" aria-label="Delete task" data-tooltip="Delete task">'+svg('trash',16)+'</button></li>'}).join('')+'</ul>':'<p class="muted">Nothing here. Park ideas as they come, so they stay out of your head.</p>')+'</section>';
   return head+noticeHTML()+card+footerHTML();
 }
 function viewPipeline(){
@@ -388,7 +389,9 @@ function viewReview(){
     insights+cooldown+'</div></div>'+(notes?'<section class="card glass"><h2>Session notes</h2>'+notes+'</section>':'')+footerHTML();
 }
 function footerHTML(){return '<footer class="site"><nav aria-label="Footer"><span class="footer-brand">'+brandImage('icon','Peak')+'</span><a href="#guide">Guide</a><a href="#changelog">Changelog</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#changelog" class="ver">'+releaseLabel+'</a></nav><div class="made">Created by Wrenier '+svg('heart',12,true)+' · Copyright © 2026. All rights reserved.</div></footer>'}
+const hideTaskTooltip=setupTaskTooltips(page);
 function renderPage(){
+  hideTaskTooltip();
   const views={today:viewToday,backlog:viewBacklog,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
   page.innerHTML=(S.active&&focusMinimized?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn lime sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
 }
@@ -573,6 +576,7 @@ function render(){
 }
 let previousRoute='#home';
 function route(){
+  hideTaskTooltip();
   if(Object.hasOwn(documents,location.hash)){
     ovMode='document';renderOverlay();return;
   }
