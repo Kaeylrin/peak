@@ -82,7 +82,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     if(!root?.isConnected)return
     root.classList.toggle('squad-entry',!session)
     if(!configured||connectError){
-      root.innerHTML='<section class="card glass squad-auth"><h1>Peak sign-in is unavailable</h1>'+
+      root.innerHTML='<section class="card glass squad-auth"><h1>Coming Soon</h1>'+
         '<p class="muted">You can still plan, take notes, and track focus in the guest workspace.</p>'+
         '<div class="actions"><a class="btn primary" href="#app">Open Peak</a></div></section>'
       return
