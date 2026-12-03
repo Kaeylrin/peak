@@ -24,6 +24,9 @@ function sessionIsValid(session) {
     isTime(session.start) && isTime(session.planned) && isTime(session.dur) &&
     isTime(session.distractions) && ['done', 'progress', 'gave-up'].includes(session.result) &&
     optional(session.note, isText) && optional(session.returned, isBoolean) &&
+    optional(session.end, (end) => isTime(end) && end >= session.start) &&
+    optional(session.source, (source) => source === 'manual' || source === 'timer') &&
+    (session.source !== 'manual' || (session.end > session.start && session.dur > 0)) &&
     optional(session.cooldown, (value) => ['offered', 'skipped', 'completed', 'returned'].includes(value))
 }
 

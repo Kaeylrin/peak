@@ -16,6 +16,7 @@ import { taskDraft } from './workspace/task-draft.js'
 import { moveParkedNotes, stopOrphanedTimer } from './workspace/focus-lifecycle.js'
 import { dissolveInput, resetFieldEffects, showEmptyField } from './form-effects.js'
 import { createFocusMusic } from './focus-music.js'
+import { filterFocusHistory, focusMonths, manualFocusRange } from './workspace/focus-history.js'
 
 var root=document.documentElement;
 var $=function(id){return document.getElementById(id)};
@@ -338,7 +339,7 @@ function viewToday(){
     '<button class="btn line" type="submit" aria-label="Add habit" data-tooltip="Add habit">'+svg('plus',16)+'</button></form></section>';
   return head+noticeHTML()+'<div class="today-grid"><div class="today-next">'+nextHTML+'</div>'+
     '<div class="today-energy">'+energyCard+'</div><div class="today-capacity">'+capHTML+'</div>'+
-    '<div class="today-plan">'+planCard+'</div><div class="today-routines stack-col">'+habitCard+'<div id="music-slot"></div></div></div>'+footerHTML();
+    '<div class="today-plan">'+planCard+'</div><div class="today-routines stack-col">'+habitCard+'<div id="music-slot"></div></div></div>';
 }
 let backlogQuery='';
 const backlogFilters=[['all','All'],...Object.entries(LOADS)];
@@ -358,7 +359,7 @@ function viewBacklog(){
       '<div class="seg backlog-filters" role="group" aria-label="Filter by weight">'+filters+'</div></div>'+
       '<ul class="rows" id="backlog-rows">'+rows+'</ul><div id="backlog-no-match" class="workspace-empty" hidden><p>No tasks match your search or weight filter.</p>'+
       '<button class="btn line sm" type="button" data-act="clear-backlog-filters">Clear filters</button></div>':
-      '<p class="workspace-empty">No saved tasks yet. Add an idea above, or send a note here from Quick Capture.</p>')+'</section>'+footerHTML();
+      '<p class="workspace-empty">No saved tasks yet. Add an idea above, or send a note here from Quick Capture.</p>')+'</section>';
 }
 function updateBacklogResults(){
   const results=$('backlog-rows');
@@ -396,7 +397,7 @@ function viewPipeline(){
     column('In focus','bolt',focus?1:0,focus?activeCard:'<p class="workspace-empty">No active focus session.</p>',focus)+
     column('Cooldown','clock',cooling?1:0,cooling?activeCard:'<p class="workspace-empty">No active break.</p>',cooling)+
     column('Done','check',done.length,done.length?'<ul class="rows">'+done.map((t)=>card(t,'')).join('')+'</ul>':'<p class="workspace-empty">Completed tasks appear here.</p>')+
-    '</div>'+footerHTML();
+    '</div>';
 }
 let mapDay='';
 function lowEnergySlot(task,slot,averages){
@@ -437,20 +438,66 @@ function viewEnergyMap(){
     (scheduled.some((task)=>task.slot.slice(0,10)!==day)?accordion('scheduled-dates','Other scheduled days',
       '<div class="actions">'+[...new Set(scheduled.map((task)=>task.slot.slice(0,10)))].filter((date)=>date!==day)
         .map((date)=>'<button class="btn line sm" type="button" data-act="map-date" data-v="'+date+'">'+date+'</button>').join('')+'</div>'):'')+
-    '</section>'+heatmap+'</div>'+footerHTML();
+    '</section>'+heatmap+'</div>';
+}
+let historyDays=0,historySource='all',historyLimit=12;
+const sessionTime=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+function sessionClock(session){
+  const start=new Date(session.start);
+  if(session.end===undefined)return 'Started '+sessionTime.format(start);
+  const end=new Date(session.end);
+  return sessionTime.format(start)+' – '+sessionTime.format(end)+
+    (dayKey(start)!==dayKey(end)?' ('+formatWheelDate(dayKey(end))+')':'');
+}
+function historyRows(){
+  const sessions=filterFocusHistory(S.sessions,historyDays,historySource);
+  if(!sessions.length)return '<p class="workspace-empty">'+(S.sessions.length?'No sessions match these filters.':'Your recorded sessions will appear here.')+'</p>';
+  let day='',list='';
+  for(const session of sessions.slice(0,historyLimit)){
+    const key=dayKey(new Date(session.start));
+    if(key!==day){
+      list+=(day?'</ul></section>':'')+'<section class="history-day"><h3>'+esc(formatWheelDate(key))+'</h3><ul class="rows">';
+      day=key;
+    }
+    list+='<li class="row history-row"><div><strong>'+esc(session.taskTitle)+'</strong><div class="muted">'+esc(sessionClock(session))+'</div></div>'+
+      '<div class="history-meta"><span class="chip">'+(session.source==='manual'?'Manual':'Timer')+'</span><b>'+fmt(session.dur)+'</b></div></li>';
+  }
+  return list+'</ul></section>'+(sessions.length>historyLimit?'<button class="btn line" type="button" data-act="more-history">Show more sessions</button>':'');
+}
+function sessionHistoryHTML(){
+  const options=(values,current)=>values.map(([value,label])=>'<option value="'+value+'"'+(value===current?' selected':'')+'>'+label+'</option>').join('');
+  return '<section class="card glass" aria-labelledby="history-title"><div class="card-head"><h2 id="history-title">Session history</h2>'+
+    '<div class="history-filters"><select id="history-days" data-accordion-select aria-label="Session date range">'+options([[0,'All dates'],[7,'Last 7 days'],[30,'Last 30 days']],historyDays)+'</select>'+
+    '<select id="history-source" data-accordion-select aria-label="Session source">'+options([['all','All sources'],['timer','Timer'],['manual','Manual']],historySource)+'</select></div></div>'+
+    '<div class="history-results" id="history-results">'+historyRows()+'</div></section>';
+}
+function allTimeReview(){
+  const months=focusMonths(S.sessions);
+  const highest=Math.max(1,...months.map((month)=>month.minutes));
+  const monthLabel=new Intl.DateTimeFormat(undefined,{month:'short'});
+  const fullLabel=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'});
+  const total=S.sessions.reduce((minutes,session)=>minutes+session.dur,0);
+  const metrics=[[fmt(total),'Total focus'],[S.sessions.length,'Recorded sessions'],[streak()+'d','Current streak']];
+  return '<div class="review-overview"><section class="card glass"><h2>All-time focus</h2><div class="stats">'+
+    metrics.map(([value,label])=>'<div class="stat"><b>'+value+'</b><span>'+label+'</span></div>').join('')+
+    '</div></section><section class="card glass"><h2>Focus by month</h2><div class="chart month-chart" role="img" aria-label="'+
+    esc(months.map(({date,minutes})=>fullLabel.format(date)+': '+fmt(minutes)).join(', '))+'">'+months.map(({date,minutes},index)=>
+      '<div class="c'+(index===11?' hi':'')+'" title="'+esc(fullLabel.format(date)+' · '+fmt(minutes))+'"><i style="height:'+Math.max(3,Math.round(minutes/highest*84))+
+      'px"></i><span>'+esc(monthLabel.format(date))+'</span></div>').join('')+'</div></section></div>';
 }
 function viewReview(){
   var days=[],i,map={};
   for(i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var o={k:dayKey(d),l:d.toLocaleDateString(undefined,{weekday:'short'}),min:0,today:i===0};days.push(o);map[o.k]=o}
-  var total=0,count=0,dis=0,h;
+  var total=0,count=0,timedCount=0,dis=0,h;
   const hours=Array(24).fill(0);
   const week=S.sessions.filter((session)=>map[dayKey(new Date(session.start))]);
-  week.forEach(function(s){const start=new Date(s.start);map[dayKey(start)].min+=s.dur;total+=s.dur;count++;dis+=s.distractions||0;hours[start.getHours()]+=s.dur});
+  week.forEach(function(s){const start=new Date(s.start);map[dayKey(start)].min+=s.dur;total+=s.dur;count++;if(s.source!=='manual'){timedCount++;dis+=s.distractions||0;}hours[start.getHours()]+=s.dur});
   const maxd=Math.max(1,...days.map((day)=>day.min)),maxh=Math.max(1,...hours);
   var best=-1,bestv=0;for(h=0;h<24;h++){var v=hours[h]+hours[(h+1)%24];if(v>bestv){bestv=v;best=h}}
-  var rr=rawRatio(),avgD=count?dis/count:0;
-  var head='<div class="head"><div><div class="label">Benchmark · Last 7 days</div><h1>Review</h1><p class="sub">Your focus hours, completed tasks, and cooldowns.</p></div></div>';
-  var stats='<section class="card glass"><div class="stats"><div class="stat"><b>'+fmt(total)+'</b><span>Focus time</span></div><div class="stat"><b>'+count+'</b><span>Sessions</span></div><div class="stat"><b>'+(count?avgD.toFixed(1):'0')+'</b><span>Distractions per session</span></div><div class="stat"><b>'+(rr?rr.toFixed(1)+'×':'None yet')+'</b><span>Real time vs estimate</span></div></div></section>';
+  var rr=rawRatio(),avgD=timedCount?dis/timedCount:0;
+  var head='<div class="head"><div><h1>Review</h1><p class="sub">Your focus hours, completed tasks, and cooldowns.</p></div>'+
+    '<button class="btn line" type="button" data-act="log-focus">'+svg('plus',16)+'Log past focus</button></div>';
+  var stats='<section class="card glass"><h2>Last 7 days</h2><div class="stats"><div class="stat"><b>'+fmt(total)+'</b><span>Focus time</span></div><div class="stat"><b>'+count+'</b><span>Sessions</span></div><div class="stat"><b>'+(timedCount?avgD.toFixed(1):'—')+'</b><span>Distractions per timed session</span></div><div class="stat"><b>'+(rr?rr.toFixed(1)+'×':'None yet')+'</b><span>Real time vs estimate</span></div></div></section>';
   var chart='<section class="card glass"><h2>Focus minutes per day</h2>'+(!count?'<p class="workspace-empty">Your weekly chart starts after your first focus session.</p>':
     '<div class="chart" role="img" aria-label="'+esc(days.map((day)=>day.l+' '+day.min+' minutes').join(', '))+'">'+days.map(function(x){return '<div class="c'+(x.today?' hi':'')+'"><b>'+x.min+'</b><i style="height:'+Math.max(3,Math.round(x.min/maxd*110))+'px"></i><span>'+esc(x.l)+'</span></div>'}).join('')+'</div>')+'</section>';
   var hrs='<section class="card glass"><h2>When you focus</h2>'+(bestv?
@@ -462,7 +509,7 @@ function viewReview(){
   var ins=[];
   if(best>=0&&bestv>0)ins.push(['clock','You logged the most focus time between '+hr(best)+' and '+hr(best+2)+'.']);
   if(rr)ins.push(['alert','Your tasks take about '+rr.toFixed(1)+' times your estimate. Peak pads your day by '+Math.round((ratio()-1)*100)+'% so the plan stays honest.']);
-  if(count)ins.push(['eye',avgD<1?'You rarely get distracted. Keep the parking lot habit.':'You log '+avgD.toFixed(1)+' distractions per session. Write the thought in the parking lot instead of acting on it.']);
+  if(timedCount)ins.push(['eye',avgD<1?'You rarely get distracted. Keep the parking lot habit.':'You log '+avgD.toFixed(1)+' distractions per session. Write the thought in the parking lot instead of acting on it.']);
   if(!ins.length)ins.push(['bolt','Finish a focus session and your patterns appear here.']);
   var insights='<section class="card glass"><h2>What this means</h2><ul class="insights">'+ins.map(function(x){return '<li>'+svg(x[0],18)+'<span>'+x[1]+'</span></li>'}).join('')+'</ul></section>';
   const completion=WEIGHTS.map((load)=>'<li class="row weight-summary">'+weightMeter(load)+'<span>'+LOADS[load]+'</span><strong>'+
@@ -476,11 +523,11 @@ function viewReview(){
   const notes=week.filter((session)=>session.note).sort((a,b)=>b.start-a.start).map((session,index)=>
     accordion('review-note-'+index,esc(session.taskTitle)+' · '+esc(new Date(session.start).toLocaleDateString()),
       '<div class="note-preview">'+notePreview(session.note,esc)+'</div>')).join('');
-  return head+noticeHTML()+stats+chart+'<div class="cols"><div class="stack-col">'+hrs+
+  return head+noticeHTML()+allTimeReview()+sessionHistoryHTML()+stats+chart+'<div class="cols"><div class="stack-col">'+hrs+
     '<section class="card glass"><h2>Completion by weight</h2><ul class="rows">'+completion+'</ul></section></div><div class="stack-col">'+
-    insights+cooldown+'</div></div>'+(notes?'<section class="card glass"><h2>Session notes</h2>'+notes+'</section>':'')+footerHTML();
+    insights+cooldown+'</div></div>'+(notes?'<section class="card glass"><h2>Session notes</h2>'+notes+'</section>':'');
 }
-function footerHTML(){return '<footer class="site"><nav aria-label="Footer"><span class="footer-brand">'+brandImage('icon','Peak')+'</span><a href="#guide">Guide</a><a href="#changelog">Changelog</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#changelog" class="ver">'+releaseLabel+'</a></nav><div class="made">Created by Wrenier '+svg('heart',12,true)+' · Copyright © 2026. All rights reserved.</div></footer>'}
+function workspaceFooter(){return '<nav aria-label="Footer"><span class="footer-brand">'+brandImage('icon','Peak')+'</span><a href="#guide">Guide</a><a href="#changelog">Changelog</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#changelog" class="ver">'+releaseLabel+'</a></nav><div class="made">Created by Wrenier '+svg('heart',12,true)+' · Copyright © 2026. All rights reserved.</div>'}
 const hideTaskTooltip=setupTaskTooltips(page);
 function renderPage(){
   hideTaskTooltip();
@@ -638,7 +685,7 @@ function viewNotes(){
     '<div class="note-title-row"><input id="note-title" aria-label="Note title" placeholder="Untitled note" maxlength="120" data-typing-sound value="'+esc(note?.title??'')+'">'+
     '<button type="button" class="btn line sm" data-act="delete-note"'+(note?'':' hidden')+'>'+svg('trash',16)+'Delete</button></div>'+
     noteEditor('workspace-note',note?.text??'',8,'Note content',4000)+
-    '<p id="note-status" class="muted note-status" role="status">'+(note?'Saved on this device':'Enter a title or note to save.')+'</p></section></div>'+footerHTML();
+    '<p id="note-status" class="muted note-status" role="status">'+(note?'Saved on this device':'Enter a title or note to save.')+'</p></section></div>';
 }
 function saveWorkspaceNote(){
   const title=$('note-title').value;
@@ -678,6 +725,28 @@ function weightTaskHTML(task){
         weightMeter(load)+LOADS[load]+(selected?svg('check',16):'')+'</button>';
     }).join('')+'</div></div>';
 }
+let manualSession=null;
+function manualSessionHTML(){
+  const {day,title,startTime,endTime}=manualSession;
+  return '<div class="sheet">'+dialogHeading('Log past focus')+
+    '<form class="manual-session-form" data-form="manual-focus"><label for="session-title">Session name</label>'+
+    '<input id="session-title" type="text" maxlength="120" value="'+esc(title)+'" required data-typing-sound autofocus>'+
+    '<button class="btn line date-choice" type="button" data-act="choose-session-date" aria-haspopup="dialog">'+svg('calendar',17)+esc(formatWheelDate(day))+'</button>'+
+    '<div class="manual-time-fields"><label>Start time<input id="session-start" type="time" value="'+esc(startTime)+'" required></label>'+
+    '<label>End time<input id="session-end" type="time" aria-describedby="session-time-hint" value="'+esc(endTime)+'" required></label></div>'+
+    '<p class="muted" id="session-time-hint">An earlier end time means the session ended the next day.</p><p id="session-error" role="alert"></p>'+
+    '<div class="actions"><button class="btn primary" type="submit">Save session</button>'+
+    '<button class="btn line" type="button" data-act="close">Cancel</button></div></form></div>';
+}
+function readManualSession(){
+  manualSession.title=$('session-title').value;
+  manualSession.startTime=$('session-start').value;
+  manualSession.endTime=$('session-end').value;
+}
+function returnToManualSession(){
+  ovMode='manual-focus';renderOverlay();
+  ov.querySelector('[data-act="choose-session-date"]').focus();
+}
 function dateWheelHTML(){
   return '<div class="sheet date-sheet">'+dialogHeading('Choose a date')+
     '<output class="wheel-date-summary" data-wheel-date aria-live="polite"></output><div class="date-wheels">'+
@@ -703,7 +772,8 @@ function renderOverlay(){
       '<p>'+esc(noteTitle(S.captures.find((note)=>note.id===selectedNoteId)))+'</p><div class="actions">'+
       '<button type="button" class="btn line" data-act="close" autofocus>Keep note</button>'+
       '<button type="button" class="btn primary" data-act="confirm-delete-note">Delete note</button></div></div>';
-    else if(ovMode==='date')html=dateWheelHTML();
+    else if(ovMode==='date'||ovMode==='session-date')html=dateWheelHTML();
+    else if(ovMode==='manual-focus')html=manualSessionHTML();
     else if(ovMode==='weight'&&find(editingId))html=weightTaskHTML(find(editingId));
     else if(ovMode==='edit'&&find(editingId))html=editTaskHTML(find(editingId));
   }
@@ -734,7 +804,7 @@ function renderOverlay(){
     (sameControl||heading).focus();
   }
   ov.append(toastEl);
-  if(ovMode==='date')mountDateWheel(sheet,mapDay||dayKey(),cue);
+  if(ovMode==='date'||ovMode==='session-date')mountDateWheel(sheet,ovMode==='date'?(mapDay||dayKey()):manualSession.day,cue);
   syncFocusMusic();
 }
 function syncFocusMusic(){
@@ -858,7 +928,7 @@ function logSession(outcome,reason){
   const focused=Math.max(0,Math.round((a.totalMs-remaining)/60000));
   if(focused>=1||outcome==='done'||t?.note){
     a.recordId=uid();
-    S.sessions.push({id:a.recordId,taskId:a.taskId,taskTitle:a.title,start:a.startedAt,planned:Math.round(a.totalMs/60000),dur:focused,distractions:a.distractions,
+    S.sessions.push({id:a.recordId,taskId:a.taskId,taskTitle:a.title,start:a.startedAt,end:Math.max(a.startedAt,Date.now()),planned:Math.round(a.totalMs/60000),dur:focused,distractions:a.distractions,
       result:outcome,reason:reason||null,energy:a.energy,note:t?.note||'',...(outcome==='gave-up'?{}:{cooldown:'offered'})});
   }
   if(t){t.actual=(t.actual||0)+focused;if(outcome==='done'){t.done=true;t.doneAt=Date.now()}}
@@ -972,10 +1042,19 @@ function act(name,ds,control){
   case 'suggest-slot':suggestSchedule();return;
   case 'map-date':setMapDay(ds.v);cue('select');return;
   case 'choose-date':dateTrigger=control;ovMode='date';renderOverlay();cue('open');return;
+  case 'log-focus':
+    manualSession={day:dayKey(),title:'',startTime:'',endTime:''};ovMode='manual-focus';renderOverlay();cue('open');return;
+  case 'choose-session-date':
+    readManualSession();ovMode='session-date';renderOverlay();cue('open');return;
   case 'apply-date':{
     const date=ov.querySelector('[data-wheel-date]').dataset.value;
+    if(ovMode==='session-date'){manualSession.day=date;returnToManualSession();cue('select');return;}
     closeOverlay();setMapDay(date);cue('select');return;
   }
+  case 'more-history':
+    historyLimit+=12;$('history-results').innerHTML=historyRows();
+    ($('history-results').querySelector('[data-act="more-history"]')||$('history-days-trigger')).focus({preventScroll:true});
+    cue('select');return;
   case 'unschedule':
     if(t){t.slot=null;t.planned=false;cue('close');toast('Moved to backlog');}
     break;
@@ -987,7 +1066,10 @@ function act(name,ds,control){
     focusMinimized=false;ovMode=null;render();cue('open');return;
   case 'nav':setView(ds.v);cue('tap');return;
   case 'settings':ovMode='settings';resetArm=false;renderOverlay();cue('open');return;
-  case 'close':closeOverlay();cue('close');return;
+  case 'close':
+    if(ovMode==='session-date')returnToManualSession();
+    else closeOverlay();
+    cue('close');return;
   case 'edit-task':if(t){editingId=t.id;ovMode='edit';renderOverlay();cue('open')}return;
   case 'weight-task':
     if(t){editingId=t.id;weightTrigger=control;ovMode='weight';renderOverlay();cue('open');}
@@ -1131,7 +1213,7 @@ document.addEventListener('invalid',(event)=>{
 let invalidCuePending=false;
 ov.addEventListener('cancel',(event)=>{
   event.preventDefault();
-  if(ovMode){closeOverlay();cue('close');}
+  if(ovMode)act('close',{});
   else if(S.active)act('minimize-focus',{});
 });
 function scheduleDraft(){
@@ -1157,6 +1239,19 @@ function suggestSchedule(){
 document.addEventListener('submit',function(e){
   var f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
   var kind=f.dataset.form;
+  if(kind==='manual-focus'){
+    readManualSession();
+    const title=manualSession.title.trim();
+    const activeStart=['focus','check'].includes(S.active?.phase)?S.active.startedAt:null;
+    const {start,end,dur,error}=manualFocusRange(manualSession,S.sessions,Date.now(),activeStart);
+    if(!title||error){$('session-error').textContent=title?error:'Enter a session name.';cue('error');return;}
+    S.sessions.push({id:uid(),taskId:null,taskTitle:title,start,end,dur,planned:dur,distractions:0,result:'progress',source:'manual'});
+    if(!save()){S.sessions.pop();$('session-error').textContent='Could not save this session. Try again.';cue('error');return;}
+    historyDays=0;historySource='all';historyLimit=12;
+    closeOverlay();renderPage();
+    page.querySelector('[data-act="log-focus"]').focus({preventScroll:true});
+    cue('success');toast('Focus session saved');return;
+  }
   if(kind==='capture'){
     const input=$('capture-text');
     const value=input.value.trim();
@@ -1237,6 +1332,11 @@ document.addEventListener('input',(event)=>{
 });
 document.addEventListener('change',async function(e){
   var el=e.target;if(el.dataset&&el.dataset.set==='capacity'){S.settings.capacity=+el.value;save();render()}
+  if(el.id==='history-days'||el.id==='history-source'){
+    historyDays=+$('history-days').value;
+    historySource=$('history-source').value;
+    historyLimit=12;$('history-results').innerHTML=historyRows();
+  }
   if(el.id==='slot-task'||el.id==='slot-time'){
     updateSlotFeedback();if(e.isTrusted)cue('select');
   }
@@ -1270,6 +1370,7 @@ document.addEventListener('keydown',function(e){
   if(e.key==='f'||e.key==='F'){var nx=nextTask();if(nx)startSession(nx.t.id,sessionLen(nx.t))}
 });
 
+$('workspace-footer').innerHTML=workspaceFooter();
 hydrate(document);
 for(const badge of document.querySelectorAll('[data-release]'))badge.textContent=releaseLabel;
 hydrateBranding();

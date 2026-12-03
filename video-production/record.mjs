@@ -225,8 +225,8 @@ async function typeText(words) {
     await delay(ch==='\n'?155:ch===' '?85:46+((charIndex++*17)%31))
   }
 }
-async function typeTime() {
-  for (const character of '0930a') {
+async function typeTime(value='0930a') {
+  for (const character of value) {
     const digit=character!=='a'
     const key={key:character,code:digit?'Digit'+character:'KeyA',windowsVirtualKeyCode:digit?character.charCodeAt(0):65}
     await send('Input.dispatchKeyEvent',{type:'keyDown',...key,text:character,unmodifiedText:character})
@@ -352,9 +352,31 @@ try {
   await press('#overlay [data-act=skip-break]',0.55)
   await chooseEnergy('#overlay [data-energy-action="recheck"]',3)
 
-  await caption('Review  /  Check your focus history and weekly benchmark.')
-  await press('#side [data-v=review]',2.25)
+  await caption('Review  /  See all-time totals, monthly focus, and session history.')
+  await press('#side [data-v=review]',1.5)
   assert.equal(await evaluate("document.querySelector('#page h1').textContent"),'Review')
+  await caption('Log past focus  /  Add work you completed outside Peak, then filter the history.')
+  await press('#page [data-act=log-focus]',0.45)
+  await typeText(['Read source articles'])
+  await press('[data-act=choose-session-date]',0.45)
+  const previous=await evaluate(`(()=>{
+    const date=new Date()
+    date.setDate(date.getDate()-1)
+    return [date.getFullYear(),date.getMonth()+1,date.getDate()]
+  })()`)
+  for(const [index,column] of ['year','month','day'].entries()){
+    const selector='[data-wheel='+column+'] [data-value="'+previous[index]+'"]'
+    if(await evaluate('document.querySelector('+JSON.stringify(selector)+').getAttribute("aria-selected")==="false"'))await press(selector,0.42)
+  }
+  await press('#overlay [data-act=apply-date]',0.42)
+  await press('#session-start',0.22,15)
+  await typeTime('0915a')
+  await press('#session-end',0.22,15)
+  await typeTime('0945a')
+  await press('[data-form=manual-focus] button[type=submit]',0.7)
+  assert.match(await evaluate("document.getElementById('history-results').textContent"),/Read source articles/)
+  await press('#history-source-trigger',0.45)
+  await press('#history-source-options [data-value=manual]',0.65)
   await caption('Settings  /  Adjust timers, appearance, and sound. Export a backup any time.')
   await press('#side [data-act=settings]',0.85)
   await press('#overlay [data-act=theme]',0.85)

@@ -24,7 +24,7 @@ Open **Guide** from the landing page or workspace for step-by-step tutorials and
 - Open **Notes** to write, format, and search standalone notes. **Quick Capture** saves ideas there too and can turn them into tasks.
 - Check in on Today to get an energy-matched task. Throttle shows up to three Light tasks when energy is low. Start focus, take a cooldown, and check in again.
 - Use Pipeline to see queued, active, cooling-down, and completed tasks. Energy Map shows your typical energy by hour and suggests open times to schedule a task.
-- Edit task notes with the formatting toolbar. Review shows saved session notes, completion by weight, and cooldown patterns.
+- Edit task notes with the formatting toolbar. Review shows all-time and monthly focus, weekly patterns, and filterable history. Log past focus to record completed time from outside Peak.
 - Peak starts in Light mode and remembers your choice when you switch themes with Appearance. Settings controls interface sounds and timer alerts individually.
 - Use the Focus Music card on Today or beside the focus timer. Pick a track with Next and press Play to load YouTube.
 - Export or restore a workspace backup in Settings. Restore replaces the current workspace after confirmation. Earlier workspace data is migrated when Peak opens, then saved on the next edit.

@@ -10,7 +10,7 @@ const changelog = ['Changelog', `
   </section>
   <section><h3>Plan your day</h3><ul><li>Today and Backlog for daily work, with progress counts, a visible Edit action, and estimate-based Auto weight.</li><li>A dedicated Notes view with search, formatting, and automatic saving. Quick Capture can save ideas or turn them into tasks.</li><li>Clock Speed, Throttle, and Energy Map for picking work and finding a time that fits.</li></ul></section>
   <section><h3>Focus and follow through</h3><ul><li>Pipeline, focus timers, Cooldown, distraction logging, and optional Focus Music.</li><li>Formatted task and session notes, daily habits, and end-of-day reflection.</li></ul></section>
-  <section><h3>Review and manage your workspace</h3><ul><li>Weekly Benchmark, local backups, Dark and Light themes, and Bubble sound effects.</li><li>A step-by-step Guide and visual walkthrough.</li></ul></section>`]
+  <section><h3>Review and manage your workspace</h3><ul><li>All-time totals, monthly focus, weekly patterns, and filterable session history with manual logging.</li><li>Local backups, Dark and Light themes, Bubble sound effects, and a step-by-step Guide.</li></ul></section>`]
 
 export const documents = {
   '#changelog': changelog,
