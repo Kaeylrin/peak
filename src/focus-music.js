@@ -137,7 +137,6 @@ export function createFocusMusic(icon, cue) {
     mount(target, timer) {
       if (!target) {
         move(parking)
-        if (navigator.userActivation?.isActive) void openPip()
         return
       }
       card.classList.toggle('music-panel', timer)
