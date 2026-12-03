@@ -137,6 +137,7 @@ footer.site a:hover{color:var(--fg)}
 .today-routines{grid-area:routines}
 .today-grid>div{min-width:0}
 .today-grid .next{padding:clamp(18px,2vw,24px);gap:12px}
+.today-next .next{box-shadow:inset 0 1px 0 var(--sheen)}
 .today-next .next h2.big{overflow-wrap:anywhere;line-height:1.13}
 .today-next .next .focus-presets{margin-top:2px}
 .today-next .next .muted,.today-next .next .why{margin-block:0}
@@ -605,7 +606,10 @@ body:has(.overlay[open]){overflow:hidden}
 .music-play span{position:absolute;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#111;color:#fff;box-shadow:0 0 0 1px #fff7}
 .music-play:hover span{background:#303034}
 .music-play[hidden],.music-links [hidden]{display:none}
-.music-stage iframe{display:block;border:0;border-radius:inherit;width:100%;height:clamp(200px,29vh,290px);background:#000}
+.focus-music-dock{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:35;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px}
+.focus-music-dock iframe{display:block;border:0;border-radius:9px;width:100%;aspect-ratio:16/9;background:#000}
+.focus-music-dock .actions{margin-top:8px;justify-content:flex-end}
+@media(max-width:560px){.focus-music-dock{width:min(245px,calc(100vw - 24px))}}
 .music-links a{display:inline-flex;align-items:center;gap:6px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .music-panel{flex:0 1 390px;width:min(390px,100%);max-height:100%;overflow:auto}
 .sheet [data-act="theme"] .t-icon{display:grid;place-items:center}

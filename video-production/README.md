@@ -29,9 +29,7 @@ node video-production/inspect.mjs video-production/work/solo video-production/wo
 
 Set `PEAK_ORIGIN` and `PEAK_CDP` to use different local ports. Start each take with a fresh browser profile. Source footage, audio stems, cursor coordinates, and timing are saved in the ignored work directory. The composer writes the export there for review before publication.
 
-Set `PEAK_DEMO_ACCOUNT=1` when recording against an isolated authentication and workspace fixture. Use a disposable account with an empty personal workspace. This adds the sign-in warning and a restore into the signed-in workspace using the guest data entered during the take.
-
-Chromium advances one frame and the app clock together. Every action uses real browser input, including pointer movement, task dragging, and typing. The recording profile hides the landing page’s Squad shortcut for this solo take. The Cuelume Bubble graph runs against the same clock and renders to a separate stereo PCM stem. The compositor adds the black macOS-style pointer with its white outline, places captions below the viewport, and mixes the original instrumental under the app sounds.
+Chromium advances one frame and the app clock together. Every action uses real browser input, including pointer movement, task dragging, and typing. The recording profile hides the account and Squad shortcuts for this guest walkthrough. The Cuelume Bubble graph runs against the same clock and renders to a separate stereo PCM stem. The compositor adds the black macOS-style pointer with its white outline, places captions below the viewport, and mixes the original instrumental under the app sounds.
 
 ## Edit and publish
 

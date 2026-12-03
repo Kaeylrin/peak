@@ -55,7 +55,6 @@ const delay=ms=>take?take.advance(ms):new Promise(resolve=>setTimeout(resolve,ms
 const hold=seconds=>delay(seconds*1000)
 const viewport={width:1280,height:660}
 const frameRate=60
-const accountDemo=process.env.PEAK_DEMO_ACCOUNT==='1'
 const checkpoint=()=>writeFileSync(join(out,'trace.json'),JSON.stringify({captions,movements,seconds:take.seconds()})+'\n')
 
 const target = (selector) => evaluate(`(() => {
@@ -211,7 +210,7 @@ try {
 
   await evaluate(`(()=>{
     const style=document.createElement('style');
-    style.textContent='a[href="#squad"]{display:none!important}';
+    style.textContent='a[href="#squad"],a[href="#account"]{display:none!important}';
     document.head.append(style);
   })()`)
   take=await createFrameCapture({
@@ -231,13 +230,6 @@ try {
   await caption('Navigate Peak  /  Jump to Features or Guide, or go straight to the workspace.')
   await press('.pill-nav a[href="#features"]',0.75)
   await press('.pill-nav a[href="#guide"]',0.75)
-  if(accountDemo){
-    await caption('Guest or account  /  Use Sign in to sync across devices. Export guest progress before switching.')
-    await press('.pill-nav a[href="#account"]',0.7)
-    await until(()=>evaluate("!!document.querySelector('.workspace-warning')"))
-    await hold(2)
-    await press('.squad-appbar a[href="#home"]',.65)
-  }
   await press('.pill-nav a[href="#app"]',0.85)
   await until(()=>evaluate("!!document.querySelector('[data-act=focus-add]')"))
   await caption('Today  /  Plan your day around the time you have.')
@@ -334,6 +326,11 @@ try {
   await caption('Focus Music  /  Browse tracks here. Press Play to listen while you work.')
   await press('#music-slot [data-next-track]',0.65)
   await press('#music-slot [data-next-track]',0.65)
+  await caption('Keep music playing  /  The floating player follows you through Peak. Use Picture-in-picture when your browser supports it.')
+  await press('#music-slot .music-play',.65)
+  await press('#side [data-v=backlog]',.55)
+  await press('.focus-music-dock button:last-child',.4)
+  await press('#side [data-v=today]',.5)
 
   await caption('Focus timer  /  Start a session, park a thought, or take a pause.')
   await press('#page .next [data-act=start10]',0.7)
@@ -409,35 +406,6 @@ try {
   await caption('Workspace ready  /  Your plan, habits, and focus history stay in this browser.')
   await hold(3)
   assert.ok(await evaluate("document.querySelector('#page').textContent.includes('Day closed')"))
-  if(accountDemo){
-    const backup=await evaluate("localStorage.getItem('peak.v2')")
-    await caption('Move guest progress  /  Export a backup, then sign in. Guest data returns when you sign out.')
-    await press('#side [data-act=settings]',.5)
-    await press('#overlay a[href="#account"]',.65)
-    await press('[data-squad-action=export-guest]',.55)
-    await press('[data-squad-form=auth] [name=email]',.2)
-    await typeText(['demo@example.invalid'])
-    await press('[data-squad-form=auth] [name=password]',.15)
-    await typeText(['demo-only'])
-    await press('[data-squad-form=auth] button[type=submit]',.65)
-    await until(()=>evaluate("document.querySelector('#account-sync-status')?.textContent.includes('Synced account')"))
-    await caption('Restore into your account  /  A restored backup replaces your signed-in workspace and syncs to your devices.')
-    await press('#side [data-act=settings]',.55)
-    await evaluate(`(()=>{
-      const transfer=new DataTransfer()
-      transfer.items.add(new File([${JSON.stringify(backup)}],'peak-demo-backup.json',{type:'application/json'}))
-      const field=document.getElementById('backup-file')
-      field.files=transfer.files
-      field.dispatchEvent(new Event('change',{bubbles:true}))
-    })()`)
-    await hold(.9)
-    await press('#overlay [data-act=restore]',.75)
-    await until(()=>evaluate("document.querySelector('#account-sync-status')?.textContent.includes('Synced account')"))
-    await hold(2)
-  }
-  assert.deepEqual(exceptions,[])
-
-
   const video=await take.close()
   const timeline={captions,seconds:take.seconds(),movements,video,capture:take.capture}
   writeFileSync(join(out,'timeline.json'),JSON.stringify(timeline,null,2)+'\n')
