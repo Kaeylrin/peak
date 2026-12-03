@@ -273,6 +273,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     event.preventDefault()
     const fields=new FormData(form)
     const name=form.dataset.squadForm
+    const submittingUser=session?.user.id
     void run(async()=>{
       if(name==='auth'){
         const credentials={email:fields.get('email').trim(),password:fields.get('password')}
@@ -299,10 +300,12 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
       if(name==='timer')response(await client.rpc('peak_group_timer',{squad:activeId,minutes:+fields.get('minutes')}))
       if(name==='profile'){
         const shareOnline=fields.has('online')
+        const existingPhoto=ownProfile?.photo??null
         const image=await photo(fields.get('photo'))
+        if(session?.user.id!==submittingUser)throw Error('Your account changed. Open your profile again before saving.')
         response(await client.from('peak_profiles').upsert({
-          user_id:session.user.id,display_name:fields.get('name').trim(),bio:fields.get('bio').trim(),
-          photo:image??(fields.has('removePhoto')?null:ownProfile?.photo??null),
+          user_id:submittingUser,display_name:fields.get('name').trim(),bio:fields.get('bio').trim(),
+          photo:image??(fields.has('removePhoto')?null:existingPhoto),
           focus_minutes:fields.has('stats')?focusTotal():null,
           share_online:shareOnline,last_seen:shareOnline?new Date().toISOString():null,
         }))

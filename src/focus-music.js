@@ -51,13 +51,15 @@ export function createFocusMusic(icon, cue) {
   let frame
   let pip
   let opening = false
+  let playbackVersion = 0
 
   async function openPip() {
     if (!frame || pip || opening || !window.documentPictureInPicture) return
+    const version = playbackVersion
     opening = true
     try {
       const popup = await window.documentPictureInPicture.requestWindow({ width: 320, height: 150 })
-      if (!frame) { popup.close(); return }
+      if (!frame || version !== playbackVersion) { popup.close(); return }
       pip = popup
       const body = popup.document.body
       popup.document.title = 'Peak Focus Music'
@@ -101,6 +103,7 @@ export function createFocusMusic(icon, cue) {
   }
 
   function stop() {
+    playbackVersion++
     frame?.remove()
     frame = null
     dock.hidden = true

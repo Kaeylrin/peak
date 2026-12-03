@@ -53,3 +53,16 @@ Transitions.dev snippets used here are from the installed free skill. Route reve
 Use [RECORDING.md](./video-production/RECORDING.md) for both shot lists and screen recording settings. Record Squad after the real three-account test passes. Run a rehearsal and check OBS Stats before recording both final takes.
 
 The **Later** list is for new ideas outside this release. It is currently empty.
+
+## Async and security spot-check
+
+Reviewed account synchronization, profile uploads, the persistent music player, timer cleanup, dropdown listeners, and the SQL permission boundary.
+
+- Workspace loads carry a request version so an older result cannot replace a later load.
+- Background account checks share a single request while one is pending. Edits made during the check remain queued.
+- Profile uploads capture the submitting account and reject a save if that account changes while the photo is read.
+- A pending PiP request is discarded after music is stopped, including when a new track starts before the request resolves.
+- Lint, 23 tests, and the production build passed. The dependency audit reported zero known production dependency vulnerabilities.
+- The isolated PostgreSQL checks passed owner/member/outsider Squad permissions and private workspace ownership, anonymous denial, and stale revision handling.
+
+Live provider sign-in and deployed database configuration still require the user's Supabase setup. This spot-check does not certify every browser or interaction. Payment webhooks are outside the current application.

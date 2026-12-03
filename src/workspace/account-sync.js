@@ -1,6 +1,7 @@
 export function createAccountSync({client,userId,blank,parse,read,write,remove,apply,report,canRefresh}) {
   const key='peak.pending-workspace.'+userId
   let revision=0, synced='', pending, conflict, ready=false, closed=false, inFlight, timer
+  let loadVersion=0, polling=false
   const compare=(snapshot)=>JSON.stringify(snapshot,(_,value)=>
     value&&typeof value==='object'&&!Array.isArray(value)
       ? Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b))) : value)
@@ -63,8 +64,9 @@ export function createAccountSync({client,userId,blank,parse,read,write,remove,a
   }
   return {
     async load(){
+      const run=++loadVersion
       const row=await fetchRow()
-      if(closed)return
+      if(closed||run!==loadVersion)return
       const cloud=accept(row)
       try{
         const saved=JSON.parse(read(key))
@@ -91,7 +93,8 @@ export function createAccountSync({client,userId,blank,parse,read,write,remove,a
     async poll(){
       if(closed||!ready)return
       if(pending){await sync();return}
-      if(!canRefresh())return
+      if(polling||!canRefresh())return
+      polling=true
       try{
         const row=await fetchRow()
         if(!closed&&!pending&&canRefresh()&&(row?.revision??0)>revision){
@@ -99,6 +102,7 @@ export function createAccountSync({client,userId,blank,parse,read,write,remove,a
           report('synced')
         }
       }catch{/* A failed background check leaves the displayed workspace intact. */}
+      finally{polling=false}
     },
     async flush(){
       while(pending&&!closed&&!conflict){

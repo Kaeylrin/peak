@@ -74,3 +74,39 @@ test('a stale device can replace the current version only after choosing its edi
   assert.deepEqual(f.rows.get('owner'),{revision:3,snapshot:{tasks:['explicit replacement']}})
   sync.close()
 })
+
+test('an older load cannot overwrite a later workspace load',async()=>{
+  const f=fixture()
+  const reads=[]
+  f.options.client.from=()=>({select:()=>({eq:()=>({maybeSingle:()=>new Promise(resolve=>reads.push(resolve))})})})
+  const sync=createAccountSync(f.options)
+  const first=sync.load()
+  const second=sync.load()
+  reads[1]({data:{revision:2,snapshot:{tasks:['newer']}}})
+  await second
+  reads[0]({data:{revision:1,snapshot:{tasks:['older']}}})
+  await first
+  assert.deepEqual(f.current(),{tasks:['newer']})
+  sync.close()
+})
+
+test('overlapping background checks share one request and keep edits made while waiting',async()=>{
+  const f=fixture()
+  const sync=createAccountSync(f.options)
+  await sync.load()
+  let finish, requests=0
+  f.options.client.from=()=>({select:()=>({eq:()=>({maybeSingle:()=>{
+    requests++
+    return new Promise(resolve=>{finish=resolve})
+  }})})})
+  const check=sync.poll()
+  await sync.poll()
+  assert.equal(requests,1)
+  sync.save({tasks:['edit made during refresh']})
+  finish({data:{revision:1,snapshot:{tasks:['remote snapshot']}}})
+  await check
+  assert.deepEqual(f.current(),{tasks:[]})
+  assert.equal(await sync.flush(),true)
+  assert.deepEqual(f.rows.get('owner').snapshot,{tasks:['edit made during refresh']})
+  sync.close()
+})
