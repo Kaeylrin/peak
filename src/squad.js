@@ -12,7 +12,7 @@ const response = ({data,error}) => {
   return data
 }
 
-export function createSquad({escape,cue,navigate,focusTotal}) {
+export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
   const url=import.meta.env.VITE_SUPABASE_URL
   const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   const configured=Boolean(url&&key)
@@ -111,7 +111,11 @@ export function createSquad({escape,cue,navigate,focusTotal}) {
       'data-id="'+safe(squad.id)+'" aria-pressed="'+(squad.id===activeId)+'"')).join('')||'<p class="muted">Create or join a squad to get started.</p>')
     const squad=active()
     const host=root.querySelector('[data-squad-content]')
-    if(!squad){swap(host,'<p class="workspace-empty">Shared tasks, dates, and the group timer appear here.</p>');return}
+    if(!squad){
+      delete host.dataset.id
+      swap(host,'<p class="workspace-empty">Shared tasks, dates, and the group timer appear here.</p>')
+      return
+    }
     if(host?.dataset.id!==squad.id){
       host.dataset.id=squad.id
       host.innerHTML='<div class="card-head"><h2>'+safe(squad.name)+'</h2><div class="actions">'+
@@ -260,7 +264,9 @@ export function createSquad({escape,cue,navigate,focusTotal}) {
         if(!uuid.test(invite??''))throw Error('Paste a valid Squad invite link or code.')
         activeId=response(await client.rpc('peak_join',{invite}))
         pendingInvite=''
+        form.elements.invite.defaultValue=''
         try{sessionStorage.removeItem('peak.squad.invite')}catch{/* Optional storage. */}
+        clearInviteRoute()
       }
       if(name==='item')response(await client.from('peak_squad_items').insert({
         squad_id:activeId,title:fields.get('title').trim(),scheduled_on:view==='calendar'?selectedDay:null,
@@ -291,10 +297,14 @@ export function createSquad({escape,cue,navigate,focusTotal}) {
     if(action==='view'||action==='month'||action==='day'){
       if(action==='view')view=value
       if(action==='day')selectedDay=day
-      if(action==='month')calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+Number(delta),1)
+      if(action==='month'){
+        calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+Number(delta),1)
+        selectedDay=normalize(calendarMonth)
+      }
       paint();cue('select');return
     }
     if(action==='select'){
+      if(busy)return
       activeId=id;inviteLink='';members=[];items=[];profiles=[];photosLoadedAt=0;paint();void refresh(true);cue('select');return
     }
     if(action==='leave'&&button.dataset.confirm!=='yes'){

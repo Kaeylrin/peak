@@ -3,9 +3,20 @@ import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 const work = resolve(process.argv[2] ?? 'video-production/work')
-const output = resolve(process.argv[3] ?? 'public/guide/peak-walkthrough.mp4')
+const output = resolve(process.argv[3] ?? join(work, 'peak-walkthrough.mp4'))
 const reuseVideo = process.argv[4] ? resolve(process.argv[4]) : null
 const { seconds, captions, movements, audio, video: viewport } = JSON.parse(readFileSync(join(work, 'take.json'), 'utf8'))
+if (!reuseVideo) {
+  const frames = spawnSync('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=width,height', '-of', 'csv=p=0', join(work, viewport),
+  ], { encoding: 'utf8', windowsHide: true })
+  if (frames.error) throw frames.error
+  if (frames.status !== 0) throw Error(frames.stderr.trim() || 'Could not read the recorded viewport.')
+  const sizes = new Set(frames.stdout.trim().split(/\r?\n/))
+  if (sizes.size !== 1 || !sizes.has('1280,660')) {
+    throw Error('Expected a stable 1280×660 viewport for the whole take. Found '+[...sizes].join(' and ')+'.')
+  }
+}
 
 function time(seconds, digits) {
   const scale = 10 ** digits

@@ -192,13 +192,20 @@ var ovMode=null,resetArm=false,lastView='';
 let editingId=null;
 const taskDrafts=new Map();
 const reflectionDrafts=new Map();
+const addDrafts=new Map();
 let captureDraft='';
+let parkedDraft='';
 let weightTrigger=null;
 let dateTrigger=null;
 let focusMinimized=false;
 var NAV=[['today','Today','today'],['backlog','Backlog','list'],['pipeline','Pipeline','later'],['notes','Notes','note'],['energy-map','Energy Map','clock'],['review','Review','chart'],['squad','Squad','squad'],['profile','Profile','profile']];
 const mountSquad=createSquad({
   escape:esc,cue,navigate:setView,
+  clearInviteRoute:()=>{
+    if(!location.hash.startsWith('#squad?'))return;
+    history.replaceState(history.state,'','#squad');
+    previousRoute='#squad';
+  },
   focusTotal:()=>S.sessions.reduce((total,session)=>total+session.dur,0),
 });
 function navHTML(preview=false){
@@ -566,6 +573,8 @@ function viewReview(){
 function workspaceFooter(){return '<nav aria-label="Footer"><span class="footer-brand">'+brandImage('icon','Peak')+'</span><a href="#guide">Guide</a><a href="#changelog">Changelog</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#changelog" class="ver">'+releaseLabel+'</a></nav><div class="made">Created by Wrenier '+svg('heart',12,true)+' · Copyright © 2026. All rights reserved.</div>'}
 const hideTaskTooltip=setupTaskTooltips();
 function renderPage(){
+  const previousForm=page.querySelector('[data-form="add"]');
+  if(previousForm)addDrafts.set(previousForm.dataset.target,[ $('addin').value,$('add-minutes').value,$('add-weight').value ]);
   hideTaskTooltip();
   focusMusic.parkIfInside(page);
   const previousEnergy=page.querySelector('[data-energy-action="energy"]');
@@ -574,6 +583,12 @@ function renderPage(){
     squad:()=>'<div class="squad-page" data-squad-view></div>',profile:()=>'<div class="squad-page" data-squad-view></div>'};
   page.innerHTML=(S.active&&focusMinimized&&S.view!=='pipeline'?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
   selectAccordions.enhance(page);
+  const add=page.querySelector('[data-form="add"]');
+  const draft=add&&addDrafts.get(add.dataset.target);
+  if(draft){
+    [$('addin').value,$('add-minutes').value,$('add-weight').value]=draft;
+    updateAddPreview();
+  }
   const currentEnergy=page.querySelector('[data-energy-action="energy"]');
   if(currentEnergy&&previousEnergy?.dataset.energyValue===currentEnergy.dataset.energyValue){
     currentEnergy.replaceWith(previousEnergy);
@@ -617,7 +632,7 @@ function focusHTML(a){
     inner='<span class="chip mono">'+(a.paused?'Paused':'Focus')+'</span><h2 class="ftitle">'+esc(a.title)+'</h2>'+ring(a.paused?'Paused':'Remaining')+
       '<div class="frow"><button class="btn line" type="button" data-act="pause">'+svg(a.paused?'play':'pause',16,a.paused)+(a.paused?'Resume':'Pause')+'</button><button class="btn line" type="button" data-act="add5">'+svg('plus',16)+'5 min</button><button class="btn line" type="button" data-act="distract">'+svg('eye',16)+'Distracted'+(a.distractions?' ('+a.distractions+')':'')+'</button></div>'+
       '<form class="park" data-form="park" autocomplete="off">'+requiredField('parkin','Enter a thought to park.',
-        '<input class="t-input" id="parkin" type="text" placeholder="Stray thought? Park it here" aria-label="Park a stray thought" aria-describedby="parkin-error" data-typing-sound required>')+
+        '<input class="t-input" id="parkin" type="text" value="'+esc(parkedDraft)+'" placeholder="Stray thought? Park it here" aria-label="Park a stray thought" aria-describedby="parkin-error" data-typing-sound required>')+
       '<button class="btn line" type="submit">Park</button></form>'+
       (a.notes.length?'<p class="muted" style="font-size:12px">'+a.notes.length+' parked. They go to your backlog when you finish.</p>':'')+
       (task?'<div class="session-notes">'+accordion('session-notes','Task notes',noteEditor('focus-note',task.note||'',3))+'</div>':'')+
@@ -890,16 +905,8 @@ function updateTimerDom(){
 /* ---------- render + route ---------- */
 function render(){
   if(appwrap.hidden)return;
-  const draft=$('addin')?.value;
-  const minutes=$('add-minutes')?.value;
-  const weight=$('add-weight')?.value;
+  rememberOverlayDraft();
   renderShell();renderPage();renderOverlay();updateTimerDom();
-  if(draft!==undefined&&$('addin')){
-    $('addin').value=draft;
-    $('add-minutes').value=minutes;
-    $('add-weight').value=weight;
-    updateAddPreview();
-  }
 }
 let previousRoute='';
 let documentTrigger=null;
@@ -963,7 +970,7 @@ function route(smoothSection=false){
       const smooth=smoothSection===true&&lastView==='home'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
       section.scrollIntoView({behavior:smooth?'smooth':'instant'});
     }
-  }else if(v!==lastView||route==='#home'){
+  }else if(v!==lastView||route==='#home'||(isApp&&changed)){
     window.scrollTo({top:0,behavior:'instant'});
   }
   lastView=v;
@@ -983,6 +990,7 @@ window.addEventListener('storage',(event)=>{
   }
   if(event.key!==RESET_KEY||!event.newValue)return;
   try{S=parsePeakBackup(readLS(KEY));}catch{return}
+  forgetWorkspaceDrafts();
   focusMusic.stop();
   focusMinimized=false;
   resetArm=false;
@@ -997,6 +1005,7 @@ function startSession(taskId,min){
   if(S.active){cue('warning');toast('Finish the current timer before starting another.');return;}
   var t=find(taskId),ms=min*60000,now=Date.now();
   if(taskId&&!t)return;
+  parkedDraft='';
   S.active={taskId:taskId||null,title:t?t.title:'Focus session',phase:'focus',totalMs:ms,remainingMs:ms,endAt:now+ms,startedAt:now,paused:false,distractions:0,notes:[],energy:energy(),ending:false,reasonStep:false,loggedMin:0};
   focusMinimized=false;expanded.add('session-notes');
   prepareAudio();
@@ -1045,11 +1054,9 @@ function finishFocus(outcome,reason){
 
 /* ---------- actions ---------- */
 function setView(v){
-  const changed=S.view!==v;
-  S.view=v;ovMode=null;previousRoute='#'+v;
-  history.replaceState(null,'',previousRoute);
-  save();renderPage();renderShell();updateTimerDom();page.focus({preventScroll:true});window.scrollTo(0,0);
-  if(changed)revealNavigation(page);
+  const hash='#'+v;
+  if(location.hash!==hash)history.pushState(null,'',hash);
+  route();save();
 }
 function swapPlan(id,dir){
   const planned=new Set(openPlan());
@@ -1070,6 +1077,7 @@ setupFocusCalendar(cue);
 let pendingBackup=null;
 function rememberOverlayDraft(){
   if(!ov.open)return;
+  if($('parkin'))parkedDraft=$('parkin').value;
   if(ovMode==='edit'&&editingId){
     const form=ov.querySelector('[data-form="edit"]');
     if(form){
@@ -1080,6 +1088,13 @@ function rememberOverlayDraft(){
   if(ovMode==='capture'&&$('capture-text'))captureDraft=$('capture-text').value;
   if(ovMode==='shutdown'&&$('refl'))reflectionDrafts.set(dayKey(),$('refl').value);
   if(ovMode==='manual-focus'&&$('session-title'))readManualSession();
+}
+function forgetWorkspaceDrafts(){
+  page.querySelector('[data-form="add"]')?.reset();
+  if($('add-weight'))$('add-weight').value='';
+  if($('parkin'))$('parkin').value='';
+  taskDrafts.clear();reflectionDrafts.clear();clearedFields.clear();addDrafts.clear();
+  captureDraft='';parkedDraft='';manualSession=null;notesQuery='';selectedNoteId=null;
 }
 function closeOverlay(){
   rememberOverlayDraft();
@@ -1184,6 +1199,7 @@ function act(name,ds,control){
     break;
   case 'show-plan':showFullPlan=!showFullPlan;render();page.querySelector('[data-act="show-plan"]').focus();cue('toggle');return;
   case 'minimize-focus':
+    rememberOverlayDraft();
     focusMinimized=true;render();
     page.querySelector('[data-act="resume-focus"]')?.focus();cue('close');return;
   case 'resume-focus':
@@ -1216,7 +1232,7 @@ function act(name,ds,control){
   case 'import':cue('open');$('backup-file').click();return;
   case 'restore':
     if(!pendingBackup)return;
-    S=pendingBackup;pendingBackup=null;ovMode=null;focusMinimized=false;focusMusic.stop();syncVolume();save();render();tick();cue('success');toast('Backup restored');return;
+    S=pendingBackup;pendingBackup=null;ovMode=null;focusMinimized=false;focusMusic.stop();forgetWorkspaceDrafts();syncVolume();save();render();tick();cue('success');toast('Backup restored');return;
   case 'cancel-restore':
     pendingBackup=null;ovMode='settings';renderOverlay();cue('close');return;
   case 'energy':recordEnergy(+ds.n);break;
@@ -1251,8 +1267,10 @@ function act(name,ds,control){
   case 'filter':
     S.filter=ds.f;save();updateBacklogResults();cue('select');return;
   case 'clear-backlog-filters':
-    backlogQuery='';S.filter='all';$('backlog-search').value='';
-    syncClearButton($('backlog-search'));save();updateBacklogResults();$('backlog-search').focus();cue('close');return;
+    if($('backlog-search').value){
+      act('clear-field',{id:'backlog-search'});
+    }else cue('close');
+    S.filter='all';save();updateBacklogResults();$('backlog-search').focus();return;
   case 'habit':var h=S.habits.find(function(x){return x.id===ds.id}),k=dayKey();if(h){if(h.days[k])delete h.days[k];else h.days[k]=true;cue(h.days[k]?'success':'toggle')}break;
   case 'habit-del':S.habits=S.habits.filter(function(x){return x.id!==ds.id});cue('close');break;
   case 'clear-sample':
@@ -1261,7 +1279,7 @@ function act(name,ds,control){
     if(!resetArm){resetArm=true;renderOverlay();cue('warning');return}
     const {sound,effects,volume}=S.settings;
     S=blank();Object.assign(S.settings,{sound,effects,volume});resetArm=false;ovMode=null;focusMinimized=false;backlogQuery='';focusMusic.stop();
-    taskDrafts.clear();reflectionDrafts.clear();clearedFields.clear();captureDraft='';manualSession=null;
+    forgetWorkspaceDrafts();
     if(writeLS(KEY,JSON.stringify(S))){
       writeLS(RESET_KEY,uid());
       cue('close');
@@ -1435,7 +1453,7 @@ document.addEventListener('submit',function(e){
   }else if(kind==='habit'){
     S.habits.push({id:uid(),name:v,days:{}});save();render();cue('success');
   }else if(kind==='park'&&S.active){
-    S.active.notes.push(v);inp.value='';save();renderOverlay();updateTimerDom();var pi=$('parkin');if(pi)pi.focus();cue('success');toast('Parked');
+    S.active.notes.push(v);parkedDraft='';inp.value='';save();renderOverlay();updateTimerDom();var pi=$('parkin');if(pi)pi.focus();cue('success');toast('Parked');
   }
 });
 function updateAddPreview(){

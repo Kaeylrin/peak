@@ -27,9 +27,11 @@ node video-production/music.mjs
 node video-production/compose.mjs
 ```
 
-`PEAK_ORIGIN` can point to another local app port. `PEAK_CDP` can point to the DevTools port of the isolated browser. All three scripts accept an alternate output location as the first argument. For the music script, pass the full WAV path inside the take directory. The composer also accepts an optional final MP4 path as the second argument.
+`PEAK_ORIGIN` can point to another local app port. `PEAK_CDP` can point to the DevTools port of the isolated browser. All three scripts accept an alternate output location as the first argument. For the music script, pass the full WAV path inside the take directory. The composer saves its MP4 inside the take directory by default and rejects a take with changing viewport dimensions. Review the MP4 before replacing the published Guide file.
 
 The recorder stores one continuous tab video in `viewport.webm`, native `tab-audio-*.webm` stems, and timing in `take.json`. It rejects a profile with existing Peak workspace data. The composer preserves the continuous take, adds ASS and SRT captions, draws the macOS-style pointer at the recorded control positions, and mixes the native cues with the original instrumental. Keep intermediate captures in the ignored `work/` directory, or use an external working folder.
+
+Run `node video-production/inspect.mjs <take-directory> <rendered-mp4>` before replacing the Guide. Check `nativeCadenceCheckPassed` for the source recording and watch the finished export. A 60 fps MP4 can still contain repeated frames if the capture delivered fewer frames.
 
 ## Edit the production
 

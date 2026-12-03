@@ -25,9 +25,15 @@ const activeIntervals = intervals.filter((ms,index)=>ms>0 && movements.some(({st
   timestamps[index]>=start && timestamps[index+1]<=end)).sort((a,b) => a-b)
 const percentile = (share) => activeIntervals.length ?
   Math.round(activeIntervals[Math.floor((activeIntervals.length-1)*share)]*10)/10 : null
+const exposureSeconds = timestamps.at(-1) - timestamps[0]
+const nativeFps = exposureSeconds > 0 ? (records.length - 1) / exposureSeconds : 0
+const continuousViewport = dimensions.length === 1 && dimensions[0] === '1280×660'
 const sourceTiming = {
   dimensions,
   sourceFrames: records.length,
+  nativeFps: Math.round(nativeFps * 100) / 100,
+  continuousViewport,
+  nativeCadenceCheckPassed: continuousViewport && nativeFps >= 59.8 && intervals.every((ms) => ms > 0 && ms < 20),
   firstTimestampSeconds: timestamps[0],
   lastTimestampSeconds: timestamps.at(-1),
   movementIntervalCount: activeIntervals.length,

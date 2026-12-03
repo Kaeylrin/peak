@@ -39,11 +39,14 @@ Transitions.dev snippets used here are from the installed free skill. Route reve
 | Pass | Empty and long-title cards both measured 350 px at 1440 px. The footer reached the bottom and centered across the content viewport. |
 | Pass | Open a second Guide lesson, dismiss Settings outside the dialog, reopen an edit draft after Escape, and confirm Escape minimizes a running timer without stopping it. |
 | Pass | Clear and undo a Notes search, reload with a saved volume, use reduced motion, and save a solo note while the already-open app is offline. |
+| Pass | Chrome regression checks for Back between workspace views, separate Today and Backlog drafts, a parked draft when the timer is minimized and reopened, and clearing old drafts on workspace reset. |
 | Pass | In a local configured Chrome fixture, sign in, create a squad, add and move a task, schedule a calendar task, generate an invite, run the group timer, view and edit profiles, sign out, and return to Today. |
+| Pass | In the same fixture, leave and rejoin the same squad, clear the used invite from the URL and form, and select a date in the displayed calendar month. |
 | Pass | Run the migration in isolated PostgreSQL with synthetic owner, member, and outsider identities. Verified owner-only invite and timer operations, member task updates and profile reads, denied outsider reads and writes, single-use invites, and ownership transfer after the owner leaves. |
 | Not tested | Real Supabase email or Google sign-in, live sync between browsers, and three-account tests on the hosted project. These require the project and provider configuration from the setup guide. |
 | Not tested | Real phone hardware, browser installability, cold startup without internet, and every possible third-party YouTube playback condition. |
 | Fail | The interrupted replacement walkthrough had a viewport resize and did not capture 60 new frames per second. Keep the earlier release in the Guide until the new recordings meet the quality checks. |
+| Pass | The composer rejected the resized draft without replacing the published MP4. The inspection report measures source cadence separately from MP4 export cadence. |
 
 ## Recordings and future ideas
 
