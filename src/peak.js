@@ -1200,7 +1200,6 @@ function updateCooldown(status){
 function finishFocus(outcome,reason){
   var a=S.active;logSession(outcome,reason);
   focusMinimized=false;
-  focusMusic.stop();
   if(outcome==='gave-up'){a.phase='breakdone';a.remainingMs=0;toast('Logged. Next time, try just 10 minutes.')}
   else{a.phase='break';a.totalMs=S.settings.brk*60000;a.remainingMs=a.totalMs;a.endAt=Date.now()+a.totalMs;a.paused=false;a.ending=false;a.reasonStep=false;a.notes=[];if(outcome==='done')toast('Done. That counts.')}
   save();render();

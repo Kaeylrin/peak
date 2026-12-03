@@ -88,8 +88,8 @@ export function createFocusMusic(icon, cue) {
     frame.referrerPolicy = 'strict-origin-when-cross-origin'
     play.hidden = true
     stopButton.hidden = false
-    dock.prepend(frame)
     dock.hidden = false
+    dock.prepend(frame)
     if(pip) pip.document.querySelector('strong').textContent = track.title + ' · Focus Music'
     setAutomaticPiP(openPip)
   }
@@ -122,9 +122,6 @@ export function createFocusMusic(icon, cue) {
   play.addEventListener('click', () => { playTrack(); dockStop.focus(); cue('open') })
   pipButton.addEventListener('click', openPip)
   dockStop.addEventListener('click', stop)
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && navigator.userActivation?.isActive) void openPip()
-  })
   stopButton.addEventListener('click', () => { stop(); play.focus(); cue('close') })
   function nextTrack() {
     selected = (selected + 1) % tracks.length
