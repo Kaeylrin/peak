@@ -12,7 +12,7 @@ function run(command, args) {
   return result
 }
 
-const { audio, video, movements } = JSON.parse(readFileSync(join(work,'take.json'),'utf8'))
+const { audio, video, movements, capture, seconds } = JSON.parse(readFileSync(join(work,'take.json'),'utf8'))
 const source = join(work, video)
 const records = JSON.parse(run('ffprobe', [
   '-v', 'error', '-select_streams', 'v:0', '-show_frames', '-show_entries',
@@ -27,13 +27,18 @@ const percentile = (share) => activeIntervals.length ?
   Math.round(activeIntervals[Math.floor((activeIntervals.length-1)*share)]*10)/10 : null
 const exposureSeconds = timestamps.at(-1) - timestamps[0]
 const nativeFps = exposureSeconds > 0 ? (records.length - 1) / exposureSeconds : 0
-const continuousViewport = dimensions.length === 1 && dimensions[0] === '1280×660'
+const continuousViewport = dimensions.length === 1 && dimensions[0] ===
+  ((capture?.width??1280)+'×'+(capture?.height??660))
+const timelineFrames=capture?Math.round(seconds*capture.framesPerSecond):null
 const sourceTiming = {
   dimensions,
   sourceFrames: records.length,
+  captureMethod:capture?.method??'tab-media-recorder',
+  timelineFrames,
   nativeFps: Math.round(nativeFps * 100) / 100,
   continuousViewport,
-  nativeCadenceCheckPassed: continuousViewport && nativeFps >= 59.8 && intervals.every((ms) => ms > 0 && ms < 20),
+  nativeCadenceCheckPassed: continuousViewport && nativeFps >= 59.8 &&
+    (!timelineFrames||timelineFrames===records.length) && intervals.every((ms) => ms > 0 && ms < 20),
   firstTimestampSeconds: timestamps[0],
   lastTimestampSeconds: timestamps.at(-1),
   movementIntervalCount: activeIntervals.length,
@@ -54,4 +59,10 @@ function volume(path) {
 const scan = run('ffmpeg', ['-nostats', '-i', output, '-vf', 'blackdetect=d=0.10:pic_th=0.98:pix_th=0.02', '-f', 'null', '-'])
 const blackFrames = scan.stderr.split(/\r?\n/).filter(line => /black_start:/.test(line))
 const sourceVolume = audio.map(({filename,offset})=>({filename,offset,levels:volume(join(work,filename))}))
-console.log(JSON.stringify({ sourceTiming, sourceVolume, final, finalVolume: volume(output), blackFrames }, null, 2))
+const finalVolume=volume(output)
+const [picture,sound]=final.streams
+const exportCheckPassed=picture?.codec_name==='h264'&&picture.width===1920&&picture.height===1080&&
+  picture.avg_frame_rate===(capture?.framesPerSecond??60)+'/1'&&(!timelineFrames||Number(picture.nb_frames)===timelineFrames)&&
+  sound?.codec_name==='aac'&&sound.sample_rate==='48000'&&sound.channels===2
+console.log(JSON.stringify({ sourceTiming, sourceVolume, final, finalVolume, blackFrames, exportCheckPassed }, null, 2))
+if(capture&&(!sourceTiming.nativeCadenceCheckPassed||!exportCheckPassed||blackFrames.length))process.exitCode=1

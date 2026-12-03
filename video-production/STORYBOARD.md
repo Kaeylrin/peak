@@ -1,19 +1,17 @@
-# Peak tutorial storyboard
+﻿# Solo Peak tutorial storyboard
 
-The take begins with an empty local workspace in the default Light mode. All tasks, notes, schedules, and history shown are demonstration data entered in the live interface. [SRT captions](./captions.srt) give the exact start and end times of each step.
+The take starts on the landing page in Light mode with an empty guest workspace. The tutorial enters its tasks, notes, schedule, and manual focus history through the live app. See the [SRT captions](./captions.srt) for exact chapter times.
 
-| Steps | Starting view | Action and teaching goal | Visible response and sound |
-| --- | --- | --- | --- |
-| 01–02 | Landing page | Hover the floating energy slider, visit Features and Guide, then open Peak. | Hover tilt, smooth section scrolling, and the workspace reveal. |
-| 03–05 | Today | Add “Review adviser notes 30m,” move the energy slider to Okay, then choose Light in the weight picker. | The task appears in the plan, the slider snaps into place, and the meter changes to one bar. |
-| 06–07 | Task editor | Open Edit, choose Medium, and use the formatting toolbar to add a heading and checklist. | The note preview updates as text is entered. |
-| 08 | Today | Add a second task and drag a task handle. | The other row moves aside and Peak saves the new order. |
-| 09 | Notes | Create “Project outline,” add a bulleted list, and search for “sources.” | The note saves as it is written and the search field plays the typing cue. |
-| 10–11 | Today and Backlog | Capture “Send the revised outline,” convert it to a task, then find it in Backlog. | The saved note becomes a task and the search shows the matching row. |
-| 12–14 | Energy Map | Choose a date, drag the minute wheel, and schedule the captured task. | The wheels play selection ticks and the scheduled task appears on the selected date. |
-| 15–16 | Today | Add and check off a reading habit and cycle through the music cards. | The check animates and the player shows each track’s artwork. |
-| 17–18 | Focus session and Pipeline | Start a ten-minute session, park a thought, pause, resume, and minimize. Open the timer in Pipeline, mark the work done, and check in after cooldown. | The timer and board update, and the parked thought goes to Backlog. |
-| 19–21 | Review | Log a past session with the time wheels, filter for manual sessions, and choose a day in the Focus calendar. | The history, totals, and calendar use the saved session. |
-| 22–26 | Settings and Today | Switch to Dark, preview sounds, toggle effects, slide to Low, and close the day with a reflection. | The theme, interface sounds, and Today’s plan update. |
+| Sequence | What viewers learn | What they see |
+| --- | --- | --- |
+| Landing and navigation | Identify Today, Pipeline, and Review in the stacked preview. Use Features and Guide, then open the workspace. | Floating cards, the glass preview stack, section scrolling, and workspace navigation. |
+| Today and task editing | Add a task with a duration, check in, change the default focus length, set weight, and add a heading and checklist. | Empty-field feedback, inline updates, the weight meter, and the actual Edit dialog. |
+| Reordering and Notes | Drag a task to another position. Create a standalone note, search its contents, clear the search, and undo. | Row motion, formatting, autosave, search results, and the clear animation. |
+| Quick Capture and Backlog | Jot down an idea, convert it to a task, search Backlog, and filter by weight. | The captured idea becomes a task and appears in the matching search results. |
+| Energy Map | Open the date wheel, adjust the time wheel, and schedule the task. | Live wheel motion, ticks, and the resulting schedule. |
+| Habits and Focus Music | Add a habit, check it off, and browse the music player. | The check animation and available tracks. |
+| Timer and Pipeline | Park a thought, pause, resume, add time, and minimize. Reopen from Pipeline, log an outcome, and check in after cooldown. | The live timer, task stages, outcome dialog, and follow-up slider. |
+| Review | Log past focus, filter session history, and select a day in the Focus calendar. | Current stats and history update from the recorded session. |
+| Settings and End day | Switch to Dark, preview and toggle sounds, locate the backup controls, and use Throttle. Close the day with a reflection. | Theme-dependent branding, sound feedback, the low-energy plan, and the closed day. |
 
-The automation moves the browser pointer between controls with acceleration and deceleration and enters text one character at a time. The composition draws the macOS-style cursor from those coordinates. Captions change instantly below the viewport while the full app remains in the same framing for the continuous take.
+The composition uses the same full-width viewport throughout. The macOS-style pointer follows the browser input path. Numbered captions change below the capture.

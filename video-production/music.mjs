@@ -1,6 +1,9 @@
 import fs from 'node:fs'
-import {join} from 'node:path'
-const rate=48000, length=130, beat=60/76
+import {dirname,join} from 'node:path'
+const file=process.argv[2] ?? join('video-production','work','instrumental.wav')
+const takeFile=join(dirname(file),'take.json')
+const duration=fs.existsSync(takeFile)?JSON.parse(fs.readFileSync(takeFile,'utf8')).seconds:130
+const rate=48000, length=Math.ceil(duration), beat=60/76
 const left=new Float32Array(rate*length),right=new Float32Array(left.length)
 let seed=29487
 function noise(){
@@ -85,9 +88,9 @@ buffer.writeUInt32LE(rate,24);buffer.writeUInt32LE(rate*4,28)
 buffer.writeUInt16LE(4,32);buffer.writeUInt16LE(16,34)
 buffer.write('data',36);buffer.writeUInt32LE(buffer.length-44,40)
 for(let i=0;i<left.length;i++){
- buffer.writeInt16LE(Math.round(Math.tanh(left[i]*1.4)*30000),44+i*4)
- buffer.writeInt16LE(Math.round(Math.tanh(right[i]*1.4)*30000),46+i*4)
+ const envelope=Math.max(0,Math.min(1,i/(rate*.45),(duration-i/rate)/1.2))
+ buffer.writeInt16LE(Math.round(Math.tanh(left[i]*1.4)*30000*envelope),44+i*4)
+ buffer.writeInt16LE(Math.round(Math.tanh(right[i]*1.4)*30000*envelope),46+i*4)
 }
-const file=process.argv[2] ?? join('video-production','work','instrumental.wav')
 fs.writeFileSync(file,buffer)
 console.log(file)

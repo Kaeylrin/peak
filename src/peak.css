@@ -403,7 +403,7 @@ section.block{padding-block:96px 24px;scroll-margin-top:12px}
 .guide-start,.guide-lessons{font-size:15px}
 .guide-start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start;gap:16px;margin-block:24px}
 .guide-start h3,.document-sheet h3{margin:0;font-family:var(--display);font-size:1.3rem;line-height:1.2}
-.guide-video{margin:0;overflow:hidden;border-radius:20px}
+.guide-video{margin:0;overflow:hidden;border-radius:20px;contain:paint;backdrop-filter:none;-webkit-backdrop-filter:none}
 .guide-video video{display:block;width:100%;height:auto;background:#0c0d0f}
 .guide-start ol,.guide-lessons ol,.document-sheet ul{margin:0;padding-inline-start:1.35em}
 .guide-start li+li,.guide-lessons li+li,.document-sheet li+li{margin-top:6px}

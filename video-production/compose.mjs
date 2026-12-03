@@ -5,17 +5,23 @@ import { spawnSync } from 'node:child_process'
 const work = resolve(process.argv[2] ?? 'video-production/work')
 const output = resolve(process.argv[3] ?? join(work, 'peak-walkthrough.mp4'))
 const reuseVideo = process.argv[4] ? resolve(process.argv[4]) : null
-const { seconds, captions, movements, audio, video: viewport } = JSON.parse(readFileSync(join(work, 'take.json'), 'utf8'))
+const { seconds, captions, movements, audio, capture, video: viewport } = JSON.parse(readFileSync(join(work, 'take.json'), 'utf8'))
+const width=capture?.width??1280
+const height=capture?.height??660
+const fps=capture?.framesPerSecond??60
 if (!reuseVideo) {
   const frames = spawnSync('ffprobe', [
     '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=width,height', '-of', 'csv=p=0', join(work, viewport),
   ], { encoding: 'utf8', windowsHide: true })
   if (frames.error) throw frames.error
   if (frames.status !== 0) throw Error(frames.stderr.trim() || 'Could not read the recorded viewport.')
-  const sizes = new Set(frames.stdout.trim().split(/\r?\n/))
-  if (sizes.size !== 1 || !sizes.has('1280,660')) {
-    throw Error('Expected a stable 1280×660 viewport for the whole take. Found '+[...sizes].join(' and ')+'.')
+  const dimensions=frames.stdout.trim().split(/\r?\n/).filter(Boolean)
+    .map(line=>line.split(',').slice(0,2).join(','))
+  const sizes = new Set(dimensions)
+  if (sizes.size !== 1 || !sizes.has(width+','+height)) {
+    throw Error('Expected a stable '+width+'×'+height+' viewport. Found '+[...sizes].join(' and ')+'.')
   }
+  if(capture&&dimensions.length!==Math.round(seconds*fps))throw Error('Viewport frame count did not match the take timeline.')
 }
 
 function time(seconds, digits) {
@@ -56,8 +62,8 @@ writeFileSync(join(work, 'captions.ass'), script + events.join('\n') + '\n')
 writeFileSync(join(work, 'captions.srt'), subtitles.join('\n'))
 
 const pointerEvents = []
-const cursorShape = 'm 1 1 l 1 25 7 19 12 30 16 28 12 17 22 17'
-const cursorInk = '\\1c&H161312&\\3c&HEFEFF1&'
+const cursorShape = 'm 2 1 l 2 24 8 18 13 29 17 27 12 17 22 17 2 1'
+const cursorInk = '\\1c&H111111&\\3c&HFFFFFF&'
 const clip = '\\clip(0,0,1920,990)'
 const contentScale = 1.5
 function pointerEvent(start, end, x, y, shape, overrides='', layer=1) {
@@ -66,8 +72,8 @@ function pointerEvent(start, end, x, y, shape, overrides='', layer=1) {
 let cursor = [1085,165]
 let spanIndex = 0
 let active = null
-for(let frame=0;frame<Math.floor(seconds*60);frame++){
-  const at = frame/60
+for(let frame=0;frame<Math.round(seconds*fps);frame++){
+  const at = frame/fps
   let span = movements[spanIndex]
   while (span && span.end<=at) {
     cursor = span.to
@@ -87,7 +93,8 @@ for(let frame=0;frame<Math.floor(seconds*60);frame++){
 if(active)pointerEvent(active.start,seconds,active.x,active.y,cursorShape,cursorInk)
 writeFileSync(join(work, 'pointer.ass'), script + pointerEvents.join('\n') + '\n')
 
-const video = '[0:v]tpad=stop_mode=clone:stop_duration=0.25,fps=60,scale=1920:990:flags=lanczos,pad=1920:1080:0:0:0x121316,' +
+const sourceVideo=capture?'[0:v]':'[0:v]tpad=stop_mode=clone:stop_duration=0.25,fps=60,'
+const video = sourceVideo+(width===1920&&height===990?'':'scale=1920:990:flags=lanczos,')+'pad=1920:1080:0:0:0x121316,' +
   'drawbox=y=990:x=0:w=1920:h=1:color=0x525357:t=fill,ass=pointer.ass,ass=captions.ass,format=yuv420p[video]'
 const soundParts = audio.map(({offset},index)=>'['+(index+1)+':a]aresample=48000:async=1000:first_pts=0,aformat=channel_layouts=stereo,'+
   'adelay='+Math.round(offset*1000)+':all=1[part'+index+'];').join('')
@@ -104,7 +111,7 @@ const result = spawnSync('ffmpeg', [
   '-i', reuseVideo ?? viewport,
   ...audio.flatMap(({filename})=>['-i',filename]), '-i', 'instrumental.wav',
   '-filter_complex', (reuseVideo?'':video+';')+audioMix, '-map', reuseVideo?'0:v:0':'[video]', '-map', '[audio]',
-  '-t', seconds.toFixed(3), ...(reuseVideo?['-c:v','copy']:['-c:v','libx264','-preset','fast','-crf','18']),
+  '-t', seconds.toFixed(3), ...(reuseVideo?['-c:v','copy']:['-c:v','libx264','-preset','fast','-crf','17','-r',String(fps),'-fps_mode','cfr']),
   '-c:a', 'aac', '-ar', '48000', '-b:a', '192k', '-movflags', '+faststart', output,
 ], { cwd: work, stdio: 'inherit', windowsHide: true })
 if (result.error) throw result.error
