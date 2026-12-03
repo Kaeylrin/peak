@@ -186,17 +186,21 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:6px;bor
 @media (hover:hover){.minor{opacity:0}.row:hover .minor,.row:focus-within .minor{opacity:1}}
 .rowlist-title{margin:6px 4px 0}
 
-.energy-slider{display:grid;gap:2px;min-width:0}
-.energy-slider-value{font-size:16px;font-weight:600}
-.energy-slider-endpoints{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}
-.t-mslider{position:relative;display:grid;align-items:center;height:44px;padding-inline:13px;border-radius:12px;touch-action:pan-y}
+.energy-slider{display:grid;gap:3px;min-width:0;width:min(100%,270px);margin-inline:auto}
+.energy-slider-value{display:flex;justify-content:center;align-items:baseline;gap:6px;font-size:13px;color:var(--muted)}
+.energy-slider-value b{color:var(--fg);font-variant-numeric:tabular-nums}
+.energy-slider-value b:empty{display:none}
+.t-mslider{--mslider-thumb-size:32px;position:relative;display:grid;align-items:center;min-height:44px;border-radius:999px;touch-action:pan-y}
 .t-mslider[role="slider"]{cursor:grab}
 .t-mslider.is-grabbed{cursor:grabbing}
-.t-mslider-track{position:relative;height:7px;border-radius:999px;background:var(--line2)}
-.t-mslider-fill{position:absolute;inset:0 auto 0 0;width:calc(var(--energy-position)*100%);border-radius:inherit;background:var(--fg)}
-.t-mslider-dots{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-.t-mslider-dots i{width:5px;height:5px;border-radius:50%;background:var(--muted)}
-.t-mslider-thumb{position:absolute;top:50%;left:calc(var(--energy-position)*100%);translate:-50% -50%;width:25px;height:25px;border:2px solid var(--fg);border-radius:50%;background:var(--solid);box-shadow:0 2px 7px var(--line2)}
+.t-mslider-track{--mslider-position:calc(var(--mslider-thumb-size)/2 + (100% - var(--mslider-thumb-size))*var(--energy-position));position:relative;height:var(--mslider-thumb-size);border-radius:999px;background:var(--chip)}
+.t-mslider-fill{position:absolute;inset:0 auto 0 0;width:var(--mslider-position);border-radius:inherit;background:color-mix(in srgb,var(--fg) 20%,var(--solid))}
+.t-mslider-dots{position:absolute;inset:0 calc(var(--mslider-thumb-size)/2 - 2px);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.t-mslider-dots i{width:4px;height:4px;border-radius:50%;background:#77797e}
+.t-mslider-thumb{position:absolute;top:50%;left:var(--mslider-position);translate:-50% -50%;width:var(--mslider-thumb-size);height:var(--mslider-thumb-size);border:1px solid transparent;border-radius:50%;background:var(--fg);box-shadow:0 2px 6px #0002;pointer-events:none}
+[data-theme="dark"] .t-mslider-track{background:#28292d}
+[data-theme="dark"] .t-mslider-fill{background:var(--fg)}
+[data-theme="dark"] .t-mslider-thumb{background:#101112;border-color:#ffffff14}
 .energy-slider[data-energy-value="0"] .t-mslider:not(.is-grabbed) :is(.t-mslider-fill,.t-mslider-thumb){opacity:.46}
 
 /* habits */

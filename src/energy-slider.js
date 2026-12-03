@@ -3,19 +3,20 @@ const clamp = (value) => Math.max(1, Math.min(5, value))
 
 export function energySlider(level, action = '') {
   return '<div class="energy-slider" data-energy-value="'+level+'"'+(action?' data-energy-action="'+action+'"':'')+'>'+
-    '<div class="energy-slider-value">'+(labels[level-1]||'Choose a level')+'</div>'+
+    '<div class="energy-slider-value"><b>'+ (level||'') +'</b><span>'+(labels[level-1]||'Choose a level')+'</span></div>'+
     '<div class="t-mslider" style="--energy-position:'+((level||3)-1)/4+'"'+
     (action?' role="slider" tabindex="0" aria-label="Energy level" aria-valuemin="1" aria-valuemax="5" aria-valuenow="'+(level||3)+'" aria-valuetext="'+(labels[level-1]||'No check-in. Middle stop is Okay.')+'"':'')+'>'+
     '<div class="t-mslider-track"><span class="t-mslider-fill"></span><span class="t-mslider-dots"><i></i><i></i><i></i><i></i><i></i></span>'+
-    '<span class="t-mslider-thumb"></span></div></div>'+
-    '<div class="energy-slider-endpoints"><span>Drained</span><span>Sharp</span></div></div>'
+    '<span class="t-mslider-thumb"></span></div></div></div>'
 }
 
 export function setupEnergySliders(commit) {
   let drag
-  function preview(slider, value) {
-    slider.style.setProperty('--energy-position', (value - 1) / 4)
-    slider.parentElement.querySelector('.energy-slider-value').textContent = labels[Math.round(value)-1]
+  function preview(slider, value, selected = Math.round(value)) {
+    slider.style.setProperty('--energy-position', (value-1)/4)
+    const readout = slider.parentElement.querySelector('.energy-slider-value')
+    readout.firstElementChild.textContent = selected || ''
+    readout.lastElementChild.textContent = labels[selected-1] || 'Choose a level'
   }
   function choose(slider, value, repeat = false) {
     const level = String(Math.round(clamp(value)))
@@ -31,7 +32,8 @@ export function setupEnergySliders(commit) {
   }
   function position(slider, x) {
     const bounds = slider.firstElementChild.getBoundingClientRect()
-    return clamp(1 + 4*(x-bounds.left)/bounds.width)
+    const thumb = slider.querySelector('.t-mslider-thumb').offsetWidth
+    return clamp(1+4*(x-bounds.left-thumb/2)/Math.max(1,bounds.width-thumb))
   }
   document.addEventListener('pointerdown', (event) => {
     const slider = event.target.closest('[data-energy-action] .t-mslider')
@@ -58,8 +60,7 @@ export function setupEnergySliders(commit) {
     drag = null
     const selected = +slider.parentElement.dataset.energyValue
     slider.classList.remove('is-grabbed')
-    preview(slider, selected || 3)
-    if (!selected) slider.parentElement.querySelector('.energy-slider-value').textContent = 'Choose a level'
+    preview(slider, selected || 3, selected)
   })
   document.addEventListener('keydown', (event) => {
     const slider = event.target.closest('[data-energy-action] .t-mslider')

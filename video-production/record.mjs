@@ -170,8 +170,11 @@ async function press(selector, after=0.5, leftInset=null) {
 }
 async function chooseEnergy(scope, level) {
   const selector=scope+' .t-mslider-track'
-  const width=await evaluate('document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect().width')
-  await press(selector,.55,Math.max(2,Math.min(width-2,width*(level-1)/4)))
+  const {width,thumb}=await evaluate(`(()=>{
+    const track=document.querySelector(${JSON.stringify(selector)})
+    return {width:track.getBoundingClientRect().width,thumb:track.querySelector('.t-mslider-thumb').offsetWidth}
+  })()`)
+  await press(selector,.55,thumb/2+(width-thumb)*(level-1)/4)
 }
 
 
