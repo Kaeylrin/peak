@@ -10,7 +10,7 @@ const artwork = {
 }
 
 function brandImageProps(kind, theme) {
-  const [file, width, height] = artwork[kind][theme === 'light' ? 'light' : 'dark']
+  const [file, width, height] = artwork[kind][theme === 'dark' ? 'dark' : 'light']
   return { src: import.meta.env.BASE_URL + 'branding/' + file + '?v=abstract-summit-clear', width, height }
 }
 
@@ -32,7 +32,7 @@ export function updateBranding(theme) {
 
   const favicon = document.getElementById('peak-favicon')
   if (!favicon) return
-  const next = theme === 'light' ? favicon.dataset.light : favicon.dataset.dark
+  const next = theme === 'dark' ? favicon.dataset.dark : favicon.dataset.light
   if (favicon.getAttribute('href') === next) return
 
   const replacement = favicon.cloneNode()

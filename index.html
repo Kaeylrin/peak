@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%branding/favicon-32x32.png?v=rounded">
   <link rel="icon" type="image/png" sizes="48x48" href="%BASE_URL%branding/favicon-48x48.png?v=rounded">
   <link id="peak-favicon" rel="icon" type="image/svg+xml" sizes="any"
-    href="%BASE_URL%branding/favicon-dark.svg?v=rounded"
+    href="%BASE_URL%branding/favicon.svg?v=rounded"
     data-light="%BASE_URL%branding/favicon.svg?v=rounded"
     data-dark="%BASE_URL%branding/favicon-dark.svg?v=rounded">
   <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%branding/apple-touch-icon.png">
@@ -22,9 +22,9 @@
       try {
         const saved = localStorage.getItem('peak.theme') ??
           JSON.parse(localStorage.getItem('peak-theme'))?.toLowerCase()
-        if (saved === 'light') root.dataset.theme = 'light'
+        if (saved === 'dark') root.dataset.theme = 'dark'
       } catch {
-        // Keep Dark if browser storage is unavailable.
+        // Keep Light if browser storage is unavailable.
       }
       const favicon = document.getElementById('peak-favicon')
       favicon.setAttribute('href', favicon.dataset[root.dataset.theme])
@@ -43,13 +43,13 @@
 </head>
 <body>
 <div class="peak-startup" id="peak-startup" role="status">
-  <img id="startup-logo" data-peak-brand="logo" src="%BASE_URL%branding/logo-dark.svg?v=abstract-summit-clear" data-light="%BASE_URL%branding/logo-light.svg?v=abstract-summit-clear" width="284" height="94" alt="">
+  <img id="startup-logo" data-peak-brand="logo" src="%BASE_URL%branding/logo-light.svg?v=abstract-summit-clear" data-dark="%BASE_URL%branding/logo-dark.svg?v=abstract-summit-clear" width="353" height="116" alt="">
   <script>
-    if (document.documentElement.dataset.theme === 'light') {
+    if (document.documentElement.dataset.theme === 'dark') {
       const logo = document.getElementById('startup-logo')
-      logo.src = logo.dataset.light
-      logo.width = 353
-      logo.height = 116
+      logo.src = logo.dataset.dark
+      logo.width = 284
+      logo.height = 94
     }
   </script>
   <span id="peak-loading-message">Loading Peak</span>
@@ -63,7 +63,7 @@
       <a class="link" href="#features">Features</a>
       <a class="link guide-link" href="#guide">Guide</a>
       <a class="link" href="#why">Why Peak</a>
-      <button class="icon-btn" type="button" data-act="theme" aria-label="Appearance" title="Appearance"><span class="t-icon-swap" data-state="a"><span class="t-icon" data-icon="a"><i data-ic="sun" data-s="18"></i></span><span class="t-icon" data-icon="b"><i data-ic="moon" data-s="18"></i></span></span></button>
+      <button class="icon-btn" type="button" data-act="theme" aria-label="Appearance" title="Appearance"><span class="t-icon-swap" data-state="b"><span class="t-icon" data-icon="a"><i data-ic="sun" data-s="18"></i></span><span class="t-icon" data-icon="b"><i data-ic="moon" data-s="18"></i></span></span></button>
       <button class="icon-btn" type="button" data-act="mute-all" aria-pressed="false" aria-label="Mute all sound effects"><span class="t-icon-swap" data-state="a"><span class="t-icon" data-icon="a"><i data-ic="volume" data-s="19"></i></span><span class="t-icon" data-icon="b"><i data-ic="mute" data-s="19"></i></span></span></button>
       <a class="btn dark" href="#app">Open Peak</a>
       <button class="icon-btn mobile-menu-toggle" type="button" data-mobile-menu aria-expanded="false" aria-controls="landing-menu" aria-label="Main menu"><span class="t-icon-swap" data-state="a"><span class="t-icon" data-icon="a"><i data-ic="menu"></i></span><span class="t-icon" data-icon="b"><i data-ic="close"></i></span></span></button>
@@ -136,8 +136,8 @@
         </article>
         <figure class="guide-video glass">
           <video controls playsinline preload="metadata" width="1920" height="1080" aria-label="Screen recording of the Peak workspace">
-            <source src="%BASE_URL%guide/peak-walkthrough.mp4?v=sound-settings" type="video/mp4">
-            <a href="%BASE_URL%guide/peak-walkthrough.mp4?v=sound-settings">Download the walkthrough</a>
+            <source src="%BASE_URL%guide/peak-walkthrough.mp4?v=light-default" type="video/mp4">
+            <a href="%BASE_URL%guide/peak-walkthrough.mp4?v=light-default">Download the walkthrough</a>
           </video>
         </figure>
       </div>
@@ -228,7 +228,7 @@
   <header class="mobile-appbar">
     <a class="brand" href="#home" aria-label="Peak landing page"><span data-peak-brand="logo"></span></a>
     <div class="mobile-actions">
-      <button class="icon-btn" type="button" data-act="theme" aria-label="Appearance"><span class="t-icon-swap" data-state="a"><span class="t-icon" data-icon="a"><i data-ic="sun" data-s="18"></i></span><span class="t-icon" data-icon="b"><i data-ic="moon" data-s="18"></i></span></span></button>
+      <button class="icon-btn" type="button" data-act="theme" aria-label="Appearance"><span class="t-icon-swap" data-state="b"><span class="t-icon" data-icon="a"><i data-ic="sun" data-s="18"></i></span><span class="t-icon" data-icon="b"><i data-ic="moon" data-s="18"></i></span></span></button>
       <button class="icon-btn" type="button" data-act="mute-all" aria-pressed="false" aria-label="Mute all sound effects"><span class="t-icon-swap" data-state="a"><span class="t-icon" data-icon="a"><i data-ic="volume" data-s="19"></i></span><span class="t-icon" data-icon="b"><i data-ic="mute" data-s="19"></i></span></span></button>
       <button class="icon-btn mobile-menu-toggle" type="button" data-mobile-menu aria-expanded="false" aria-controls="app-menu" aria-label="Workspace menu"><span class="t-icon-swap" data-state="a"><span class="t-icon" data-icon="a"><i data-ic="menu"></i></span><span class="t-icon" data-icon="b"><i data-ic="close"></i></span></span></button>
     </div>

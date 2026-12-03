@@ -11,43 +11,43 @@ Style: Body,Arial,31,&H00DDDDDF,&H00DDDDDF,&H00161312,&H00161312,0,0,0,0,100,100
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,00:00:00.11,00:00:04.75,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 01   Peak
-Dialogue: 0,00:00:00.11,00:00:04.75,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Plan around your energy, focus on one task, and review your day.
-Dialogue: 0,00:00:04.75,00:00:10.71,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 02   Today
-Dialogue: 0,00:00:04.75,00:00:10.71,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Plan your day around the time you have.
-Dialogue: 0,00:00:10.71,00:00:11.70,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 03   Clock Speed
-Dialogue: 0,00:00:10.71,00:00:11.70,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Move the slider to the energy level that fits.
-Dialogue: 0,00:00:11.70,00:00:14.73,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 04   Task weight
-Dialogue: 0,00:00:11.70,00:00:14.73,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}One bar is Light, two are Medium, and three are Heavy.
-Dialogue: 0,00:00:14.73,00:00:16.08,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 05   Task notes
-Dialogue: 0,00:00:14.73,00:00:16.08,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Open Edit and keep a checklist beside your task.
-Dialogue: 0,00:00:16.08,00:00:25.80,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 06   Task details
-Dialogue: 0,00:00:16.08,00:00:25.80,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Change the weight in the accordion or add a checklist.
-Dialogue: 0,00:00:25.80,00:00:33.43,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 07   Quick Capture
-Dialogue: 0,00:00:25.80,00:00:33.43,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Jot down ideas and send them to your Backlog.
-Dialogue: 0,00:00:33.43,00:00:35.23,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 08   Backlog
-Dialogue: 0,00:00:33.43,00:00:35.23,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Search saved work and narrow it by task weight.
-Dialogue: 0,00:00:35.23,00:00:36.44,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 09   Energy Map
-Dialogue: 0,00:00:35.23,00:00:36.44,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Spot patterns in your check-ins and plan a time to work.
-Dialogue: 0,00:00:36.44,00:00:44.95,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 10   Choose a date
-Dialogue: 0,00:00:36.44,00:00:44.95,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Roll the month, day, or year and confirm the date.
-Dialogue: 0,00:00:44.95,00:00:49.24,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 11   Daily habits
-Dialogue: 0,00:00:44.95,00:00:49.24,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Add a small habit and check it off.
-Dialogue: 0,00:00:49.24,00:00:51.44,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 12   Focus Music
-Dialogue: 0,00:00:49.24,00:00:51.44,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Preview tracks and play them while working.
-Dialogue: 0,00:00:51.44,00:00:59.33,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 13   Focus timer
-Dialogue: 0,00:00:51.44,00:00:59.33,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Start a session, park a thought, or take a pause.
-Dialogue: 0,00:00:59.33,00:01:06.21,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 14   Pipeline
-Dialogue: 0,00:00:59.33,00:01:06.21,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Follow a task through focus, cooldown, and completion.
-Dialogue: 0,00:01:06.21,00:01:08.93,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 15   Review
-Dialogue: 0,00:01:06.21,00:01:08.93,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Check your focus history and weekly benchmark.
-Dialogue: 0,00:01:08.93,00:01:12.78,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 16   Settings
-Dialogue: 0,00:01:08.93,00:01:12.78,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Adjust timers, appearance, and sound. Export a backup any time.
-Dialogue: 0,00:01:12.78,00:01:16.54,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 17   Sound effects
-Dialogue: 0,00:01:12.78,00:01:16.54,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Use the switch in Settings to turn interface sounds off or on.
-Dialogue: 0,00:01:16.54,00:01:18.86,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 18   Throttle
-Dialogue: 0,00:01:16.54,00:01:18.86,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}On a low-energy day, bring lighter tasks forward.
-Dialogue: 0,00:01:18.86,00:01:26.26,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 19   End day
-Dialogue: 0,00:01:18.86,00:01:26.26,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Write a reflection and decide what carries over.
-Dialogue: 0,00:01:26.26,00:01:29.28,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 20   Workspace ready
-Dialogue: 0,00:01:26.26,00:01:29.28,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Your plan, habits, and focus history stay in this browser.
+Dialogue: 0,00:00:00.10,00:00:03.72,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 01   Peak
+Dialogue: 0,00:00:00.10,00:00:03.72,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Plan around your energy, focus on one task, and review your day.
+Dialogue: 0,00:00:03.72,00:00:09.67,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 02   Today
+Dialogue: 0,00:00:03.72,00:00:09.67,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Plan your day around the time you have.
+Dialogue: 0,00:00:09.67,00:00:10.70,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 03   Clock Speed
+Dialogue: 0,00:00:09.67,00:00:10.70,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Move the slider to the energy level that fits.
+Dialogue: 0,00:00:10.70,00:00:13.73,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 04   Task weight
+Dialogue: 0,00:00:10.70,00:00:13.73,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}One bar is Light, two are Medium, and three are Heavy.
+Dialogue: 0,00:00:13.73,00:00:15.04,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 05   Task notes
+Dialogue: 0,00:00:13.73,00:00:15.04,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Open Edit and keep a checklist beside your task.
+Dialogue: 0,00:00:15.04,00:00:24.66,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 06   Task details
+Dialogue: 0,00:00:15.04,00:00:24.66,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Change the weight in the accordion or add a checklist.
+Dialogue: 0,00:00:24.66,00:00:32.31,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 07   Quick Capture
+Dialogue: 0,00:00:24.66,00:00:32.31,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Jot down ideas and send them to your Backlog.
+Dialogue: 0,00:00:32.31,00:00:34.16,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 08   Backlog
+Dialogue: 0,00:00:32.31,00:00:34.16,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Search saved work and narrow it by task weight.
+Dialogue: 0,00:00:34.16,00:00:35.34,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 09   Energy Map
+Dialogue: 0,00:00:34.16,00:00:35.34,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Spot patterns in your check-ins and plan a time to work.
+Dialogue: 0,00:00:35.34,00:00:43.81,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 10   Choose a date
+Dialogue: 0,00:00:35.34,00:00:43.81,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Roll the month, day, or year and confirm the date.
+Dialogue: 0,00:00:43.81,00:00:48.16,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 11   Daily habits
+Dialogue: 0,00:00:43.81,00:00:48.16,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Add a small habit and check it off.
+Dialogue: 0,00:00:48.16,00:00:50.33,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 12   Focus Music
+Dialogue: 0,00:00:48.16,00:00:50.33,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Preview tracks and play them while working.
+Dialogue: 0,00:00:50.33,00:00:58.10,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 13   Focus timer
+Dialogue: 0,00:00:50.33,00:00:58.10,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Start a session, park a thought, or take a pause.
+Dialogue: 0,00:00:58.10,00:01:05.02,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 14   Pipeline
+Dialogue: 0,00:00:58.10,00:01:05.02,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Follow a task through focus, cooldown, and completion.
+Dialogue: 0,00:01:05.02,00:01:07.75,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 15   Review
+Dialogue: 0,00:01:05.02,00:01:07.75,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Check your focus history and weekly benchmark.
+Dialogue: 0,00:01:07.75,00:01:11.60,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 16   Settings
+Dialogue: 0,00:01:07.75,00:01:11.60,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Adjust timers, appearance, and sound. Export a backup any time.
+Dialogue: 0,00:01:11.60,00:01:14.84,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 17   Sound effects
+Dialogue: 0,00:01:11.60,00:01:14.84,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Use the switch in Settings to turn interface sounds off or on.
+Dialogue: 0,00:01:14.84,00:01:17.16,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 18   Throttle
+Dialogue: 0,00:01:14.84,00:01:17.16,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}On a low-energy day, bring lighter tasks forward.
+Dialogue: 0,00:01:17.16,00:01:24.67,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 19   End day
+Dialogue: 0,00:01:17.16,00:01:24.67,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Write a reflection and decide what carries over.
+Dialogue: 0,00:01:24.67,00:01:27.68,Heading,,0,0,0,,{\pos(34,1012)\fad(130,85)}STEP 20   Workspace ready
+Dialogue: 0,00:01:24.67,00:01:27.68,Body,,0,0,0,,{\pos(34,1046)\fad(130,85)}Your plan, habits, and focus history stay in this browser.

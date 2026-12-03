@@ -205,6 +205,7 @@ try {
   await send('Page.navigate',{url:launch.href})
   await until(()=>evaluate("!!document.querySelector('#preview-main .next')&&!document.documentElement.hasAttribute('data-peak-loading')"))
   if (await evaluate("localStorage.getItem('peak.v2')!==null")) throw Error('Use a fresh recording profile without any saved Peak data')
+  assert.equal(await evaluate('document.documentElement.dataset.theme'),'light')
   await evaluate('document.fonts.ready.then(()=>true)',true)
 
   epoch=Date.now()/1000
@@ -212,7 +213,6 @@ try {
   await until(()=>frames.length>0)
   await caption('Peak  /  Plan around your energy, focus on one task, and review your day.')
   await hold(0.8)
-  await press('#landing .pill-nav [data-act=theme]',0.65)
   const float=await target('.f-energy')
   await move(float.x+65,float.y-42)
   await move(float.x-10,float.y+24)
