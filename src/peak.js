@@ -307,6 +307,17 @@ function renderShell(){
       '<a class="navbtn" href="#guide">'+svg('guide',20)+'<span>Guide</span></a>';
     syncThemeControls(side);
   }
+  for(const container of [side,appMenu]){
+    const squad=container.querySelector('a[href="#squad"]');
+    if(accountId&&!squad){
+      const settings=container.querySelector('[data-act="settings"]');
+      const anchor=document.createElement('a');
+      anchor.href='#squad';
+      anchor.className='navbtn';
+      anchor.innerHTML=svg('squad',20)+'<span>Squad</span>';
+      (container.querySelector('.side-gap')||settings).before(anchor);
+    }else if(!accountId)squad?.remove();
+  }
   const counts={today:openPlan().length,backlog:backlog().length};
   for(const container of [side,appMenu]){
     for(const button of container.querySelectorAll('[data-act="nav"]')){
@@ -788,7 +799,7 @@ function settingsHTML(){
       '<output id="sound-volume-value" for="sound-volume">'+(S.settings.volume??46)+'%</output></div></div>'+
     '<div class="formrow" data-muted-notice hidden><span>Quick mute is on</span><button class="btn line sm" type="button" data-act="restore-sounds">Restore sounds</button></div>'+
     '<div class="label" style="margin-top:6px">Your data</div>'+
-    (accountId?'<p class="muted">Your personal progress syncs when you’re online. Sign out to return to this browser’s guest workspace.</p><div class="actions"><a class="btn line sm" href="#squad">Open Squad</a><button class="btn line sm" type="button" data-act="account-signout">Sign out</button></div>':
+    (accountId?'<p class="muted">Your personal progress syncs when you’re online. Sign out to return to this browser’s guest workspace.</p><div class="actions"><button class="btn line sm" type="button" data-act="account-signout">Sign out</button></div>':
       '<p class="muted">Guest data stays in this browser. Export a backup to move it to another device or into an account.</p>'+(mountSquad.configured?'<a class="btn line sm" href="#account">Sign in to sync</a>':''))+
     '<div class="frow"><button class="btn line" type="button" data-act="export">Export backup</button><button class="btn line" type="button" data-act="import">Restore backup</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div>'+
     (S.sample?'<button class="btn line" type="button" data-act="clear-sample">Clear example data</button>':'')+
