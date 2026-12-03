@@ -306,10 +306,10 @@ try {
   await press('#side [data-act=settings]',0.85)
   await press('#overlay [data-act=theme]',0.85)
   await press('#overlay [data-act=sound-preview]',0.65)
+  await caption('Sound effects  /  Use the switch in Settings to turn interface sounds off or on.')
+  await press('#overlay [data-act=effects]',0.8)
+  await press('#overlay [data-act=effects]',0.7)
   await press('#overlay [data-act=close]',0.35)
-  await caption('Quick mute  /  Use the speaker in the sidebar to mute and restore Peak sounds.')
-  await press('#side [data-act=mute-all]',0.8)
-  await press('#side [data-act=mute-all]',0.7)
 
   await caption('Throttle  /  On a low-energy day, bring lighter tasks forward.')
   await press('#side [data-v=today]',0.45)

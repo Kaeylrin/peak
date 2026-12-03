@@ -166,9 +166,11 @@ function syncMuteControls(scope=document){
     button.setAttribute('aria-pressed',String(mutedAll));
     button.querySelector('.t-icon-swap').dataset.state=mutedAll?'b':'a';
     button.title=mutedAll?'Restore Peak sounds':'Mute all sound effects';
-    const label=button.querySelector('[data-mute-label]');
-    if(label)label.textContent=mutedAll?'Sounds muted':'Mute sounds';
   }
+  const notice=scope.querySelector('[data-muted-notice]');
+  if(notice)notice.hidden=!mutedAll;
+  const preview=scope.querySelector('[data-act="sound-preview"]');
+  if(preview)preview.disabled=mutedAll||S.settings.effects===false;
 }
 var toastT=null,toastEl=$('toast');
 function toast(m){toastEl.textContent=m;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true},2600)}
@@ -191,13 +193,11 @@ function renderShell(){
   side.innerHTML='<a class="brand" href="#home" aria-label="Back to the site">'+brandImage('logo')+'</a>'+navHTML()+'<div class="side-gap"></div>'+
     '<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>'+
     '<button class="navbtn" type="button" data-act="theme">'+themeIcons()+'<span>Appearance</span><em data-theme-label>'+themes[theme]+'</em></button>'+
-    '<button class="navbtn" type="button" data-act="mute-all" aria-label="Mute all sound effects"><span class="t-icon-swap"><span class="t-icon" data-icon="a">'+svg('volume',20)+'</span><span class="t-icon" data-icon="b">'+svg('mute',20)+'</span></span><span data-mute-label>Mute sounds</span></button>'+
     '<a class="navbtn" href="#guide">'+svg('note',20)+'<span>Guide</span></a>'+
     '<a class="navbtn" href="#home">'+svg('back',20)+'<span>Back to site</span></a>';
   appMenu.innerHTML=navHTML()+'<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>'+
     '<a class="navbtn" href="#guide">'+svg('note',20)+'<span>Guide</span></a>';
   syncThemeControls(side);
-  syncMuteControls(side);
 }
 
 /* ---------- views ---------- */
@@ -562,7 +562,8 @@ function settingsHTML(){
     '<div class="formrow"><label for="capsel-trigger">Focus hours per day</label><select id="capsel" aria-label="Focus hours per day" data-accordion-select data-set="capacity">'+caps+'</select></div>'+
     '<div class="formrow"><span>Sound when time is up</span>'+settingsSwitch('sound','Sound when time is up',S.settings.sound)+'</div>'+
     '<div class="formrow"><span>Interface sound effects</span><div class="sound-settings">'+settingsSwitch('effects','Interface sound effects',S.settings.effects!==false)+
-    '<button class="btn line sm" type="button" data-act="sound-preview"'+(S.settings.effects===false?' disabled':'')+'>Preview sound</button></div></div>'+
+    '<button class="btn line sm" type="button" data-act="sound-preview">Preview sound</button></div></div>'+
+    '<div class="formrow" data-muted-notice hidden><span>Quick mute is on</span><button class="btn line sm" type="button" data-act="restore-sounds">Restore sounds</button></div>'+
     '<div class="label" style="margin-top:6px">Your data</div>'+
     '<p class="muted">Everything is saved in this browser only. Clearing site data removes it.</p>'+
     '<div class="frow"><button class="btn line" type="button" data-act="export">Export backup</button><button class="btn line" type="button" data-act="import">Restore backup</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div>'+
@@ -673,6 +674,7 @@ function renderOverlay(){
   heading.tabIndex=-1;
   selectAccordions.enhance(sheet);
   syncThemeControls(sheet);
+  syncMuteControls(sheet);
   if(!ov.open)ov.showModal();
   else{
     const sameControl=[...ov.querySelectorAll('[data-act]')].find((button)=>
@@ -866,8 +868,9 @@ function setMapDay(value){
 function act(name,ds,control){
   var a=S.active,t=ds.id?find(ds.id):null;
   switch(name){
-  case 'mute-all':
-    mutedAll=!mutedAll;writeLS(MUTE_KEY,String(mutedAll));syncMute();syncMuteControls();
+  case 'mute-all':case 'restore-sounds':
+    mutedAll=name==='mute-all'&&!mutedAll;writeLS(MUTE_KEY,String(mutedAll));syncMute();syncMuteControls();
+    if(name==='restore-sounds')ov.querySelector('[data-act="effects"]').focus();
     if(!mutedAll){prepareAudio();cue('tap');}
     return;
   case 'theme':
@@ -958,7 +961,7 @@ function act(name,ds,control){
   case 'effects':
     S.settings.effects=S.settings.effects===false;
     if(S.settings.effects){prepareAudio();cue('toggle');}
-    ov.querySelector('[data-act="sound-preview"]').disabled=!S.settings.effects;
+    syncMuteControls(ov);
     updateSettingsSwitch(control,S.settings.effects);return;
   case 'sound-preview':cue('success');return;
   case 'start-task':if(t)startSession(t.id,sessionLen(t));return;

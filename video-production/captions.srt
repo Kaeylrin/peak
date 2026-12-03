@@ -1,99 +1,99 @@
 1
-00:00:00,113 --> 00:00:04,824
+00:00:00,108 --> 00:00:04,746
 STEP 01   Peak
 Plan around your energy, focus on one task, and review your day.
 
 2
-00:00:04,824 --> 00:00:10,830
+00:00:04,746 --> 00:00:10,710
 STEP 02   Today
 Plan your day around the time you have.
 
 3
-00:00:10,830 --> 00:00:11,829
+00:00:10,710 --> 00:00:11,702
 STEP 03   Clock Speed
 Move the slider to the energy level that fits.
 
 4
-00:00:11,829 --> 00:00:14,812
+00:00:11,702 --> 00:00:14,725
 STEP 04   Task weight
 One bar is Light, two are Medium, and three are Heavy.
 
 5
-00:00:14,812 --> 00:00:16,139
+00:00:14,725 --> 00:00:16,083
 STEP 05   Task notes
 Open Edit and keep a checklist beside your task.
 
 6
-00:00:16,139 --> 00:00:25,956
+00:00:16,083 --> 00:00:25,798
 STEP 06   Task details
 Change the weight in the accordion or add a checklist.
 
 7
-00:00:25,956 --> 00:00:33,849
+00:00:25,798 --> 00:00:33,426
 STEP 07   Quick Capture
 Jot down ideas and send them to your Backlog.
 
 8
-00:00:33,849 --> 00:00:35,613
+00:00:33,426 --> 00:00:35,233
 STEP 08   Backlog
 Search saved work and narrow it by task weight.
 
 9
-00:00:35,613 --> 00:00:36,816
+00:00:35,233 --> 00:00:36,439
 STEP 09   Energy Map
 Spot patterns in your check-ins and plan a time to work.
 
 10
-00:00:36,816 --> 00:00:45,330
+00:00:36,439 --> 00:00:44,950
 STEP 10   Choose a date
 Roll the month, day, or year and confirm the date.
 
 11
-00:00:45,330 --> 00:00:49,777
+00:00:44,950 --> 00:00:49,241
 STEP 11   Daily habits
 Add a small habit and check it off.
 
 12
-00:00:49,777 --> 00:00:51,952
+00:00:49,241 --> 00:00:51,440
 STEP 12   Focus Music
 Preview tracks and play them while working.
 
 13
-00:00:51,952 --> 00:00:59,836
+00:00:51,440 --> 00:00:59,325
 STEP 13   Focus timer
 Start a session, park a thought, or take a pause.
 
 14
-00:00:59,836 --> 00:01:06,955
+00:00:59,325 --> 00:01:06,214
 STEP 14   Pipeline
 Follow a task through focus, cooldown, and completion.
 
 15
-00:01:06,955 --> 00:01:09,705
+00:01:06,214 --> 00:01:08,934
 STEP 15   Review
 Check your focus history and weekly benchmark.
 
 16
-00:01:09,705 --> 00:01:14,474
+00:01:08,934 --> 00:01:12,776
 STEP 16   Settings
 Adjust timers, appearance, and sound. Export a backup any time.
 
 17
-00:01:14,474 --> 00:01:17,087
-STEP 17   Quick mute
-Use the speaker in the sidebar to mute and restore Peak sounds.
+00:01:12,776 --> 00:01:16,541
+STEP 17   Sound effects
+Use the switch in Settings to turn interface sounds off or on.
 
 18
-00:01:17,087 --> 00:01:19,268
+00:01:16,541 --> 00:01:18,860
 STEP 18   Throttle
 On a low-energy day, bring lighter tasks forward.
 
 19
-00:01:19,268 --> 00:01:26,724
+00:01:18,860 --> 00:01:26,261
 STEP 19   End day
 Write a reflection and decide what carries over.
 
 20
-00:01:26,724 --> 00:01:29,737
+00:01:26,261 --> 00:01:29,281
 STEP 20   Workspace ready
 Your plan, habits, and focus history stay in this browser.
