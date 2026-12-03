@@ -21,7 +21,7 @@ Open **Guide** from the landing page or workspace for step-by-step tutorials and
 
 - Open Peak from the landing page. Clear the example data when you’re ready to use your own tasks.
 - Add tasks from Today or Backlog. Enter an estimate and watch Auto weight update, or type a shortcut like `Write intro 45m heavy`. Select **Edit** beside a task to update its details.
-- Open **Quick Capture** from Today or Backlog to store ideas as notes and turn them into tasks later.
+- Open **Notes** to write, format, and search standalone notes. **Quick Capture** saves ideas there too and can turn them into tasks.
 - Check in on Today to get an energy-matched task. Throttle shows up to three Light tasks when energy is low. Start focus, take a cooldown, and check in again.
 - Use Pipeline to see queued, active, cooling-down, and completed tasks. Energy Map shows your typical energy by hour and suggests open times to schedule a task.
 - Edit task notes with the formatting toolbar. Review shows saved session notes, completion by weight, and cooldown patterns.

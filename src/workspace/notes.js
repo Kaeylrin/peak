@@ -42,6 +42,7 @@ export function formatSelection(field, format) {
     value = before + (selected || placeholder) + after
     selectionLength = value.length - before.length - after.length
   }
+  if (field.maxLength >= 0 && field.value.length - (to - from) + value.length > field.maxLength) return false
   field.setRangeText(value, from, to, 'end')
   field.focus()
   const selectionStart = from + before.length

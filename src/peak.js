@@ -32,6 +32,7 @@ var IC={
  close:'M6 6l12 12M18 6L6 18', chevron:'M9 6l6 6-6 6', arrow:'M5 12h14M13 6l6 6-6 6', out:'M7 17L17 7M8 7h9v9',
  alert:'M12 3l10 18H2zM12 10v5M12 18h.01', heart:'M12 21s-8-5.5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.5-8 11-8 11z',
  eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', note:'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h4',
+ guide:'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14',
  edit:'M4 20l4.5-1 11-11-3.5-3.5-11 11L4 20zM14.5 6l3.5 3.5',
  bullet:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
  numbered:'M10 7h11M10 17h11M3 4h2v5M3 9h4M3 14h4v2l-4 3v1h4',
@@ -67,7 +68,9 @@ try{S=parsePeakBackup(readLS(KEY))}catch{
 }
 function save(){
   if(stopOrphanedTimer(S,uid)){focusMinimized=false;focusMusic.stop();}
-  if(!writeLS(KEY,JSON.stringify(S)))toast('Peak could not save in this browser. Export a backup from Settings.')
+  const saved=writeLS(KEY,JSON.stringify(S));
+  if(!saved)toast('Peak could not save in this browser. Export a backup from Settings.');
+  return saved;
 }
 
 /* ---------- helpers ---------- */
@@ -183,7 +186,7 @@ let editingId=null;
 let weightTrigger=null;
 let dateTrigger=null;
 let focusMinimized=false;
-var NAV=[['today','Today','today'],['backlog','Backlog','list'],['pipeline','Pipeline','later'],['energy-map','Energy Map','clock'],['review','Review','chart']];
+var NAV=[['today','Today','today'],['backlog','Backlog','list'],['pipeline','Pipeline','later'],['notes','Notes','note'],['energy-map','Energy Map','clock'],['review','Review','chart']];
 function navHTML(preview=false){
   var c=preview?{today:3,backlog:3}:{today:openPlan().length,backlog:backlog().length};
   if(preview)return NAV.filter(([id])=>['today','backlog','review'].includes(id)).map(([id,label,icon])=>'<div class="navbtn"'+(id==='today'?' aria-current="page"':'')+'>'+svg(icon,20)+label+(c[id]?'<em>'+c[id]+'</em>':'')+'</div>').join('')
@@ -193,10 +196,10 @@ function renderShell(){
   side.innerHTML='<a class="brand" href="#home" aria-label="Back to the site">'+brandImage('logo')+'</a>'+navHTML()+'<div class="side-gap"></div>'+
     '<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>'+
     '<button class="navbtn" type="button" data-act="theme">'+themeIcons()+'<span>Appearance</span><em data-theme-label>'+themes[theme]+'</em></button>'+
-    '<a class="navbtn" href="#guide">'+svg('note',20)+'<span>Guide</span></a>'+
+    '<a class="navbtn" href="#guide">'+svg('guide',20)+'<span>Guide</span></a>'+
     '<a class="navbtn" href="#home">'+svg('back',20)+'<span>Back to site</span></a>';
   appMenu.innerHTML=navHTML()+'<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>'+
-    '<a class="navbtn" href="#guide">'+svg('note',20)+'<span>Guide</span></a>';
+    '<a class="navbtn" href="#guide">'+svg('guide',20)+'<span>Guide</span></a>';
   syncThemeControls(side);
 }
 
@@ -484,7 +487,7 @@ function renderPage(){
   focusMusic.parkIfInside(page);
   const previousEnergy=page.querySelector('[data-energy-action="energy"]');
   const energyFocused=previousEnergy?.contains(document.activeElement);
-  const views={today:viewToday,backlog:viewBacklog,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
+  const views={today:viewToday,backlog:viewBacklog,notes:viewNotes,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
   page.innerHTML=(S.active&&focusMinimized&&S.view!=='pipeline'?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
   selectAccordions.enhance(page);
   const currentEnergy=page.querySelector('[data-energy-action="energy"]');
@@ -507,23 +510,19 @@ function outcomeHTML(a,timeUp){
     '<button class="opt" type="button" data-act="outcome" data-o="gave-up">'+svg('close',22)+'<span><b>I am stopping</b><small>Say why, no judgment</small></span></button></div>'+
     (timeUp?'<button class="linkbtn" type="button" data-act="add5">Keep going, 5 more minutes</button>':'<button class="linkbtn" type="button" data-act="unend">Back to focus</button>');
 }
-function noteEditor(id,value,rows){
+function noteEditor(id,value,rows,label='Task notes',maxLength){
   const formatButton=(format,label,glyph)=>'<button type="button" class="btn line sm note-format '+format+
     '" data-act="note-format" data-id="'+id+'" data-v="'+format+'" aria-label="'+label+'" title="'+label+'">'+glyph+'</button>';
-  const formats=[
-    ['text','Text','T',''],['heading','Heading 1','H1','#'],['heading2','Heading 2','H2','##'],
-    ['heading3','Heading 3','H3','###'],['heading4','Heading 4','H4','####'],
-    ['bullet','Bulleted list',svg('bullet',15),'−'],['numbered','Numbered list',svg('numbered',15),'1.'],
-    ['checklist','To-do list',svg('checklist',15),'[ ]'],['toggle','Toggle list',svg('fold',15),'&gt;'],
+  const groups=[
+    [['bold','Bold','B'],['italic','Italic','I'],['underline','Underline','U']],
+    [['text','Plain text','T'],['heading','Heading 1','H1'],['heading2','Heading 2','H2'],
+      ['heading3','Heading 3','H3'],['heading4','Heading 4','H4']],
+    [['bullet','Bulleted list',svg('bullet',17)],['numbered','Numbered list',svg('numbered',17)],
+      ['checklist','To-do list',svg('checklist',17)],['toggle','Toggle list',svg('fold',17)]],
   ];
-  const options=formats.map(([format,label,icon,hint])=>'<button type="button" class="note-block-option" data-act="note-format" data-id="'+id+
-    '" data-v="'+format+'"><span class="note-block-icon" aria-hidden="true">'+icon+'</span><span>'+label+'</span>'+
-    '<span class="note-block-hint" aria-hidden="true">'+hint+'</span></button>').join('');
   return '<div class="note-editor"><div class="note-toolbar" role="group" aria-label="Note formatting">'+
-    formatButton('bold','Bold','B')+formatButton('italic','Italic','I')+formatButton('underline','Underline','U')+formatButton('heading','Heading 1','H1')+
-    '<details class="note-more"><summary class="btn line sm" aria-label="Block types" title="Block types">…</summary>'+
-    '<div class="note-more-menu" role="group" aria-label="Block types">'+options+'</div></details></div>'+
-    '<textarea id="'+id+'" name="note" aria-label="Task notes" rows="'+rows+'" data-typing-sound>'+esc(value)+'</textarea>'+
+    groups.map((group)=>'<div class="note-format-group">'+group.map(([format,name,glyph])=>formatButton(format,name,glyph)).join('')+'</div>').join('')+'</div>'+
+    '<textarea id="'+id+'" name="note" aria-label="'+label+'" rows="'+rows+'"'+(maxLength?' maxlength="'+maxLength+'"':'')+' data-typing-sound>'+esc(value)+'</textarea>'+
     '<div class="note-preview" data-for-note="'+id+'">'+notePreview(value,esc,true)+'</div></div>';
 }
 function focusHTML(a){
@@ -591,14 +590,17 @@ function shutdownHTML(){
 function dialogHeading(title){
   return '<div class="card-head"><h2>'+title+'</h2><button class="icon-btn" type="button" data-act="close" aria-label="Close">'+svg('close',20)+'</button></div>';
 }
+function quickCaptures(){
+  return (S.captures||[]).filter((note)=>!note.standalone&&(note.title?.trim()||note.text.trim()));
+}
 function captureButton(){
-  const count=S.captures?.length||0;
+  const count=quickCaptures().length;
   return '<button class="btn line" type="button" data-act="capture" aria-haspopup="dialog">'+svg('note',16)+'Quick Capture'+
     (count?'<span class="capture-count">'+count+'</span>':'')+'</button>';
 }
 function captureHTML(){
   const draft=$('capture-text')?.value||'';
-  const entries=(S.captures||[]).map((capture)=>'<li class="capture-entry"><p>'+esc(capture.text)+'</p><div class="actions">'+
+  const entries=quickCaptures().map((capture)=>'<li class="capture-entry"><p>'+esc(capture.text.trim()?capture.text:capture.title)+'</p><div class="actions">'+
     '<button class="btn line sm" type="button" data-act="capture-task" data-id="'+esc(capture.id)+'" data-target="today">Add to Today</button>'+
     '<button class="btn line sm" type="button" data-act="capture-task" data-id="'+esc(capture.id)+'" data-target="backlog">Add to Backlog</button>'+
     '<button class="btn line sm" type="button" data-act="capture-delete" data-id="'+esc(capture.id)+'" aria-label="Discard captured note">Discard</button></div></li>').join('');
@@ -608,8 +610,54 @@ function captureHTML(){
     requiredField('capture-text','Enter a note to capture.',
       '<textarea class="t-input" id="capture-text" maxlength="4000" rows="3" required autofocus data-typing-sound aria-describedby="capture-text-error">'+esc(draft)+'</textarea>')+
     '<button class="btn primary" type="submit">Save note</button></form>'+
-    '<section class="capture-list" aria-labelledby="capture-list-title"><h3 id="capture-list-title">Captured notes</h3>'+
+    '<section class="capture-list" aria-labelledby="capture-list-title"><div class="card-head"><h3 id="capture-list-title">Captured notes</h3><a class="linkbtn" href="#notes">Open Notes</a></div>'+
     (entries?'<ul class="rows">'+entries+'</ul>':'<p class="muted">No notes captured yet.</p>')+'</section></div>';
+}
+let selectedNoteId=null;
+let notesQuery='';
+function noteTitle(note){
+  return note.title?.trim()||note.text.trim().split('\n',1)[0].replace(/^(?:#{1,4}|[-*>]|\d+\.)\s+/,'').slice(0,120)||'Untitled';
+}
+function notesList(){
+  const query=notesQuery.trim().toLowerCase();
+  const notes=(S.captures||[]).filter((note)=>(noteTitle(note)+'\n'+note.text).toLowerCase().includes(query));
+  return notes.length?notes.map((note)=>'<button type="button" class="navbtn notes-item" data-act="open-note" data-id="'+esc(note.id)+'"'+
+    (note.id===selectedNoteId?' aria-current="true"':'')+'>'+svg('note',17)+'<span>'+esc(noteTitle(note))+'</span></button>').join(''):
+    '<p class="muted">'+(query?'No matching notes.':'No notes yet.')+'</p>';
+}
+function viewNotes(){
+  const notes=S.captures||[];
+  if(selectedNoteId!==''&&!notes.some((note)=>note.id===selectedNoteId))selectedNoteId=notes[0]?.id??'';
+  const note=notes.find((item)=>item.id===selectedNoteId);
+  return '<div class="head"><div><h1>Notes</h1><p class="sub">Keep ideas and reference material in one place.</p></div>'+
+    '<button type="button" class="btn primary" data-act="new-note">'+svg('plus',16)+'New note</button></div>'+
+    '<div class="notes-layout"><section class="card glass notes-index" aria-label="Saved notes">'+
+    '<input type="search" id="notes-search" placeholder="Search notes" aria-label="Search notes" value="'+esc(notesQuery)+'">'+
+    '<div id="notes-list">'+notesList()+'</div></section>'+
+    '<section class="card glass notes-document" aria-label="Note editor">'+
+    '<div class="note-title-row"><input id="note-title" aria-label="Note title" placeholder="Untitled note" maxlength="120" data-typing-sound value="'+esc(note?.title??'')+'">'+
+    '<button type="button" class="btn line sm" data-act="delete-note"'+(note?'':' hidden')+'>'+svg('trash',16)+'Delete</button></div>'+
+    noteEditor('workspace-note',note?.text??'',8,'Note content',4000)+
+    '<p id="note-status" class="muted note-status" role="status">'+(note?'Saved on this device':'Enter a title or note to save.')+'</p></section></div>'+footerHTML();
+}
+function saveWorkspaceNote(){
+  const title=$('note-title').value;
+  const text=$('workspace-note').value;
+  const status=$('note-status');
+  const notes=S.captures??=[];
+  let note=notes.find((item)=>item.id===selectedNoteId);
+  if(!note){
+    if(!title.trim()&&!text.trim())return;
+    selectedNoteId=uid();
+    note={id:selectedNoteId,standalone:true};
+    notes.unshift(note);
+    page.querySelector('[data-act="delete-note"]').hidden=false;
+  }
+  Object.assign(note,{title,text});
+  const saved=save();
+  $('notes-list').innerHTML=notesList();
+  const message=saved?'Saved on this device':'Could not save on this device.';
+  if(status.textContent!==message)status.textContent=message;
 }
 function editTaskHTML(t){
   return '<form class="sheet" data-form="edit">'+dialogHeading('Edit task')+
@@ -651,6 +699,10 @@ function renderOverlay(){
     else if(ovMode==='restore')html='<div class="sheet">'+dialogHeading('Restore backup')+'<p>This replaces the tasks, history, and habits in this browser.</p><div class="actions"><button class="btn primary" type="button" data-act="restore">Restore workspace</button><button class="btn line" type="button" data-act="cancel-restore">Cancel</button></div></div>';
     else if(ovMode==='shutdown')html=shutdownHTML();
     else if(ovMode==='capture')html=captureHTML();
+    else if(ovMode==='delete-note')html='<div class="sheet">'+dialogHeading('Delete note?')+
+      '<p>'+esc(noteTitle(S.captures.find((note)=>note.id===selectedNoteId)))+'</p><div class="actions">'+
+      '<button type="button" class="btn line" data-act="close" autofocus>Keep note</button>'+
+      '<button type="button" class="btn primary" data-act="confirm-delete-note">Delete note</button></div></div>';
     else if(ovMode==='date')html=dateWheelHTML();
     else if(ovMode==='weight'&&find(editingId))html=weightTaskHTML(find(editingId));
     else if(ovMode==='edit'&&find(editingId))html=editTaskHTML(find(editingId));
@@ -737,11 +789,10 @@ function route(){
   documentTrigger=null;
   documentScroll=null;
   const changed=route!==previousRoute;
-  const isApp=['#app','#overview','#queue','#overclock','#processes','#today','#backlog','#review','#pipeline','#energy-map'].includes(route);
+  const isApp=['#app','#overview','#queue','#overclock','#processes','#today','#backlog',...NAV.map(([id])=>'#'+id)].includes(route);
   if(route==='#queue'||route==='#backlog')S.view='backlog';
   if(['#overview','#overclock','#processes','#today'].includes(route))S.view='today';
-  if(route==='#review')S.view='review';
-  if(route==='#pipeline'||route==='#energy-map')S.view=route.slice(1);
+  if(NAV.some(([id])=>route==='#'+id))S.view=route.slice(1);
   previousRoute=route;ovMode=null;
   landing.hidden=isApp;appwrap.hidden=!isApp;
   var v=isApp?'app':'home';
@@ -893,15 +944,24 @@ function act(name,ds,control){
   case 'focus-add':$('addin').focus();cue('tap');return;
   case 'note-format':{
     const field=$(ds.id);
-    field.closest('.note-editor').querySelector('.note-more').open=false;
-    formatSelection(field,ds.v);cue('tap');return;
+    if(formatSelection(field,ds.v)===false){cue('error');toast('This note has reached its character limit.');}
+    else cue('tap');
+    return;
   }
   case 'capture':ovMode='capture';renderOverlay();cue('open');return;
+  case 'new-note':case 'open-note':
+    selectedNoteId=name==='new-note'?'':ds.id;
+    if(name==='new-note')notesQuery='';
+    renderPage();$('note-title').focus();cue('select');return;
+  case 'delete-note':ovMode='delete-note';renderOverlay();cue('open');return;
+  case 'confirm-delete-note':
+    S.captures=S.captures.filter((note)=>note.id!==selectedNoteId);
+    selectedNoteId=null;closeOverlay();save();render();$('note-title').focus();cue('close');toast('Note deleted');return;
   case 'capture-task':case 'capture-delete':{
     const note=S.captures?.find((capture)=>capture.id===ds.id);
     if(!note)return;
     if(name==='capture-task'){
-      const firstLine=note.text.split('\n',1)[0].trim();
+      const firstLine=note.title?.trim()||note.text.trim().split('\n',1)[0].trim();
       const draft=taskDraft(firstLine);
       addTask({...draft,title:draft.title||firstLine,note:note.text},ds.target==='today');
       toast(ds.target==='today'?'Added to Today':'Added to Backlog');cue('success');
@@ -1069,24 +1129,8 @@ document.addEventListener('invalid',(event)=>{
   }
 },true);
 let invalidCuePending=false;
-ov.addEventListener('click',(event)=>{
-  const more=ov.querySelector('.note-more[open]');
-  if(more&&!more.contains(event.target))more.open=false;
-});
-function dismissNoteMenu(){
-  const more=ov.querySelector('.note-more[open]');
-  if(!more)return false;
-  more.open=false;
-  more.querySelector('summary').focus();
-  cue('close');
-  return true;
-}
-ov.addEventListener('keydown',(event)=>{
-  if(event.key==='Escape'&&dismissNoteMenu())event.preventDefault();
-});
 ov.addEventListener('cancel',(event)=>{
   event.preventDefault();
-  if(dismissNoteMenu())return;
   if(ovMode){closeOverlay();cue('close');}
   else if(S.active)act('minimize-focus',{});
 });
@@ -1178,9 +1222,10 @@ function updateAddPreview(){
 document.addEventListener('input',(event)=>{
   const field=event.target;
   if(field.id==='backlog-search'){backlogQuery=field.value;updateBacklogResults();return;}
+  if(field.id==='notes-search'){notesQuery=field.value;$('notes-list').innerHTML=notesList();return;}
   resetFieldEffects(field);
   if(field.id==='addin'||field.id==='add-minutes')updateAddPreview();
-  if(field.id==='edit-note'||field.id==='focus-note'){
+  if(field.id==='edit-note'||field.id==='focus-note'||field.id==='workspace-note'){
     const preview=field.closest('.note-editor').querySelector('.note-preview');
     preview.innerHTML=notePreview(field.value,esc,true);
     if(field.id==='focus-note'){
@@ -1188,6 +1233,7 @@ document.addEventListener('input',(event)=>{
       if(task){task.note=field.value;save();}
     }
   }
+  if(field.id==='workspace-note'||field.id==='note-title')saveWorkspaceNote();
 });
 document.addEventListener('change',async function(e){
   var el=e.target;if(el.dataset&&el.dataset.set==='capacity'){S.settings.capacity=+el.value;save();render()}

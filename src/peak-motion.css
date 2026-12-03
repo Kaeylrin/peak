@@ -202,7 +202,7 @@
 /* Apply the accordion motion tokens to native HTML disclosures as well. */
 @supports selector(details::details-content) {
   @media (prefers-reduced-motion: no-preference) {
-    :is(.guide-lessons details, .note-toggle, .note-more)::details-content {
+    :is(.guide-lessons details, .note-toggle)::details-content {
       block-size: 0;
       overflow: clip;
       opacity: 0;
@@ -210,7 +210,7 @@
       transition: block-size var(--acc-collapse) var(--acc-ease),
         opacity var(--acc-collapse) var(--acc-ease), content-visibility var(--acc-collapse) allow-discrete;
     }
-    :is(.guide-lessons details, .note-toggle, .note-more)[open]::details-content {
+    :is(.guide-lessons details, .note-toggle)[open]::details-content {
       block-size: auto;
       opacity: 1;
       transition-duration: var(--acc-expand);

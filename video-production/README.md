@@ -4,17 +4,17 @@ The [published MP4](../public/guide/peak-walkthrough.mp4) is a capture of the ac
 
 ## Regenerate the walkthrough
 
-Use Node.js 22 or later, Microsoft Edge with Web Audio and MediaRecorder, and FFmpeg with libass, libx264, and AAC support. The recording automation uses the browser’s DevTools Protocol directly.
+Use Node.js 22 or later, desktop Chromium or Chrome for Testing with tab capture and MediaRecorder, and FFmpeg with libass, libx264, and AAC support. The recording automation uses the browser’s DevTools Protocol directly.
 
 1. Start Peak from the project root with `npm run dev`.
-2. Start an isolated Edge profile with one blank tab. The example uses port 9223. Leave the regular browser profile out of the recording.
+2. Start an isolated Chromium profile with one blank tab. Set the executable path for your installation. The example uses port 9223 and selects the Peak tab by title.
 
 ```powershell
 $profile = Join-Path $env:TEMP ('peak-production-' + [guid]::NewGuid())
-$edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-Start-Process -FilePath $edge -WindowStyle Hidden -ArgumentList @(
-  '--headless=new', '--disable-gpu', '--run-all-compositor-stages-before-draw',
-  '--disable-features=CalculateNativeWinOcclusion', '--remote-debugging-port=9223',
+Start-Process -FilePath 'C:/path/to/chrome.exe' -WindowStyle Hidden -ArgumentList @(
+  '--no-first-run', '--auto-select-tab-capture-source-by-title=Peak',
+  '--enable-usermedia-screen-capturing', '--disable-backgrounding-occluded-windows',
+  '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--remote-debugging-port=9223',
   "--user-data-dir=$profile", 'about:blank'
 )
 ```
@@ -29,7 +29,7 @@ node video-production/compose.mjs
 
 `PEAK_ORIGIN` can point to another local app port. `PEAK_CDP` can point to the DevTools port of the isolated browser. All three scripts accept an alternate output location as the first argument. For the music script, pass the full WAV path inside the take directory. The composer also accepts an optional final MP4 path as the second argument.
 
-The recorder stores the native viewport frames, their timestamped `viewport.ffconcat` manifest, the `tab-audio-*.webm` stems, and `take.json` in the take directory. It records a copy of Peak’s audio output inside the isolated recording tab and rejects a profile with existing Peak workspace data. The composer generates ASS and SRT captions, draws the macOS-style pointer at the recorded control positions, and mixes the native cues with the original instrumental. Keep intermediate captures in the ignored `work/` directory, or use an external working folder.
+The recorder stores one continuous tab video in `viewport.webm`, native `tab-audio-*.webm` stems, and timing in `take.json`. It rejects a profile with existing Peak workspace data. The composer preserves the continuous take, adds ASS and SRT captions, draws the macOS-style pointer at the recorded control positions, and mixes the native cues with the original instrumental. Keep intermediate captures in the ignored `work/` directory, or use an external working folder.
 
 ## Edit the production
 

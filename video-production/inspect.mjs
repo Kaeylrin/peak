@@ -12,22 +12,27 @@ function run(command, args) {
   return result
 }
 
-const source = join(work, 'viewport.ffconcat')
+const { audio, video, movements } = JSON.parse(readFileSync(join(work,'take.json'),'utf8'))
+const source = join(work, video)
 const records = JSON.parse(run('ffprobe', [
-  '-v', 'error', '-f', 'concat', '-safe', '0', '-select_streams', 'v:0', '-show_frames', '-show_entries',
+  '-v', 'error', '-select_streams', 'v:0', '-show_frames', '-show_entries',
   'frame=best_effort_timestamp_time,width,height', '-of', 'json', source,
 ]).stdout).frames
 const dimensions = [...new Set(records.map(({ width, height }) => width + '×' + height))]
 const timestamps = records.map(({ best_effort_timestamp_time: time }) => Number(time))
 const intervals = timestamps.slice(1).map((time, index) => (time - timestamps[index]) * 1000)
-const activeIntervals = intervals.filter(ms => ms > 0 && ms <= 50).sort((a,b) => a-b)
+const activeIntervals = intervals.filter((ms,index)=>ms>0 && movements.some(({start,end})=>
+  timestamps[index]>=start && timestamps[index+1]<=end)).sort((a,b) => a-b)
+const percentile = (share) => activeIntervals.length ?
+  Math.round(activeIntervals[Math.floor((activeIntervals.length-1)*share)]*10)/10 : null
 const sourceTiming = {
   dimensions,
   sourceFrames: records.length,
   firstTimestampSeconds: timestamps[0],
   lastTimestampSeconds: timestamps.at(-1),
-  intervalsAtMost50ms: activeIntervals.length,
-  medianOfIntervalsAtMost50ms: Math.round(activeIntervals[Math.floor(activeIntervals.length / 2)] * 10) / 10,
+  movementIntervalCount: activeIntervals.length,
+  medianMovementIntervalMs: percentile(.5),
+  p95MovementIntervalMs: percentile(.95),
 }
 
 const final = JSON.parse(run('ffprobe', [
@@ -42,6 +47,5 @@ function volume(path) {
 }
 const scan = run('ffmpeg', ['-nostats', '-i', output, '-vf', 'blackdetect=d=0.10:pic_th=0.98:pix_th=0.02', '-f', 'null', '-'])
 const blackFrames = scan.stderr.split(/\r?\n/).filter(line => /black_start:/.test(line))
-const { audio } = JSON.parse(readFileSync(join(work,'take.json'),'utf8'))
 const sourceVolume = audio.map(({filename,offset})=>({filename,offset,levels:volume(join(work,filename))}))
 console.log(JSON.stringify({ sourceTiming, sourceVolume, final, finalVolume: volume(output), blackFrames }, null, 2))

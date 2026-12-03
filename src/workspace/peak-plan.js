@@ -29,7 +29,10 @@ function sessionIsValid(session) {
 
 function capturesAreValid(captures) {
   return Array.isArray(captures) && captures.every((capture) => isObject(capture) &&
-    isId(capture.id) && isText(capture.text) && Boolean(capture.text.trim()) && capture.text.length <= 4000) &&
+    isId(capture.id) && isText(capture.text) && capture.text.length <= 4000 &&
+    optional(capture.title, (title) => isText(title) && title.length <= 120) &&
+    optional(capture.standalone, isBoolean) &&
+    (capture.title!==undefined || Boolean(capture.text.trim()))) &&
     new Set(captures.map(({ id }) => id)).size === captures.length
 }
 
@@ -61,7 +64,7 @@ export function parsePeakBackup(raw) {
       ![5, 10, 15].includes(state.settings.brk) ||
       ![120, 180, 240, 300, 360, 420, 480, 600].includes(state.settings.capacity) ||
       !isBoolean(state.settings.sound) || !optional(state.settings.effects, isBoolean) || !isBoolean(state.sample) ||
-      !['today', 'backlog', 'review', 'pipeline', 'energy-map'].includes(state.view) ||
+      !['today', 'backlog', 'notes', 'review', 'pipeline', 'energy-map'].includes(state.view) ||
       !['all', 'light', 'medium', 'heavy'].includes(state.filter || 'all')) {
     throw new Error('This file is not a supported Peak backup.')
   }
