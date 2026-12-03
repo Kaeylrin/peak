@@ -23,6 +23,7 @@ import { createSquad } from './squad.js'
 
 var root=document.documentElement;
 var $=function(id){return document.getElementById(id)};
+const appTitle=document.title;
 
 /* ---------- icons ---------- */
 var IC={
@@ -198,7 +199,8 @@ let parkedDraft='';
 let weightTrigger=null;
 let dateTrigger=null;
 let focusMinimized=false;
-var NAV=[['today','Today','today'],['backlog','Backlog','list'],['pipeline','Pipeline','later'],['notes','Notes','note'],['energy-map','Energy Map','clock'],['review','Review','chart'],['squad','Squad','squad'],['profile','Profile','profile']];
+var NAV=[['today','Today','today'],['backlog','Backlog','list'],['pipeline','Pipeline','later'],['notes','Notes','note'],['energy-map','Energy Map','clock'],['review','Review','chart']];
+const squadApp=$('squad-app');
 const mountSquad=createSquad({
   escape:esc,cue,navigate:setView,
   clearInviteRoute:()=>{
@@ -209,19 +211,36 @@ const mountSquad=createSquad({
   focusTotal:()=>S.sessions.reduce((total,session)=>total+session.dur,0),
 });
 function navHTML(preview=false){
-  var c=preview?{today:3,backlog:3}:{today:openPlan().length,backlog:backlog().length};
-  if(preview)return NAV.filter(([id])=>['today','backlog','review'].includes(id)).map(([id,label,icon])=>'<div class="navbtn"'+(id==='today'?' aria-current="page"':'')+'>'+svg(icon,20)+label+(c[id]?'<em>'+c[id]+'</em>':'')+'</div>').join('')
+  var c=preview?{today:3,backlog:6}:{today:openPlan().length,backlog:backlog().length};
+  if(preview)return NAV.map(([id,label,icon])=>'<div class="navbtn"'+(id==='today'?' aria-current="page"':'')+'>'+svg(icon,20)+label+(c[id]?'<em>'+c[id]+'</em>':'')+'</div>').join('')
   return NAV.map(function(n){return '<button class="navbtn" type="button" data-act="nav" data-v="'+n[0]+'"'+(S.view===n[0]?' aria-current="page"':'')+'>'+svg(n[2],20)+'<span>'+n[1]+'</span>'+(c[n[0]]?'<em>'+c[n[0]]+'</em>':'')+'</button>'}).join('');
 }
 function renderShell(){
-  side.innerHTML='<a class="brand" href="#home" aria-label="Back to the site">'+brandImage('logo')+'</a>'+navHTML()+'<div class="side-gap"></div>'+
-    '<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>'+
-    '<button class="navbtn" type="button" data-act="theme">'+themeIcons()+'<span>Appearance</span><em data-theme-label>'+themes[theme]+'</em></button>'+
-    '<a class="navbtn" href="#guide">'+svg('guide',20)+'<span>Guide</span></a>'+
-    '<a class="navbtn" href="#home">'+svg('back',20)+'<span>Back to site</span></a>';
-  appMenu.innerHTML=navHTML()+'<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>'+
-    '<a class="navbtn" href="#guide">'+svg('guide',20)+'<span>Guide</span></a>';
-  syncThemeControls(side);
+  if(!side.childElementCount){
+    const nav=navHTML();
+    side.innerHTML='<a class="brand" href="#home" aria-label="Back to the site">'+brandImage('logo')+'</a>'+nav+'<div class="side-gap"></div>'+
+      '<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>'+
+      '<button class="navbtn" type="button" data-act="theme">'+themeIcons()+'<span>Appearance</span><em data-theme-label>'+themes[theme]+'</em></button>'+
+      '<a class="navbtn" href="#guide">'+svg('guide',20)+'<span>Guide</span></a>'+
+      '<a class="navbtn" href="#home">'+svg('back',20)+'<span>Back to site</span></a>';
+    appMenu.innerHTML=nav+'<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>'+
+      '<a class="navbtn" href="#guide">'+svg('guide',20)+'<span>Guide</span></a>';
+    syncThemeControls(side);
+  }
+  const counts={today:openPlan().length,backlog:backlog().length};
+  for(const container of [side,appMenu]){
+    for(const button of container.querySelectorAll('[data-act="nav"]')){
+      const {v}=button.dataset;
+      if(v===S.view)button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+      const count=counts[v];
+      let badge=button.querySelector('em');
+      if(count){
+        if(!badge){badge=document.createElement('em');button.append(badge);}
+        if(badge.textContent!==String(count))badge.textContent=count;
+      }else badge?.remove();
+    }
+  }
   slideNavigation(side,side.querySelector('[aria-current="page"]'));
 }
 
@@ -323,17 +342,22 @@ function nextCard(t,why,r,preview=false){
     '<div class="meta">'+(preview?weightIndicator(t.load):taskEditControls(t))+'<span class="chip mono">'+t.est+' min</span>'+
     (r>1.05?'<span class="chip mono">about '+fmt(t.est*r)+' at your pace</span>':'')+'</div>'+
     '<p class="why">'+why+'</p><div class="actions">'+
-    control(svg('play',18,true)+'Start '+len+' min focus','primary','start-task')+control('Just 10 minutes','line','start10')+
+    control(svg('play',18,true)+'<span data-next-duration>Start '+len+' min focus</span>','primary','start-task')+control('Just 10 minutes','line','start10')+
     '</div>'+(preview?'':'<div class="focus-presets"><span class="muted">Default session</span><div class="seg" role="group" aria-label="Default focus duration">'+[15,25,50,90].map((n)=>
       '<button type="button" data-act="len" data-n="'+n+'" aria-label="'+n+' minutes" aria-pressed="'+(S.settings.focus===n)+'">'+n+'m</button>').join('')+'</div></div>')+'</section>';
 }
 function renderPreview(){
   $('preview-energy').innerHTML=energySlider(4);
   $('preview-nav').innerHTML=navHTML(true);
-  $('preview-main').innerHTML=nextCard({title:'Write Chapter 3 methodology',load:'heavy',est:90},
-    'Energy is good, so start with your hardest work.',1.4,true)+capacityCard(45,125,300)+
-    '<ul class="rows">'+[{title:'Review adviser notes',load:'medium',est:45},{title:'Reply to group chat',load:'light',est:10}].map((t)=>
-      '<li class="row"><span class="cb"></span>'+taskTitle(t)+weightIndicator(t.load)+'</li>').join('')+'</ul>';
+  const plan=[{title:'Review adviser notes',load:'medium',est:45},{title:'Reply to group chat',load:'light',est:10}];
+  $('preview-main').innerHTML='<div class="preview-heading"><h2>Today</h2><span class="muted">3 left · 1 done</span></div><div class="preview-dashboard">'+
+    nextCard({title:'Write Chapter 3 methodology',load:'heavy',est:90},'Good energy suits a heavy task.',1.4,true)+
+    '<section class="card glass preview-energy"><div class="label">Clock Speed</div><h3>How is your energy?</h3>'+energySlider(4)+'</section>'+
+    capacityCard(45,125,300)+
+    '<section class="card glass preview-habits"><div class="card-head"><h3>Daily habits</h3><span class="chip mono">1 / 2 today</span></div>'+
+    '<div class="habit on"><span class="cb">'+svg('check',14)+'</span>Morning walk</div><div class="habit"><span class="cb"></span>Read 10 pages</div></section>'+
+    '<section class="card glass preview-plan"><h3>Today’s plan</h3><ul class="rows">'+plan.map((t)=>
+      '<li class="row"><span class="cb"></span>'+taskTitle(t)+weightIndicator(t.load)+'</li>').join('')+'</ul></section></div>';
 }
 function viewToday(){
   var k=dayKey(),d=new Date(),open=openPlan(),dn=doneToday(),closed=S.closed[k];
@@ -369,19 +393,19 @@ function viewToday(){
   }
   const totalTasks=open.length+dn.length;
   const progress=totalTasks?'<div class="day-progress"><label for="task-progress">'+dn.length+' of '+totalTasks+' tasks completed today</label><progress id="task-progress" value="'+dn.length+'" max="'+totalTasks+'"></progress></div>':'';
-  var planCard='<section class="card glass" aria-label="Today\'s plan"><div class="card-head"><h2>Today\'s plan</h2><span class="muted mono" style="font-size:12px">press <kbd>n</kbd> to add</span></div>'+progress+addForm('today','Add a task to today')+
-    (throttle?'<div class="card-head"><span class="muted">Throttle · up to 3 light tasks</span><button class="btn line sm" type="button" data-act="show-plan" aria-pressed="'+showFullPlan+'">'+(showFullPlan?'Show easy wins':'Show full plan')+'</button></div>':'')+
+  var planCard='<section class="card glass" aria-label="Today\'s plan"><div class="card-head"><h2>Today\'s plan</h2><span class="muted mono" style="font-size:12px">press <kbd>n</kbd> to add</span></div><div class="today-progress">'+progress+'</div>'+addForm('today','Add a task to today')+
+    '<div class="today-plan-results">'+(throttle?'<div class="card-head"><span class="muted">Throttle · up to 3 light tasks</span><button class="btn line sm" type="button" data-act="show-plan" aria-pressed="'+showFullPlan+'">'+(showFullPlan?'Show easy wins':'Show full plan')+'</button></div>':'')+
     (visible.length?'<ul class="rows t-reorder">'+visible.map((t)=>taskRow(t,open.indexOf(t),open.length,visible.length>1)).join('')+'</ul>':'<p class="muted">'+(open.length?'No light tasks in today’s plan.':'Nothing planned yet.')+'</p>')+
-    (dn.length?'<div class="label rowlist-title">Done today</div><ul class="rows">'+dn.map(function(t){return '<li class="row done"><button class="cb t-check" role="checkbox" aria-checked="true" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task incomplete" aria-label="Mark not done: '+esc(t.title)+'">'+svg('check',16)+'</button><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+fmt(t.actual||0)+' of focus</span></div>'+taskEditControls(t)+'</li>'}).join('')+'</ul>':'')+'</section>';
+    (dn.length?'<div class="label rowlist-title">Done today</div><ul class="rows">'+dn.map(function(t){return '<li class="row done"><button class="cb t-check" role="checkbox" aria-checked="true" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task incomplete" aria-label="Mark not done: '+esc(t.title)+'">'+svg('check',16)+'</button><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+fmt(t.actual||0)+' of focus</span></div>'+taskEditControls(t)+'</li>'}).join('')+'</ul>':'')+'</div></section>';
   var energyCard='<section class="card glass energy-card check-in-card" aria-label="Energy"><div><div class="label">Clock Speed</div><h2>How is your energy?</h2><p class="muted">Check in to get a task that fits.</p></div>'+energySlider(level,'energy')+'</section>';
   const habitsDone=S.habits.filter((habit)=>habit.days[k]).length;
   var habitCard='<section class="card glass" aria-label="Habits"><div class="card-head"><h2>Daily habits</h2>'+
-    (S.habits.length?'<span class="chip mono">'+habitsDone+' / '+S.habits.length+' today</span>':'')+'</div>'+
+    (S.habits.length?'<span class="chip mono">'+habitsDone+' / '+S.habits.length+' today</span>':'')+'</div><div class="habit-results">'+
     (S.habits.length?S.habits.map(function(h){var on=!!h.days[k],hs=habitStreak(h);return '<div class="habit'+(on?' on':'')+'"><button class="cb t-check" role="checkbox" type="button" data-act="habit" data-id="'+esc(h.id)+'" aria-checked="'+on+'" aria-label="'+esc(h.name)+'">'+svg('check',14)+'</button><span class="hname">'+esc(h.name)+'</span><small>'+(hs?hs+'d':'')+'</small><button class="tool minor" type="button" data-act="habit-del" data-id="'+esc(h.id)+'" aria-label="Remove habit" data-tooltip="Remove habit">'+svg('close',14)+'</button></div>'}).join(''):'<p class="muted">Add one small habit you want to keep.</p>')+
-    '<form class="addform" data-form="habit" autocomplete="off">'+requiredField('habit-in','Enter a habit name.',
+    '</div><form class="addform" data-form="habit" autocomplete="off">'+requiredField('habit-in','Enter a habit name.',
       '<input class="t-input" id="habit-in" type="text" placeholder="New habit" aria-label="New habit" aria-describedby="habit-in-error" data-typing-sound required>')+
     '<button class="btn line" type="submit" aria-label="Add habit" data-tooltip="Add habit">'+svg('plus',16)+'</button></form></section>';
-  return head+noticeHTML()+'<div class="today-grid"><div class="today-next">'+nextHTML+'</div>'+
+  return head+'<div class="today-notice">'+noticeHTML()+'</div><div class="today-grid"><div class="today-next">'+nextHTML+'</div>'+
     '<div class="today-energy">'+energyCard+'</div><div class="today-capacity">'+capHTML+'</div>'+
     '<div class="today-plan">'+planCard+'</div><div class="today-routines stack-col">'+habitCard+'<div id="music-slot"></div></div></div>';
 }
@@ -572,16 +596,38 @@ function viewReview(){
 }
 function workspaceFooter(){return '<nav aria-label="Footer"><span class="footer-brand">'+brandImage('icon','Peak')+'</span><a href="#guide">Guide</a><a href="#changelog">Changelog</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#changelog" class="ver">'+releaseLabel+'</a></nav><div class="made">Created by Wrenier '+svg('heart',12,true)+' · Copyright © 2026. All rights reserved.</div>'}
 const hideTaskTooltip=setupTaskTooltips();
+const todayRegions=['.timer-notice','.head','.today-notice','.today-next','.today-energy','.today-capacity',
+  '.today-progress','.today-plan-results','.today-routines .card-head','.habit-results'];
+let previousToday;
+function updateToday(html){
+  const template=document.createElement('template');
+  template.innerHTML=html;
+  if(previousToday){
+    for(const selector of todayRegions){
+      const next=template.content.querySelector(selector);
+      if(next.outerHTML===previousToday.querySelector(selector).outerHTML)continue;
+      const current=page.querySelector(selector);
+      // The slider has already committed this value and may still be snapping.
+      if(selector==='.today-energy'&&current.querySelector('.energy-slider').dataset.energyValue===
+        next.querySelector('.energy-slider').dataset.energyValue)continue;
+      current.replaceWith(next.cloneNode(true));
+    }
+  }else page.replaceChildren(template.content.cloneNode(true));
+  previousToday=template.content;
+}
 function renderPage(){
   const previousForm=page.querySelector('[data-form="add"]');
   if(previousForm)addDrafts.set(previousForm.dataset.target,[ $('addin').value,$('add-minutes').value,$('add-weight').value ]);
   hideTaskTooltip();
-  focusMusic.parkIfInside(page);
-  const previousEnergy=page.querySelector('[data-energy-action="energy"]');
-  const energyFocused=previousEnergy?.contains(document.activeElement);
-  const views={today:viewToday,backlog:viewBacklog,notes:viewNotes,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap,
-    squad:()=>'<div class="squad-page" data-squad-view></div>',profile:()=>'<div class="squad-page" data-squad-view></div>'};
-  page.innerHTML=(S.active&&focusMinimized&&S.view!=='pipeline'?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
+  const views={today:viewToday,backlog:viewBacklog,notes:viewNotes,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
+  const timer=S.active&&focusMinimized&&S.view!=='pipeline'?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'';
+  const content=views[S.view]();
+  if(S.view==='today')updateToday('<div class="timer-notice">'+timer+'</div>'+content);
+  else{
+    previousToday=null;
+    focusMusic.parkIfInside(page);
+    page.innerHTML=timer+content;
+  }
   selectAccordions.enhance(page);
   const add=page.querySelector('[data-form="add"]');
   const draft=add&&addDrafts.get(add.dataset.target);
@@ -589,13 +635,7 @@ function renderPage(){
     [$('addin').value,$('add-minutes').value,$('add-weight').value]=draft;
     updateAddPreview();
   }
-  const currentEnergy=page.querySelector('[data-energy-action="energy"]');
-  if(currentEnergy&&previousEnergy?.dataset.energyValue===currentEnergy.dataset.energyValue){
-    currentEnergy.replaceWith(previousEnergy);
-    if(energyFocused)previousEnergy.querySelector('[role="slider"]').focus({preventScroll:true});
-  }
   if(S.view==='backlog')updateBacklogResults();
-  mountSquad(page,S.view,location.hash);
   if(!ov.open)syncFocusMusic();
 }
 
@@ -893,13 +933,14 @@ function syncFocusMusic(){
   focusMusic.mount(slot,Boolean(withTimer));
 }
 function updateTimerDom(){
-  var a=S.active;if(!a){if(document.title!=='Peak')document.title='Peak';return}
+  var a=S.active;if(!a||appwrap.hidden){if(document.title!==appTitle)document.title=appTitle;return}
   var ms=(a.paused||a.phase==='check'||a.phase==='breakdone')?a.remainingMs:Math.max(0,a.endAt-Date.now());
   var t=$('ftime');if(t)t.textContent=clock(ms);
   const minimized=$('minimized-timer');
   if(minimized)minimized.textContent=a.phase==='check'||a.phase==='breakdone'?'· Check in':'· '+clock(ms);
   var r=$('fring');if(r){var f=a.totalMs?ms/a.totalMs:0;r.style.strokeDashoffset=(CIRC*(1-f)).toFixed(1)}
-  document.title=(a.phase==='break'?'Break ':'')+clock(ms)+' · Peak';
+  const title=(a.phase==='break'?'Break ':'')+clock(ms)+' · '+appTitle;
+  if(document.title!==title)document.title=title;
 }
 
 /* ---------- render + route ---------- */
@@ -956,27 +997,37 @@ function route(smoothSection=false){
   documentScroll=null;
   const changed=fragment!==previousRoute;
   const section=guideSections.includes(route)?$(route.slice(1)):null;
-  const isApp=['#app','#overview','#queue','#overclock','#processes','#today','#backlog',...NAV.map(([id])=>'#'+id)].includes(route);
+  const isApp=['#app','#overview','#queue','#overclock','#processes',...NAV.map(([id])=>'#'+id)].includes(route);
+  const isSquad=route==='#squad'||route==='#profile';
   if(route==='#queue'||route==='#backlog')S.view='backlog';
   if(['#overview','#overclock','#processes','#today'].includes(route))S.view='today';
   if(NAV.some(([id])=>route==='#'+id))S.view=route.slice(1);
-  if(route==='#app'&&['squad','profile'].includes(S.view))S.view='today';
+  if(!NAV.some(([id])=>S.view===id))S.view='today';
   previousRoute=fragment;ovMode=null;
-  landing.hidden=isApp;appwrap.hidden=!isApp;
-  var v=isApp?'app':'home';
+  landing.hidden=isApp||isSquad;appwrap.hidden=!isApp;squadApp.hidden=!isSquad;
+  var v=isApp?'app':isSquad?'squad':'home';
   if(section){
     if(changed||smoothSection===true){
       section.focus({preventScroll:true});
       const smooth=smoothSection===true&&lastView==='home'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
       section.scrollIntoView({behavior:smooth?'smooth':'instant'});
     }
-  }else if(v!==lastView||route==='#home'||(isApp&&changed)){
+  }else if(v!==lastView||route==='#home'||((isApp||isSquad)&&changed)){
     window.scrollTo({top:0,behavior:'instant'});
   }
   lastView=v;
+  if(!isSquad)mountSquad(null);
   if(isApp){
     render();page.focus({preventScroll:true});
     if(changed)revealNavigation(page);
+  }else if(isSquad){
+    renderOverlay();updateTimerDom();
+    if(changed||!squadApp.querySelector('[data-squad-view]').hasChildNodes())mountSquad(squadApp,route.slice(1),fragment);
+    if(changed){
+      const view=squadApp.querySelector('main');
+      view.focus({preventScroll:true});
+      revealNavigation(view);
+    }
   }else{
     renderOverlay();updateTimerDom();
     markLandingNavigation();
@@ -1090,6 +1141,7 @@ function rememberOverlayDraft(){
   if(ovMode==='manual-focus'&&$('session-title'))readManualSession();
 }
 function forgetWorkspaceDrafts(){
+  previousToday=null;
   page.querySelector('[data-form="add"]')?.reset();
   if($('add-weight'))$('add-weight').value='';
   if($('parkin'))$('parkin').value='';
@@ -1205,7 +1257,6 @@ function act(name,ds,control){
   case 'resume-focus':
     focusMinimized=false;ovMode=null;render();cue('open');return;
   case 'nav':
-    if(ds.v==='profile')mountSquad.showOwnProfile();
     setView(ds.v);cue('navigate');return;
   case 'settings':ovMode='settings';resetArm=false;renderOverlay();cue('open');return;
   case 'close':
@@ -1238,7 +1289,18 @@ function act(name,ds,control){
   case 'energy':recordEnergy(+ds.n);break;
   case 'recheck':
     recordEnergy(+ds.n);updateCooldown('returned');S.active=null;focusMinimized=false;break;
-  case 'len':case 'setfocus':S.settings.focus=+ds.n;cue('select');break;
+  case 'len':{
+    S.settings.focus=+ds.n;save();cue('select');
+    for(const preset of page.querySelectorAll('[data-act="len"]'))preset.setAttribute('aria-pressed',String(preset===control));
+    const label=page.querySelector('[data-next-duration]');
+    const next=nextTask();
+    if(label&&next)label.textContent='Start '+sessionLen(next.t)+' min focus';
+    // A later Today render should compare against the already updated preset.
+    const previousNext=previousToday?.querySelector('.today-next');
+    if(previousNext)previousNext.innerHTML=page.querySelector('.today-next').innerHTML;
+    return;
+  }
+  case 'setfocus':S.settings.focus=+ds.n;cue('select');break;
   case 'setbreak':S.settings.brk=+ds.n;cue('select');break;
   case 'sound':
     S.settings.sound=!S.settings.sound;prepareAudio();cue('toggle');
@@ -1451,7 +1513,7 @@ document.addEventListener('submit',function(e){
     dissolveInput(nextInput,original,offset);
     cue('success');
   }else if(kind==='habit'){
-    S.habits.push({id:uid(),name:v,days:{}});save();render();cue('success');
+    S.habits.push({id:uid(),name:v,days:{}});f.reset();save();render();cue('success');
   }else if(kind==='park'&&S.active){
     S.active.notes.push(v);parkedDraft='';inp.value='';save();renderOverlay();updateTimerDom();var pi=$('parkin');if(pi)pi.focus();cue('success');toast('Parked');
   }

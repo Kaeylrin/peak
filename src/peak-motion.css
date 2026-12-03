@@ -234,6 +234,12 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  :is(.guide-lessons,.peak-faq) summary::after {
+    transition: rotate var(--acc-chevron,var(--acc-expand)) var(--acc-ease);
+  }
+}
+
 /* Avatar group hover uses a short lift on fine pointers. */
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   .squad-avatars .squad-avatar{transition:transform var(--peak-quick) var(--acc-ease)}

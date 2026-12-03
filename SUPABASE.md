@@ -26,7 +26,7 @@ Vite includes these values in the browser build. Keep your database password, Go
 1. Under **Authentication → URL Configuration**, set Site URL to your deployed Peak URL. Add the complete URLs Peak uses for local and deployed redirects. For local Vite, use `http://localhost:5173/#squad`. For a subfolder deployment, include the subfolder and trailing slash, for example `https://example.com/peak/#squad`.
 2. Enable email and password in the Supabase Auth providers. Use addresses you control for verification. Configure custom SMTP if confirmation emails need to reach users outside your Supabase team.
 3. For Google sign-in, create a Google OAuth web client. Add the callback URL shown in the Supabase Google provider settings to Google’s authorized redirect URIs. Paste the OAuth client ID and secret into the Supabase **Google** provider and enable it.
-4. Run `npm ci`, then `npm run dev`. Open **Squad**, create an account, and confirm the email. Restart Vite after changing the environment file.
+4. Run `npm ci`, then `npm run dev`. Open **Squad** from the landing page, choose **Create an account**, and confirm the email. The team workspace opens after sign-in. Restart Vite after changing the environment file.
 
 [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls), [Password-based auth](https://supabase.com/docs/guides/auth/passwords), [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 
@@ -42,7 +42,7 @@ Use three separate browser profiles and addresses you control. Use different pro
 | Owner and member | Add a task to a selected calendar day. Move it on the board and start the timer as owner. | The other visible tab sees the task, date, stage, and timer on the next refresh. |
 | Member | Set a display name and bio, then enable focus sharing and active status. Disable both after checking from the owner’s profile. | Teammates see optional values only while shared. Email stays out of the profile. |
 | Member | Leave the squad and return to Squad. | Access to the board, timer, and former teammates’ squad profiles ends. |
-| Guest | Return to **Today** after sign-out. | Your solo workspace still opens and keeps its browser data. |
+| Guest | Select **Open solo workspace** after sign-out. | Your solo workspace still opens and keeps its browser data. |
 
 For an API-level access check, sign in as the outsider in a separate browser profile and query the known squad ID with the outsider’s own session and the publishable key. `peak_squads`, `peak_squad_members`, and `peak_squad_items` must return zero matching rows. Querying the owner’s profile with the outsider’s session must also return zero rows unless they share a different squad. An outsider’s attempt to insert a task or call an owner-only operation must be rejected. SQL Editor runs as an administrator and is unsuitable for testing these browser permissions. [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 

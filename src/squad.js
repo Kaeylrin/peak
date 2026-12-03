@@ -16,7 +16,8 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
   const url=import.meta.env.VITE_SUPABASE_URL
   const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   const configured=Boolean(url&&key)
-  let client,session,loading,busy=false,version=0,fetching=false,root,mode,activeId,person
+  let client,session,loading,authReady=false,connectError='',busy=false,version=0,fetching=false,root,mode,activeId,person
+  let creatingAccount=false
   let squads=[],members=[],items=[],profiles=[],ownProfile,inviteLink='',view='board',profileLoaded=false,photosLoadedAt=0
   let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1)
   let selectedDay=today()
@@ -38,11 +39,16 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
     return '<span class="squad-avatar" aria-hidden="true">'+safe(initials.toUpperCase())+'</span>'
   }
   function account() {
-    return '<section class="card glass squad-auth"><h2>Sign in to Squad</h2><p class="muted">Your solo workspace stays in this browser.</p>'+
+    const title=creatingAccount?'Create your Squad account':'Sign in to Squad'
+    return '<section class="card glass squad-auth" aria-labelledby="squad-auth-heading"><h1 id="squad-auth-heading">'+title+'</h1>'+
+      '<p class="muted">Plan shared tasks, schedule work, and focus together in a team workspace.</p>'+
       '<form data-squad-form="auth"><label>Email<input name="email" type="email" autocomplete="email" required></label>'+
-      '<label>Password<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>'+
-      '<div class="actions"><button class="btn primary" type="submit" value="signin">Sign in</button><button class="btn line" type="submit" value="signup">Create account</button>'+
-      action('google','Continue with Google')+'</div></form></section>'
+      '<label>Password<input name="password" type="password" autocomplete="'+(creatingAccount?'new-password':'current-password')+'" minlength="6" required></label>'+
+      '<button class="btn primary" type="submit" value="'+(creatingAccount?'signup':'signin')+'">'+(creatingAccount?'Create account':'Sign in')+'</button></form>'+
+      '<button class="btn line" type="button" data-squad-action="google">Continue with Google</button>'+
+      '<div class="squad-auth-switch"><span class="muted">'+(creatingAccount?'Already have an account?':'New to Squad?')+'</span> '+
+      '<button class="linkbtn" type="button" data-squad-action="auth-mode">'+(creatingAccount?'Sign in':'Create an account')+'</button></div>'+
+      '<p class="squad-status muted" data-squad-status role="status"></p></section>'
   }
   function profileHTML() {
     const user=person?profiles.find((entry)=>entry.user_id===person):ownProfile
@@ -72,12 +78,23 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
   }
   function render() {
     if(!root?.isConnected)return
+    root.classList.toggle('squad-entry',!session)
+    if(!configured||connectError){
+      root.innerHTML='<section class="card glass squad-auth"><span class="label">Peak Squad</span><h1>Squad is unavailable</h1>'+
+        '<p class="muted">Team sign-in is currently unavailable. You can still plan, take notes, and track focus in the solo workspace.</p>'+
+        '<div class="actions"><a class="btn primary" href="#app">Open solo workspace</a></div></section>'
+      return
+    }
+    if(!authReady){
+      root.innerHTML='<section class="card glass squad-auth"><p role="status">Opening Squad…</p></section>'
+      return
+    }
+    if(!session){root.innerHTML=account();return}
     const title=mode==='profile'?'Profile':'Squad'
     root.innerHTML=heading(title,mode==='profile'?'Choose what your teammates can see.':'Plan and focus with your team.')+
       '<p class="squad-status muted" data-squad-status role="status"></p>'+
-      (!configured?'<section class="card glass"><h2>Squad setup</h2><p class="muted">Add your Supabase project URL and publishable key to enable sign-in. The guest workspace is ready to use.</p><div class="actions"><a class="btn primary" href="#today">Open solo workspace</a></div></section>':
-        !client?'<section class="card glass"><p>Connecting to Squad…</p></section>':!session?account():mode==='profile'?profileHTML():panel())
-    if(mode==='squad'&&session)paint()
+      (mode==='profile'?profileHTML():panel())
+    if(mode==='squad')paint()
   }
   const rendered=new WeakMap()
   function swap(element,html){
@@ -201,14 +218,19 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
       const {createClient}=await import('@supabase/supabase-js')
       client=createClient(url,key,{auth:{flowType:'pkce'}})
       client.auth.onAuthStateChange((event,next)=>{
-        if(session?.user.id===next?.user.id&&event!=='INITIAL_SESSION'){session=next;return}
+        if(authReady&&session?.user.id===next?.user.id&&event!=='INITIAL_SESSION'){session=next;return}
+        authReady=true
         session=next
         version++;fetching=false;squads=[];members=[];items=[];profiles=[];ownProfile=null;activeId=null;person=null;inviteLink='';profileLoaded=false;photosLoadedAt=0
         queueMicrotask(()=>{render();if(session)void refresh(true)})
       })
-    }catch(error){message(error.message||'Could not start Supabase.','error')}
+    }catch{connectError=true;render()}
   }
   function withView(page, nextMode, hash){
+    if(!page){
+      if(root){root.replaceChildren();root=null;version++;fetching=false;person=null}
+      return
+    }
     root=page.querySelector('[data-squad-view]')
     mode=nextMode
     if(!root)return
@@ -290,6 +312,17 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
     const button=event.target.closest('[data-squad-action]')
     if(!button||!root?.contains(button))return
     const {squadAction:action,id,value,delta,day}=button.dataset
+    if(action==='auth-mode'){
+      if(busy)return
+      const email=root.querySelector('[name="email"]').value
+      creatingAccount=!creatingAccount
+      render()
+      const input=root.querySelector('[name="email"]')
+      input.value=email
+      input.focus()
+      cue('tap')
+      return
+    }
     if(action==='profile'||action==='member'||action==='back'){
       person=action==='member'&&id!==session?.user.id?id:null
       navigate(action==='back'?'squad':'profile');cue('tap');return
@@ -330,6 +363,5 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
       if(!['copy','invite','google'].includes(action))await refresh(true,true)
     },action==='copy'?'Invite copied.':'Saved.')
   })
-  withView.showOwnProfile=()=>{person=null}
   return withView
 }
