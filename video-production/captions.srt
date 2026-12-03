@@ -9,136 +9,151 @@ STEP 02   Workspace preview
 The three stacked cards preview Today, Pipeline, and Review.
 
 3
-00:00:03,250 --> 00:00:06,983
+00:00:03,250 --> 00:00:05,717
 STEP 03   Navigate Peak
 Jump to Features or Guide, or go straight to the workspace.
 
 4
-00:00:06,983 --> 00:00:13,067
-STEP 04   Today
-Plan your day around the time you have.
+00:00:05,717 --> 00:00:11,533
+STEP 04   Guest or account
+Use Sign in to sync across devices. Export guest progress before switching.
 
 5
-00:00:13,067 --> 00:00:14,517
-STEP 05   Clock Speed
-Move the slider to the energy level that fits.
+00:00:11,533 --> 00:00:17,650
+STEP 05   Today
+Plan your day around the time you have.
 
 6
-00:00:14,517 --> 00:00:15,517
-STEP 06   Default session
-Change the preset without interrupting your plan.
+00:00:17,650 --> 00:00:19,100
+STEP 06   Clock Speed
+Move the slider to the energy level that fits.
 
 7
-00:00:15,517 --> 00:00:17,833
-STEP 07   Task weight
-One bar is Light, two are Medium, and three are Heavy.
+00:00:19,100 --> 00:00:20,100
+STEP 07   Default session
+Change the preset without interrupting your plan.
 
 8
-00:00:17,833 --> 00:00:19,133
-STEP 08   Task notes
-Open Edit and keep a checklist beside your task.
+00:00:20,100 --> 00:00:22,417
+STEP 08   Task weight
+One bar is Light, two are Medium, and three are Heavy.
 
 9
-00:00:19,133 --> 00:00:26,883
-STEP 09   Task details
-Change the weight and use the toolbar to add a checklist.
+00:00:22,417 --> 00:00:23,717
+STEP 09   Task notes
+Open Edit and keep a checklist beside your task.
 
 10
-00:00:26,883 --> 00:00:31,917
-STEP 10   Reorder tasks
-Drag a handle to move a task. The arrow buttons also work.
+00:00:23,717 --> 00:00:31,433
+STEP 10   Task details
+Change the weight and use the toolbar to add a checklist.
 
 11
-00:00:31,917 --> 00:00:42,617
-STEP 11   Notes
-Create a standalone note. Peak saves as you write.
+00:00:31,433 --> 00:00:36,467
+STEP 11   Reorder tasks
+Drag a handle to move a task. The arrow buttons also work.
 
 12
-00:00:42,617 --> 00:00:49,883
-STEP 12   Quick Capture
-Jot down ideas and send them to your Backlog.
+00:00:36,467 --> 00:00:47,167
+STEP 12   Notes
+Create a standalone note. Peak saves as you write.
 
 13
-00:00:49,883 --> 00:00:53,333
-STEP 13   Backlog
-Search saved work and narrow it by task weight.
+00:00:47,167 --> 00:00:54,433
+STEP 13   Quick Capture
+Jot down ideas and send them to your Backlog.
 
 14
-00:00:53,333 --> 00:00:54,683
-STEP 14   Energy Map
-Spot patterns in your check-ins and plan a time to work.
+00:00:54,433 --> 00:00:57,883
+STEP 14   Backlog
+Search saved work and narrow it by task weight.
 
 15
-00:00:54,683 --> 00:00:59,033
-STEP 15   Choose a date
-Roll the month, day, or year and confirm the date.
+00:00:57,883 --> 00:00:59,233
+STEP 15   Energy Map
+Spot patterns in your check-ins and plan a time to work.
 
 16
-00:00:59,033 --> 00:01:04,583
-STEP 16   Choose a time
-Drag the time wheel and confirm the hour and minute.
+00:00:59,233 --> 00:01:03,583
+STEP 16   Choose a date
+Roll the month, day, or year and confirm the date.
 
 17
-00:01:04,583 --> 00:01:08,517
-STEP 17   Daily habits
-Add a small habit and check it off.
+00:01:03,583 --> 00:01:09,133
+STEP 17   Choose a time
+Drag the time wheel and confirm the hour and minute.
 
 18
-00:01:08,517 --> 00:01:11,150
-STEP 18   Focus Music
-Browse tracks here. Press Play to listen while you work.
+00:01:09,133 --> 00:01:13,067
+STEP 18   Daily habits
+Add a small habit and check it off.
 
 19
-00:01:11,150 --> 00:01:20,033
-STEP 19   Focus timer
-Start a session, park a thought, or take a pause.
+00:01:13,067 --> 00:01:15,700
+STEP 19   Focus Music
+Browse tracks here. Press Play to listen while you work.
 
 20
-00:01:20,033 --> 00:01:26,733
-STEP 20   Pipeline
-Follow a task through focus, cooldown, and completion.
+00:01:15,700 --> 00:01:24,583
+STEP 20   Focus timer
+Start a session, park a thought, or take a pause.
 
 21
-00:01:26,733 --> 00:01:28,700
-STEP 21   Review
-See all-time totals, monthly focus, and session history.
+00:01:24,583 --> 00:01:31,283
+STEP 21   Pipeline
+Follow a task through focus, cooldown, and completion.
 
 22
-00:01:28,700 --> 00:01:43,950
-STEP 22   Log past focus
-Add work you completed outside Peak, then filter the history.
+00:01:31,283 --> 00:01:33,250
+STEP 22   Review
+See all-time totals, monthly focus, and session history.
 
 23
-00:01:43,950 --> 00:01:45,950
-STEP 23   Focus calendar
-Pick a day in the last 16 weeks to see your logged focus.
+00:01:33,250 --> 00:01:48,500
+STEP 23   Log past focus
+Add work you completed outside Peak, then filter the history.
 
 24
-00:01:45,950 --> 00:01:50,067
-STEP 24   Settings
-Adjust timers, appearance, and sound. Export a backup any time.
+00:01:48,500 --> 00:01:50,500
+STEP 24   Focus calendar
+Pick a day in the last 16 weeks to see your logged focus.
 
 25
-00:01:50,067 --> 00:01:52,400
-STEP 25   Sound effects
-Use the switch in Settings to turn interface sounds off or on.
+00:01:50,500 --> 00:01:54,617
+STEP 25   Settings
+Adjust timers, appearance, and sound. Export a backup any time.
 
 26
-00:01:52,400 --> 00:01:55,200
-STEP 26   Keep a backup
-Find backup and restore options in the Your Data section of Settings.
+00:01:54,617 --> 00:01:56,400
+STEP 26   Sound effects
+Use the switch in Settings to turn interface sounds off or on.
 
 27
-00:01:55,200 --> 00:01:59,700
-STEP 27   Throttle
-On a low-energy day, bring lighter tasks forward.
+00:01:56,400 --> 00:01:59,183
+STEP 27   Keep a backup
+Export your workspace as JSON, or restore it from a saved file.
 
 28
-00:01:59,700 --> 00:02:07,900
-STEP 28   End day
-Write a reflection and decide what carries over.
+00:01:59,183 --> 00:02:03,683
+STEP 28   Throttle
+On a low-energy day, bring lighter tasks forward.
 
 29
-00:02:07,900 --> 00:02:10,883
-STEP 29   Workspace ready
+00:02:03,683 --> 00:02:11,900
+STEP 29   End day
+Write a reflection and decide what carries over.
+
+30
+00:02:11,900 --> 00:02:14,900
+STEP 30   Workspace ready
 Your plan, habits, and focus history stay in this browser.
+
+31
+00:02:14,900 --> 00:02:23,367
+STEP 31   Move guest progress
+Export a backup, then sign in. Guest data returns when you sign out.
+
+32
+00:02:23,367 --> 00:02:28,467
+STEP 32   Restore into your account
+A restored backup replaces your signed-in workspace and syncs to your devices.

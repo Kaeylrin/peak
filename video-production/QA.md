@@ -1,20 +1,17 @@
-# Solo walkthrough QA
+# Peak solo walkthrough QA
 
 | Check | Result |
 | --- | --- |
-| Final file | 1920 × 1080 H.264 MP4 at constant 60 fps, 2:10.883 long |
-| Source capture | One continuous 1280 × 660 browser take, 7,853 viewport frames and 7,853 output frames |
-| Cadence | 60 fps at the source. Cursor-motion intervals were 17 ms at both the median and 95th percentile. An active landing scroll sample had 18 distinct frames over 0.30 seconds. |
-| Framing | Full-width proportional viewport above a 90 px monochrome caption strip. No side bars or editorial cuts. |
-| Captions | 29 numbered steps. Visual samples from every chapter were checked against the live workflow. |
-| Audio | Original Peak Bubble cues and generated instrumental, stereo AAC at 48 kHz. Final peak −16.2 dBFS. |
-| Decode | The final MP4 decoded through the end. The black-frame scan found no events at the 100 ms threshold. |
-| Guide playback | Chromium reported 108 rendered frames with zero drops in the playback spot check. Audio was audible, and opening Today paused the video. |
+| Final file | 1920 × 1080 H.264 MP4 at constant 60 fps. The take runs 2:28.467. |
+| Source and export | 8,908 frames in and 8,908 frames out. One continuous Chromium capture with a fixed 1280 × 660 viewport. |
+| Framing | The viewport fills the width above a dedicated 90 px caption strip. No side bars, cuts, or editorial fades. |
+| Captions | 32 numbered instructions, with matching ASS and SRT files. |
+| Audio | Peak’s native Bubble cues plus an original instrumental, mixed to stereo AAC at 48 kHz. Final peak was −15.7 dBFS. |
+| Decode | The full file decoded successfully. The black-frame scan found no events at the 100 ms threshold. The 95th percentile source-frame interval during pointer movement was 17 ms. |
+| Guide playback | Chromium rendered 113 frames with zero drops in the playback spot check. The audio played and opening Today paused the video. |
 
-The walkthrough uses the live solo workspace in an isolated browser profile with demonstration data. It covers the updated landing preview, Today, task controls, Notes, Quick Capture, Backlog, Energy Map, habits, Focus Music, Pipeline, Review, Light and Dark appearances, and End day.
+The walkthrough covers the updated landing navigation, the guest backup warning, the solo workspace, exporting guest data, and restoring it after signing in. A local fixture supplies the demo account. The recording uses sample data and stays in the personal workspace throughout sign-in and restore.
 
-The macOS-style pointer is a composition layer. Most coordinates came from replaying the live browser actions on the frame clock. Closing-scene pointer positions from Settings onward were aligned manually to the captured controls after the coordinate replay stalled. The underlying app footage and its Bubble cues remain from the continuous take.
+The macOS-style pointer follows the recorded pointer path. Focus Music is demonstrated by browsing tracks. The app viewport excludes browser chrome.
 
-The framing covers the page viewport. Browser chrome and the favicon sit outside the capture. The music player is demonstrated by browsing its tracks, while the soundtrack uses the original instrumental.
-
-Run the same media checks using [inspect.mjs](./inspect.mjs). The [published timeline](./solo-timeline.json) contains the verified chapter timings and pointer track. [Production instructions](./README.md)
+[Production instructions](./README.md) · [Verified timeline](./solo-timeline.json)

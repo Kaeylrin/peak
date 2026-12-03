@@ -4,7 +4,7 @@ The take starts on the landing page in Light mode with an empty guest workspace.
 
 | Sequence | What viewers learn | What they see |
 | --- | --- | --- |
-| Landing and navigation | Identify Today, Pipeline, and Review in the stacked preview. Use Features and Guide, then open the workspace. | Floating cards, the glass preview stack, section scrolling, and workspace navigation. |
+| Landing and navigation | Identify Today, Pipeline, and Review in the stacked preview. Visit Features, Guide, and Sign in, then open the guest workspace. | Floating cards, the glass preview stack, section scrolling, and the guest backup warning. |
 | Today and task editing | Add a task with a duration, check in, change the default focus length, set weight, and add a heading and checklist. | Empty-field feedback, inline updates, the weight meter, and the actual Edit dialog. |
 | Reordering and Notes | Drag a task to another position. Create a standalone note, search its contents, clear the search, and undo. | Row motion, formatting, autosave, search results, and the clear animation. |
 | Quick Capture and Backlog | Jot down an idea, convert it to a task, search Backlog, and filter by weight. | The captured idea becomes a task and appears in the matching search results. |
@@ -12,6 +12,7 @@ The take starts on the landing page in Light mode with an empty guest workspace.
 | Habits and Focus Music | Add a habit, check it off, and browse the music player. | The check animation and available tracks. |
 | Timer and Pipeline | Park a thought, pause, resume, add time, and minimize. Reopen from Pipeline, log an outcome, and check in after cooldown. | The live timer, task stages, outcome dialog, and follow-up slider. |
 | Review | Log past focus, filter session history, and select a day in the Focus calendar. | Current stats and history update from the recorded session. |
-| Settings and End day | Switch to Dark, preview and toggle sounds, locate the backup controls, and use Throttle. Close the day with a reflection. | Theme-dependent branding, sound feedback, the low-energy plan, and the closed day. |
+| Settings and End day | Switch to Dark, preview sound, locate the sound and backup controls, and use Throttle. Close the day with a reflection. | Theme-dependent branding, sound feedback, the low-energy plan, and the closed day. |
+| Sign in and restore | Sign in to the personal account and restore the guest backup. | The signed-in workspace opens, explains what restore replaces, and reports when the imported progress is synced. |
 
 The composition uses the same full-width viewport throughout. The macOS-style pointer follows the browser input path. Numbered captions change below the capture.
