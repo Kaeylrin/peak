@@ -607,6 +607,8 @@ body:has(.overlay[open]){overflow:hidden}
 .music-play:hover span{background:#303034}
 .music-play[hidden],.music-links [hidden]{display:none}
 .focus-music-dock{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:35;width:min(320px,calc(100vw - 24px));padding:8px;border-radius:16px}
+.music-drag{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;padding:4px 6px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;cursor:grab;touch-action:none;text-align:left}
+.music-drag:active{cursor:grabbing}
 .focus-music-dock iframe{display:block;border:0;border-radius:9px;width:100%;aspect-ratio:16/9;background:#000}
 .focus-music-dock .actions{margin-top:8px;justify-content:flex-end}
 @media(max-width:560px){.focus-music-dock{width:min(245px,calc(100vw - 24px))}}

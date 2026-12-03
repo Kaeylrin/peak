@@ -27,6 +27,12 @@ export function createFocusMusic(icon, cue) {
   dock.className = 'focus-music-dock glass'
   dock.setAttribute('aria-label', 'Focus Music player')
   dock.hidden = true
+  const handle = document.createElement('button')
+  handle.type = 'button'
+  handle.className = 'music-drag'
+  handle.setAttribute('aria-label', 'Move music player. Drag or use arrow keys.')
+  handle.title = 'Drag or use arrow keys to move'
+  handle.innerHTML = icon('grip',16) + '<span>Focus Music</span>'
   const pipButton = document.createElement('button')
   pipButton.className = 'btn line sm'
   pipButton.type = 'button'
@@ -39,7 +45,7 @@ export function createFocusMusic(icon, cue) {
   const controls = document.createElement('div')
   controls.className = 'actions'
   controls.append(pipButton, dockStop)
-  dock.append(controls)
+  dock.append(handle, controls)
   document.body.append(dock)
   let selected = 0
   let frame
@@ -89,7 +95,7 @@ export function createFocusMusic(icon, cue) {
     play.hidden = true
     stopButton.hidden = false
     dock.hidden = false
-    dock.prepend(frame)
+    handle.after(frame)
     if(pip) pip.document.querySelector('strong').textContent = track.title + ' · Focus Music'
     setAutomaticPiP(openPip)
   }
@@ -118,6 +124,40 @@ export function createFocusMusic(icon, cue) {
     if (target.moveBefore) target.moveBefore(card, null)
     else target.append(card)
   }
+
+  let drag
+  function position(left, top) {
+    const maxX = Math.max(0, window.innerWidth - dock.offsetWidth)
+    const maxY = Math.max(0, window.innerHeight - dock.offsetHeight)
+    dock.style.left = Math.max(0, Math.min(maxX, left)) + 'px'
+    dock.style.top = Math.max(0, Math.min(maxY, top)) + 'px'
+    dock.style.right = 'auto'
+    dock.style.bottom = 'auto'
+  }
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || !event.isPrimary) return
+    const bounds = dock.getBoundingClientRect()
+    drag = { id:event.pointerId, x:event.clientX-bounds.left, y:event.clientY-bounds.top }
+    handle.setPointerCapture(event.pointerId)
+  })
+  handle.addEventListener('pointermove', (event) => {
+    if (drag?.id === event.pointerId) position(event.clientX-drag.x, event.clientY-drag.y)
+  })
+  handle.addEventListener('lostpointercapture', () => { drag = null })
+  handle.addEventListener('keydown', (event) => {
+    const direction = { ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] }[event.key]
+    if (!direction) return
+    event.preventDefault()
+    const bounds = dock.getBoundingClientRect()
+    const step = event.shiftKey ? 40 : 10
+    position(bounds.left+direction[0]*step, bounds.top+direction[1]*step)
+  })
+  window.addEventListener('resize', () => {
+    if (!dock.hidden && dock.style.left) {
+      const bounds = dock.getBoundingClientRect()
+      position(bounds.left, bounds.top)
+    }
+  })
 
   play.addEventListener('click', () => { playTrack(); dockStop.focus(); cue('open') })
   pipButton.addEventListener('click', openPip)
