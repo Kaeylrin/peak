@@ -4,7 +4,7 @@ Peak is a local-first productivity app. Plan your day, start a focus session, an
 
 ## Run locally
 
-Supported Node.js versions are 20.19 through 20.x, 22.13 through 22.x, and 24 or later.
+Use Node.js 22.13 or later.
 
 ```sh
 npm ci
@@ -35,4 +35,4 @@ Open **Guide** from the landing page or workspace for step-by-step tutorials and
 - `src/peak.js` renders the preview and workspace, and handles workspace interactions.
 - `src/workspace/peak-plan.js` validates backups and migrates earlier workspace data.
 
-This version supports guest use. Accounts, cross-device sync, and Squad are planned for the backend phase.
+Peak’s solo workspace runs without sign-in. Follow the [Supabase setup guide](./SUPABASE.md) to enable the optional Squad workspace. Solo records stay in the browser.

@@ -1,0 +1,325 @@
+import { localSlot } from './workspace/energy.js'
+
+const stages = [['queued','Queue'],['working','In progress'],['done','Done']]
+const dayLabel = new Intl.DateTimeFormat(undefined,{dateStyle:'long'})
+const monthLabel = new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'})
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+const photoSource = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/
+const normalize = (date) => localSlot(date).slice(0,10)
+const today = () => normalize(new Date())
+const response = ({data,error}) => {
+  if(error)throw error
+  return data
+}
+
+export function createSquad({escape,cue,navigate,focusTotal}) {
+  const url=import.meta.env.VITE_SUPABASE_URL
+  const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  const configured=Boolean(url&&key)
+  let client,session,loading,busy=false,version=0,fetching=false,root,mode,activeId,person
+  let squads=[],members=[],items=[],profiles=[],ownProfile,inviteLink='',view='board',profileLoaded=false,photosLoadedAt=0
+  let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1)
+  let selectedDay=today()
+  let pendingInvite=''
+  try{pendingInvite=sessionStorage.getItem('peak.squad.invite')||''}catch{/* Session storage is optional. */}
+  const callback=()=>new URL(location.pathname+'#squad',location.origin).href
+  const safe=(value)=>escape(value??'')
+  const action=(name,label,attrs='')=>'<button type="button" class="btn line sm" data-squad-action="'+name+'" '+attrs+'>'+label+'</button>'
+  const heading=(title,description)=>'<div class="head"><div><h1>'+title+'</h1><p class="sub">'+description+'</p></div></div>'
+  const message=(text,kind='status')=>{
+    const field=root?.querySelector('[data-squad-status]')
+    if(field){field.dataset.kind=kind;field.textContent=text;}
+  }
+  const active=()=>squads.find(({id})=>id===activeId)
+  const isOwner=()=>active()?.owner_id===session?.user.id
+  function avatar(profile) {
+    if(photoSource.test(profile?.photo??''))return '<img class="squad-avatar" src="'+safe(profile.photo)+'" alt="">'
+    const initials=(profile?.display_name||'Squad member').trim().split(/\s+/).slice(0,2).map((word)=>Array.from(word)[0]).join('')
+    return '<span class="squad-avatar" aria-hidden="true">'+safe(initials.toUpperCase())+'</span>'
+  }
+  function account() {
+    return '<section class="card glass squad-auth"><h2>Sign in to Squad</h2><p class="muted">Your solo workspace stays in this browser.</p>'+
+      '<form data-squad-form="auth"><label>Email<input name="email" type="email" autocomplete="email" required></label>'+
+      '<label>Password<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>'+
+      '<div class="actions"><button class="btn primary" type="submit" value="signin">Sign in</button><button class="btn line" type="submit" value="signup">Create account</button>'+
+      action('google','Continue with Google')+'</div></form></section>'
+  }
+  function profileHTML() {
+    const user=person?profiles.find((entry)=>entry.user_id===person):ownProfile
+    if(person){
+      const role=person===active()?.owner_id?'Owner':'Member'
+      const online=user?.share_online&&user.last_seen&&Date.now()-Date.parse(user.last_seen)<25_000
+      return '<section class="card glass"><div class="card-head"><h2>'+safe(user?.display_name||'Squad member')+'</h2>'+avatar(user)+'</div>'+
+        '<p class="muted">'+role+(online?' · Active in Squad':'')+'</p>'+(user?.bio?'<p>'+safe(user.bio)+'</p>':'')+
+        (user?.focus_minutes!=null?'<p>'+user.focus_minutes+' shared focus minutes</p>':'')+action('back','Back to Squad')+'</section>'
+    }
+    return '<section class="card glass squad-auth"><div class="card-head"><h2>Your Squad profile</h2>'+avatar(user)+'</div>'+
+      '<form data-squad-form="profile"><label>Display name<input name="name" type="text" maxlength="60" value="'+safe(user?.display_name)+'" required></label>'+
+      '<label>Short bio<textarea name="bio" rows="3" maxlength="240">'+safe(user?.bio)+'</textarea></label>'+
+      '<label>Photo <small class="muted">PNG, JPEG or WebP up to 128 KB</small><input name="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
+      (user?.photo?'<label class="squad-checkbox"><input type="checkbox" name="removePhoto"> Remove current photo</label>':'')+
+      '<label class="squad-checkbox"><input type="checkbox" name="stats"'+(user?.focus_minutes!=null?' checked':'')+'> Share my total focus minutes</label>'+
+      '<label class="squad-checkbox"><input type="checkbox" name="online"'+(user?.share_online?' checked':'')+'> Show when I’m active in Squad</label>'+
+      '<div class="actions"><button type="submit" class="btn primary">Save profile</button>'+action('back','Back to Squad')+'</div></form></section>'
+  }
+  function panel() {
+    return '<div class="squad-layout"><section class="card glass squad-index"><div class="card-head"><h2>Your squads</h2>'+action('profile','Profile')+'</div>'+
+      '<div class="squad-list" data-squad-list></div><form data-squad-form="create"><label>New squad<input name="name" type="text" maxlength="80" required></label>'+
+      '<button class="btn line sm" type="submit">Create squad</button></form>'+
+      '<form data-squad-form="join"><label>Invite link or code<input name="invite" type="text" placeholder="Paste an invite" value="'+safe(pendingInvite)+'" required></label>'+
+      '<button class="btn line sm" type="submit">Join squad</button></form>'+action('signout','Sign out')+'</section>'+
+      '<section class="card glass squad-content"><div data-squad-content></div></section></div>'
+  }
+  function render() {
+    if(!root?.isConnected)return
+    const title=mode==='profile'?'Profile':'Squad'
+    root.innerHTML=heading(title,mode==='profile'?'Choose what your teammates can see.':'Plan and focus with your team.')+
+      '<p class="squad-status muted" data-squad-status role="status"></p>'+
+      (!configured?'<section class="card glass"><h2>Squad setup</h2><p class="muted">Add your Supabase project URL and publishable key to enable sign-in. The guest workspace is ready to use.</p><div class="actions"><a class="btn primary" href="#today">Open solo workspace</a></div></section>':
+        !client?'<section class="card glass"><p>Connecting to Squad…</p></section>':!session?account():mode==='profile'?profileHTML():panel())
+    if(mode==='squad'&&session)paint()
+  }
+  const rendered=new WeakMap()
+  function swap(element,html){
+    if(element&&rendered.get(element)!==html){element.innerHTML=html;rendered.set(element,html)}
+  }
+  function row(item){
+    const id=safe(item.id)
+    return '<li class="row squad-item"><div><strong>'+safe(item.title)+'</strong>'+
+      (item.scheduled_on?'<small class="muted"> '+dayLabel.format(new Date(item.scheduled_on+'T12:00'))+'</small>':'')+'</div><div class="actions">'+
+      stages.filter(([stage])=>stage!==item.stage).map(([stage,label])=>action('stage',label,'data-id="'+id+'" data-value="'+stage+'" aria-label="Move to '+label+'"')).join('')+
+      (isOwner()||item.created_by===session.user.id?action('delete','Remove','data-id="'+id+'"'):'')+'</div></li>'
+  }
+  function calendar() {
+    const year=calendarMonth.getFullYear(),month=calendarMonth.getMonth()
+    const count=new Date(year,month+1,0).getDate()
+    const prefix=(new Date(year,month,1).getDay()+6)%7
+    const cells=Array.from({length:count},(_,index)=>{
+      const date=new Date(year,month,index+1,12),day=normalize(date)
+      const planned=items.filter((item)=>item.scheduled_on===day).length
+      return action('day',String(index+1)+(planned?'<span class="squad-calendar-dot" aria-hidden="true"></span>':''),
+        'data-day="'+day+'" aria-label="'+safe(dayLabel.format(date)+', '+planned+' tasks')+'" aria-pressed="'+(day===selectedDay)+'"')
+    }).join('')
+    return '<div class="card-head"><h3>'+safe(monthLabel.format(calendarMonth))+'</h3><div class="actions">'+action('month','Previous month','data-delta="-1"')+action('month','Next month','data-delta="1"')+'</div></div>'+
+      '<div class="squad-calendar">'+['Mo','Tu','We','Th','Fr','Sa','Su'].map((day)=>'<span class="muted">'+day+'</span>').join('')+
+      '<span></span>'.repeat(prefix)+cells+'</div><h3>'+safe(dayLabel.format(new Date(selectedDay+'T12:00')))+'</h3>'+
+      '<ul class="rows">'+items.filter((item)=>item.scheduled_on===selectedDay).map(row).join('')+'</ul>'
+  }
+  function paint() {
+    if(!root?.isConnected||mode!=='squad'||!session)return
+    swap(root.querySelector('[data-squad-list]'),squads.map((squad)=>action('select',safe(squad.name),
+      'data-id="'+safe(squad.id)+'" aria-pressed="'+(squad.id===activeId)+'"')).join('')||'<p class="muted">Create or join a squad to get started.</p>')
+    const squad=active()
+    const host=root.querySelector('[data-squad-content]')
+    if(!squad){swap(host,'<p class="workspace-empty">Shared tasks, dates, and the group timer appear here.</p>');return}
+    if(host?.dataset.id!==squad.id){
+      host.dataset.id=squad.id
+      host.innerHTML='<div class="card-head"><h2>'+safe(squad.name)+'</h2><div class="actions">'+
+        action('leave','Leave squad')+'</div></div><div data-squad-members></div><div data-squad-timer></div>'+
+        '<div class="actions">'+action('view','Board','data-value="board"')+action('view','Calendar','data-value="calendar"')+'</div>'+
+        '<form data-squad-form="item"><label>Shared task<input name="title" type="text" maxlength="160" required></label>'+
+        '<button class="btn primary sm" type="submit" data-squad-add>Add task</button></form><div data-squad-items></div>'
+      rendered.delete(host)
+    }
+    swap(host.querySelector('[data-squad-members]'),'<div class="card-head"><h3>Members</h3>'+
+      (isOwner()?action('invite','Create invite link'):'')+'</div><div class="squad-avatars">'+members.map((member)=>{
+        const profile=profiles.find(({user_id})=>user_id===member.user_id)
+        const label=profile?.display_name||'Squad member'
+        return action('member',avatar(profile)+'<span>'+safe(label)+'</span>',
+          'data-id="'+safe(member.user_id)+'" aria-label="View profile for '+safe(label)+'"')
+      }).join('')+'</div>'+
+      (inviteLink&&isOwner()?'<div class="actions"><input aria-label="Invite link" readonly value="'+safe(inviteLink)+'">'+action('copy','Copy link')+'</div>':''))
+    swap(host.querySelector('[data-squad-timer]'),'<div class="card-head"><h3>Group focus</h3><span class="mono" data-group-clock></span>'+
+      (isOwner()?'<form data-squad-form="timer"><label>Minutes<input name="minutes" type="number" min="1" max="120" value="25" required></label>'+
+        '<div class="actions"><button type="submit" class="btn line sm">Start</button>'+action('stop','Stop')+'</div></form>':'')+'</div>')
+    for(const button of host.querySelectorAll('[data-squad-action="view"]'))button.setAttribute('aria-pressed',String(button.dataset.value===view))
+    host.querySelector('[data-squad-add]').textContent=view==='calendar'?'Add to selected day':'Add task'
+    swap(host.querySelector('[data-squad-items]'),view==='calendar'?calendar():'<div class="squad-board">'+stages.map(([stage,title])=>
+      '<section><h3>'+title+'</h3><ul class="rows">'+items.filter((item)=>item.stage===stage).map(row).join('')+'</ul></section>').join('')+'</div>')
+    clock()
+  }
+  function clock(){
+    const target=root?.querySelector('[data-group-clock]')
+    if(!target)return
+    const end=active()?.timer_ends_at
+    const seconds=Math.max(0,Math.ceil((Date.parse(end)-Date.now())/1000))
+    const label=!end?'Ready':seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Complete'
+    if(target.textContent!==label)target.textContent=label
+  }
+  async function refresh(force=false, propagate=false) {
+    if(!session||!root?.isConnected||(!force&&fetching))return
+    const run=++version
+    const userId=session.user.id
+    fetching=true
+    try{
+      const [nextSquads,profile]=await Promise.all([
+        client.from('peak_squads').select('id,name,owner_id,timer_ends_at').order('name').then(response),
+        force||!profileLoaded?client.from('peak_profiles').select('*').eq('user_id',userId).maybeSingle().then(response):ownProfile,
+      ])
+      if(run!==version||!root?.isConnected)return
+      const changed=!nextSquads.some(({id})=>id===activeId)
+      squads=nextSquads;ownProfile=profile;profileLoaded=true
+      if(changed){activeId=squads[0]?.id;inviteLink='';members=[];items=[];profiles=[];photosLoadedAt=0}
+      if(activeId){
+        const [roster,tasks]=await Promise.all([
+          client.from('peak_squad_members').select('user_id').eq('squad_id',activeId).then(response),
+          client.from('peak_squad_items').select('*').eq('squad_id',activeId).order('created_at').then(response),
+        ])
+        if(run!==version||!root?.isConnected)return
+        const ids=roster.map(({user_id})=>user_id)
+        const loadPhotos=force||Date.now()-photosLoadedAt>60_000||ids.some((id)=>!members.some((member)=>member.user_id===id))
+        const fields=loadPhotos?'*':'user_id,display_name,bio,focus_minutes,share_online,last_seen'
+        const details=ids.length?response(await client.from('peak_profiles').select(fields).in('user_id',ids)):[]
+        if(run!==version||!root?.isConnected)return
+        if(loadPhotos)photosLoadedAt=Date.now()
+        members=roster;items=tasks
+        profiles=loadPhotos?details:details.map((entry)=>({...entry,photo:profiles.find((profile)=>profile.user_id===entry.user_id)?.photo}))
+        if(person&&!roster.some(({user_id})=>user_id===person))person=null
+      }
+      if(ownProfile?.share_online&&mode==='squad'&&!document.hidden){
+        void client.from('peak_profiles').update({last_seen:new Date().toISOString()}).eq('user_id',userId).then(()=>{})
+      }
+      if(mode==='squad')paint()
+      else if(force)render()
+    }catch(error){
+      if(propagate)throw error
+      if(run===version)message(error.message||'Could not load Squad. Check the connection and try again.','error')
+    }finally{if(run===version)fetching=false}
+  }
+  let tick=0
+  setInterval(()=>{
+    if(!root?.isConnected||root.hidden||document.hidden)return
+    clock()
+    if(++tick%6===0&&mode==='squad'&&!busy)void refresh()
+  },1000)
+  async function connect() {
+    try{
+      const {createClient}=await import('@supabase/supabase-js')
+      client=createClient(url,key,{auth:{flowType:'pkce'}})
+      client.auth.onAuthStateChange((event,next)=>{
+        if(session?.user.id===next?.user.id&&event!=='INITIAL_SESSION'){session=next;return}
+        session=next
+        version++;fetching=false;squads=[];members=[];items=[];profiles=[];ownProfile=null;activeId=null;person=null;inviteLink='';profileLoaded=false;photosLoadedAt=0
+        queueMicrotask(()=>{render();if(session)void refresh(true)})
+      })
+    }catch(error){message(error.message||'Could not start Supabase.','error')}
+  }
+  function withView(page, nextMode, hash){
+    root=page.querySelector('[data-squad-view]')
+    mode=nextMode
+    if(!root)return
+    const invite=new URLSearchParams(hash.split('?')[1]).get('invite')
+    if(invite&&uuid.test(invite)){
+      pendingInvite=invite
+      try{sessionStorage.setItem('peak.squad.invite',invite)}catch{/* Sign-in can still proceed. */}
+    }
+    render()
+    if(!configured)return
+    if(!loading)loading=connect()
+    else if(session)void refresh(true)
+  }
+  async function photo(file){
+    if(!file?.size)return null
+    if(file.size>131072||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('Choose a PNG, JPEG, or WebP image up to 128 KB.')
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader()
+      reader.onload=()=>resolve(reader.result)
+      reader.onerror=()=>reject(Error('Could not read the photo.'))
+      reader.readAsDataURL(file)
+    })
+  }
+  async function run(work,success='Saved.'){
+    if(busy||!client)return
+    busy=true
+    const oldRoot=root
+    oldRoot.setAttribute('aria-busy','true')
+    message('Working…')
+    try{await work();message(success);cue('success')}
+    catch(error){message(error.message||'Unable to complete that action.','error');cue('error')}
+    finally{busy=false;oldRoot.removeAttribute('aria-busy')}
+  }
+  document.addEventListener('submit',(event)=>{
+    const form=event.target.closest('[data-squad-form]')
+    if(!form||!root?.contains(form))return
+    event.preventDefault()
+    const fields=new FormData(form)
+    const name=form.dataset.squadForm
+    void run(async()=>{
+      if(name==='auth'){
+        const credentials={email:fields.get('email').trim(),password:fields.get('password')}
+        if(event.submitter?.value==='signup'){
+          const data=response(await client.auth.signUp({...credentials,options:{emailRedirectTo:callback()}}))
+          if(!data.session){message('Check your email to confirm your account.');return}
+        }else response(await client.auth.signInWithPassword(credentials))
+        return
+      }
+      if(name==='create')activeId=response(await client.rpc('peak_create_squad',{squad_name:fields.get('name').trim()}))
+      if(name==='join'){
+        const text=fields.get('invite').trim()
+        const invite=text.includes('?')?new URLSearchParams(text.split('?')[1]).get('invite'):text
+        if(!uuid.test(invite??''))throw Error('Paste a valid Squad invite link or code.')
+        activeId=response(await client.rpc('peak_join',{invite}))
+        pendingInvite=''
+        try{sessionStorage.removeItem('peak.squad.invite')}catch{/* Optional storage. */}
+      }
+      if(name==='item')response(await client.from('peak_squad_items').insert({
+        squad_id:activeId,title:fields.get('title').trim(),scheduled_on:view==='calendar'?selectedDay:null,
+      }))
+      if(name==='timer')response(await client.rpc('peak_group_timer',{squad:activeId,minutes:+fields.get('minutes')}))
+      if(name==='profile'){
+        const shareOnline=fields.has('online')
+        const image=await photo(fields.get('photo'))
+        response(await client.from('peak_profiles').upsert({
+          user_id:session.user.id,display_name:fields.get('name').trim(),bio:fields.get('bio').trim(),
+          photo:image??(fields.has('removePhoto')?null:ownProfile?.photo??null),
+          focus_minutes:fields.has('stats')?focusTotal():null,
+          share_online:shareOnline,last_seen:shareOnline?new Date().toISOString():null,
+        }))
+      }
+      if(['create','join','item'].includes(name))form.reset()
+      await refresh(true,true)
+    },name==='auth'&&event.submitter?.value==='signup'?'Check your email for a confirmation link.':'Saved.')
+  })
+  document.addEventListener('click',(event)=>{
+    const button=event.target.closest('[data-squad-action]')
+    if(!button||!root?.contains(button))return
+    const {squadAction:action,id,value,delta,day}=button.dataset
+    if(action==='profile'||action==='member'||action==='back'){
+      person=action==='member'&&id!==session?.user.id?id:null
+      navigate(action==='back'?'squad':'profile');cue('tap');return
+    }
+    if(action==='view'||action==='month'||action==='day'){
+      if(action==='view')view=value
+      if(action==='day')selectedDay=day
+      if(action==='month')calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+Number(delta),1)
+      paint();cue('select');return
+    }
+    if(action==='select'){
+      activeId=id;inviteLink='';members=[];items=[];profiles=[];photosLoadedAt=0;paint();void refresh(true);cue('select');return
+    }
+    if(action==='leave'&&button.dataset.confirm!=='yes'){
+      button.dataset.confirm='yes';
+      button.textContent='Confirm leave';
+      message('Leaving gives ownership to the next member. An empty squad is removed.');
+      cue('warning');return;
+    }
+    void run(async()=>{
+      if(action==='google')response(await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:callback()}}))
+      if(action==='signout')response(await client.auth.signOut())
+      if(action==='invite'){
+        const invite=response(await client.rpc('peak_invite',{squad:activeId}))
+        inviteLink=callback()+'?invite='+invite;paint()
+      }
+      if(action==='copy')await navigator.clipboard.writeText(inviteLink)
+      if(action==='leave'){
+        response(await client.rpc('peak_leave',{squad:activeId}))
+      }
+      if(action==='stage')response(await client.from('peak_squad_items').update({stage:value}).eq('squad_id',activeId).eq('id',id).select('id').single())
+      if(action==='delete')response(await client.from('peak_squad_items').delete().eq('squad_id',activeId).eq('id',id).select('id').single())
+      if(action==='stop')response(await client.rpc('peak_group_timer',{squad:activeId,minutes:0}))
+      if(!['copy','invite','google'].includes(action))await refresh(true,true)
+    },action==='copy'?'Invite copied.':'Saved.')
+  })
+  withView.showOwnProfile=()=>{person=null}
+  return withView
+}

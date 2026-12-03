@@ -170,7 +170,7 @@ async function finishTake() {
   }
   return audio
 }
-async function move(tx,ty) {
+async function move(tx,ty,held=false) {
   const sx=x,sy=y
   const started=performance.now()
   const duration=Math.max(265,Math.min(560,Math.hypot(tx-sx,ty-sy)*0.58))
@@ -181,7 +181,7 @@ async function move(tx,ty) {
     const eased=progress*progress*(3-2*progress)
     x=sx+(tx-sx)*eased
     y=sy+(ty-sy)*eased
-    await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y})
+    await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,buttons:held?1:0})
     if(progress<1)await delay(10)
   }
   span.end=Date.now()/1000-epoch
@@ -225,14 +225,24 @@ async function typeText(words) {
     await delay(ch==='\n'?155:ch===' '?85:46+((charIndex++*17)%31))
   }
 }
-async function typeTime(value='0930a') {
-  for (const character of value) {
-    const digit=character!=='a'
-    const key={key:character,code:digit?'Digit'+character:'KeyA',windowsVirtualKeyCode:digit?character.charCodeAt(0):65}
-    await send('Input.dispatchKeyEvent',{type:'keyDown',...key,text:character,unmodifiedText:character})
-    await send('Input.dispatchKeyEvent',{type:'keyUp',...key})
-    await delay(125)
+async function dragBy(selector, distance) {
+  let start=await target(selector)
+  if(!start.visible||start.y+distance>viewport.height-8||start.y+distance<8){
+    await evaluate('document.querySelector('+JSON.stringify(selector)+').scrollIntoView({block:"center",behavior:"smooth"})')
+    await hold(.48)
+    start=await target(selector)
   }
+  await move(start.x,start.y)
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1})
+  await move(start.x,start.y+distance,true)
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',buttons:0,clickCount:1})
+  await hold(.56)
+}
+async function chooseTime(id, minute, drag=false) {
+  await press('#'+id+'-picker',.4)
+  if(drag)await dragBy('[data-wheel=minute] [aria-selected=true]',-36*minute)
+  else await press('[data-wheel=minute] [data-value="'+minute+'"]',.4)
+  await press('#overlay [data-act=apply-time]',.45)
 }
 try {
   await send('Runtime.enable')
@@ -257,7 +267,10 @@ try {
   await move(float.x+65,float.y-42)
   await move(float.x-10,float.y+24)
   await hold(0.6)
-  await press('.hero .ctas a.primary',0.85)
+  await caption('Navigate Peak  /  Jump to Features or Guide, or go straight to the workspace.')
+  await press('.pill-nav a[href="#features"]',0.75)
+  await press('.pill-nav a[href="#guide"]',0.75)
+  await press('.pill-nav a[href="#app"]',0.85)
   await until(()=>evaluate("!!document.querySelector('[data-act=focus-add]')"))
   await caption('Today  /  Plan your day around the time you have.')
   await hold(1.35)
@@ -283,6 +296,17 @@ try {
   await typeText(['Read adviser feedback'])
   await hold(0.52)
   await press('[data-form=edit] button[type=submit]',0.5)
+
+  await caption('Reorder tasks  /  Drag a handle to move a task. The arrow buttons also work.')
+  await press('#addin',0.25)
+  await typeText(['Check references 15m light'])
+  await press('[data-form=add] button[type=submit]',0.65)
+  const rowDistance=await evaluate(`(()=>{
+    const [first,second]=document.querySelectorAll('.t-reorder-item')
+    return second.offsetTop-first.offsetTop
+  })()`)
+  await dragBy('.t-reorder-item:first-child [data-reorder-handle]',rowDistance)
+  assert.match(await evaluate("document.querySelector('.t-reorder-item .ttl').textContent"),/Check references/)
 
   await caption('Notes  /  Create a standalone note. Peak saves as you write.')
   await press('#side [data-v=notes]',0.55)
@@ -317,9 +341,9 @@ try {
   await press('#slot-task-trigger',0.36)
   await press('#slot-task-options button:last-child',0.4)
   assert.match(await evaluate("document.getElementById('slot-task-trigger').textContent"),/Send the revised outline/)
-  await press('#slot-time',0.25,15)
-  await typeTime()
-  assert.equal(await evaluate("document.getElementById('slot-time').value"),'09:30')
+  await caption('Choose a time  /  Drag the time wheel and confirm the hour and minute.')
+  await chooseTime('slot-time',4,true)
+  assert.equal(await evaluate("document.getElementById('slot-time').value"),'09:04')
   await hold(0.45)
   await press('[data-form=schedule] button[type=submit]',0.95)
   assert.ok(await evaluate("!!document.querySelector('[data-act=unschedule]')"))
@@ -369,14 +393,14 @@ try {
     if(await evaluate('document.querySelector('+JSON.stringify(selector)+').getAttribute("aria-selected")==="false"'))await press(selector,0.42)
   }
   await press('#overlay [data-act=apply-date]',0.42)
-  await press('#session-start',0.22,15)
-  await typeTime('0915a')
-  await press('#session-end',0.22,15)
-  await typeTime('0945a')
+  await chooseTime('session-start',15)
+  await chooseTime('session-end',15)
   await press('[data-form=manual-focus] button[type=submit]',0.7)
   assert.match(await evaluate("document.getElementById('history-results').textContent"),/Read source articles/)
   await press('#history-source-trigger',0.45)
   await press('#history-source-options [data-value=manual]',0.65)
+  await caption('Focus calendar  /  Pick a day in the last 16 weeks to see your logged focus.')
+  await press('.heat-grid button[data-level="3"]',1.1)
   await caption('Settings  /  Adjust timers, appearance, and sound. Export a backup any time.')
   await press('#side [data-act=settings]',0.85)
   await press('#overlay [data-act=theme]',0.85)

@@ -30,6 +30,17 @@
 .t-check[aria-checked="true"] svg path,.note-check input:checked+.t-check svg path { stroke-dashoffset:0; }
 @media (prefers-reduced-motion: no-preference) {
   .t-route-enter { animation: t-route-reveal var(--panel-open-dur) var(--acc-ease) backwards; }
+  .page.t-route-enter > :is(.head,.today-grid,.cols,.notes-layout),
+  .block.t-route-enter :is(.feat,.guide-start,.guide-lessons,.comparison-wrap) {
+    animation:t-route-reveal var(--panel-open-dur) var(--acc-ease) backwards;
+    animation-delay:var(--route-delay,55ms);
+  }
+  .block.t-route-enter .feat:nth-child(2n){--route-delay:100ms}
+  .block.t-route-enter .feat:nth-child(3n){--route-delay:145ms}
+  .ctas .btn svg:last-child,.feat .ico svg{transition:translate var(--peak-quick) var(--acc-ease)}
+  .ctas .btn:hover svg:last-child,.ctas .btn:focus-visible svg:last-child{translate:3px 0}
+  .feat:hover .ico svg{translate:0 -3px}
+  .navbtn[aria-current]{animation:t-route-marker var(--peak-quick) var(--acc-ease) backwards}
   .mobile-menu:not([hidden]) { animation:t-route-reveal var(--peak-quick) var(--acc-ease); }
   /* Modal open/close adapted to native dialog and its focus restoration. */
   .overlay { opacity:0;pointer-events:none;transition:opacity var(--modal-close-dur) var(--acc-ease),display var(--modal-close-dur) allow-discrete,overlay var(--modal-close-dur) allow-discrete; }
@@ -69,6 +80,11 @@
   from { opacity: .58; translate: 0 var(--panel-translate-y); filter: blur(var(--panel-blur)); }
   to { opacity: 1; translate: 0 0; filter: blur(0); }
 }
+@keyframes t-route-marker { from { box-shadow:inset 0 0 var(--fg); } to { box-shadow:inset 3px 0 var(--fg); } }
+.navbtn[aria-current]{box-shadow:inset 3px 0 var(--fg)}
+.side:has(>.t-tabs-pill:not([hidden])) .navbtn[aria-current]{background:transparent}
+.side>.t-tabs-pill,.pill-nav>.t-tabs-pill{position:absolute;inset:0 auto auto 0;border-radius:12px;background:var(--chip);pointer-events:none}
+.side:has(>.t-tabs-pill)>.navbtn,.pill-nav:has(>.t-tabs-pill)>.link{position:relative;z-index:1}
 @keyframes t-check-draw { from { stroke-dashoffset:var(--check-len); } to { stroke-dashoffset:0; } }
 @keyframes t-float-reveal {
   from { opacity: .42; filter: blur(8px); }
@@ -202,7 +218,7 @@
 /* Apply the accordion motion tokens to native HTML disclosures as well. */
 @supports selector(details::details-content) {
   @media (prefers-reduced-motion: no-preference) {
-    :is(.guide-lessons details, .note-toggle)::details-content {
+    :is(.guide-lessons details, .peak-faq details, .note-toggle)::details-content {
       block-size: 0;
       overflow: clip;
       opacity: 0;
@@ -210,12 +226,20 @@
       transition: block-size var(--acc-collapse) var(--acc-ease),
         opacity var(--acc-collapse) var(--acc-ease), content-visibility var(--acc-collapse) allow-discrete;
     }
-    :is(.guide-lessons details, .note-toggle)[open]::details-content {
+    :is(.guide-lessons details, .peak-faq details, .note-toggle)[open]::details-content {
       block-size: auto;
       opacity: 1;
       transition-duration: var(--acc-expand);
     }
   }
+}
+
+/* Avatar group hover uses a short lift on fine pointers. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .squad-avatars .squad-avatar{transition:transform var(--peak-quick) var(--acc-ease)}
+  .squad-avatars button:hover .squad-avatar{transform:translateY(-3px) scale(1.08)}
+  .squad-avatars button:has(+button:hover) .squad-avatar,
+  .squad-avatars button:hover+button .squad-avatar{transform:translateY(-2px)}
 }
 
 /* BeUI Text Reveal adapted to native CSS. https://beui.dev/components/motion/text-animation */
@@ -319,4 +343,69 @@
   .t-toggle-thumb, .t-input { animation: none !important; }
   .t-clear-layer { display: none; }
   .t-clear.is-clearing input::placeholder { color: var(--muted); }
+}
+
+/* To-do reorder from https://transitions.dev/ */
+:root {
+  --reorder-shift: 220ms;
+  --reorder-lift-dur: 180ms;
+  --reorder-drop: 260ms;
+  --reorder-lift: 1.02;
+  --reorder-tilt: 0.6deg;
+  --reorder-gap: 6px;
+  --reorder-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --reorder-drop-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.t-reorder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--reorder-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Positioned, or the z-index below is ignored and a row dragged
+   downwards passes behind its later siblings. */
+.t-reorder-item {
+  position: relative;
+  z-index: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transform: translateY(0) scale(1) rotate(0deg);
+  transition:
+    transform var(--reorder-shift) var(--reorder-ease),
+    box-shadow var(--reorder-lift-dur) var(--reorder-ease);
+  will-change: transform;
+}
+/* The row under the pointer is off the flow's clock entirely, so it
+   tracks the finger 1:1 instead of easing behind it. */
+.t-reorder-item.is-dragging {
+  z-index: 2;
+  cursor: grabbing;
+  transform:
+    translateY(var(--dy, 0px))
+    scale(var(--reorder-lift))
+    rotate(var(--reorder-tilt));
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  transition: box-shadow var(--reorder-lift-dur) var(--reorder-ease);
+}
+.t-reorder-item.is-settling {
+  z-index: 2;
+  animation: t-reorder-land var(--reorder-drop) var(--reorder-drop-ease) forwards;
+}
+@keyframes t-reorder-land {
+  from {
+    transform:
+      translateY(var(--dy, 0px))
+      scale(var(--reorder-lift))
+      rotate(var(--reorder-tilt));
+  }
+  to { transform: translateY(var(--rest, 0px)) scale(1) rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-reorder-item { transition: none !important; animation: none !important; }
 }

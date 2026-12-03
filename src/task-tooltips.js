@@ -1,11 +1,11 @@
-export function setupTaskTooltips(page) {
+export function setupTaskTooltips(scope = document) {
   const tip = document.createElement('div')
   tip.className = 't-tt task-tooltip'
   tip.setAttribute('aria-hidden', 'true')
   document.body.append(tip)
 
   let activeButton
-  const trigger = (element) => element.closest('button[data-tooltip]:not(:disabled)')
+  const trigger = (element) => element.closest('[data-tooltip],a.brand[aria-label],button:is(.icon-btn,.tool,.t-toggle,.note-format,.cb)[aria-label]')
 
   function hide() {
     activeButton = null
@@ -13,9 +13,12 @@ export function setupTaskTooltips(page) {
   }
 
   function show(button) {
-    if (button === activeButton) return
+    if (button === activeButton || button.disabled) return
     activeButton = button
-    tip.textContent = button.dataset.tooltip
+    tip.textContent = button.dataset.tooltip || button.title || button.getAttribute('aria-label')
+    button.removeAttribute('title')
+    const container = button.closest('dialog[open]') || document.body
+    if(tip.parentElement!==container)container.append(tip)
     const bounds = button.getBoundingClientRect()
     const { offsetWidth: width, offsetHeight: height } = tip
     const center = bounds.left + (bounds.width - width) / 2
@@ -26,20 +29,20 @@ export function setupTaskTooltips(page) {
     tip.dataset.show = 'true'
   }
 
-  page.addEventListener('pointermove', (event) => {
+  scope.addEventListener('pointermove', (event) => {
     const button = trigger(event.target)
     if (event.pointerType !== 'touch' && button) show(button)
   })
-  page.addEventListener('pointerout', (event) => {
+  scope.addEventListener('pointerout', (event) => {
     if (activeButton && activeButton.contains(event.target) && !activeButton.contains(event.relatedTarget) &&
         !activeButton.matches(':focus-visible')) hide()
   })
-  page.addEventListener('focusin', (event) => {
+  scope.addEventListener('focusin', (event) => {
     const button = trigger(event.target)
     if (button?.matches(':focus-visible')) show(button)
   })
-  page.addEventListener('focusout', hide)
-  page.addEventListener('keydown', (event) => {
+  scope.addEventListener('focusout', hide)
+  scope.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') hide()
   })
   document.addEventListener('click', hide, true)

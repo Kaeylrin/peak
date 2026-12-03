@@ -51,7 +51,11 @@ export function dissolveInput(input, text, scrollLeft = 0) {
   const field = input.closest('.t-clear')
   const style = getComputedStyle(field)
   const token = (name) => style.getPropertyValue(name).trim()
-  const duration = (name) => parseFloat(token(name))
+  const duration = (name) => {
+    const value = token(name)
+    const parsed = parseFloat(value)
+    return Number.isFinite(parsed) ? Math.max(0, parsed * (value.endsWith('ms') ? 1 : 1000)) : 0
+  }
   const layer = document.createElement('div')
   layer.className = 't-clear-layer'
   layer.setAttribute('aria-hidden', 'true')
@@ -70,7 +74,7 @@ export function dissolveInput(input, text, scrollLeft = 0) {
     placeholder.animate([{ opacity: 0, filter: blur, translate: '0 -' + token('--clear-in-fly') }, { opacity: 1 }],
       { duration: duration('--clear-in-dur'), easing: token('--clear-in-ease'), fill: 'both' }),
     glow.animate([{ opacity: 0 }, { opacity: Number(token('--glow-opacity')), offset: Number(token('--glow-peak-at')) }, { opacity: 0 }],
-      { duration: duration('--clear-dur') - duration('--glow-delay'), delay: duration('--glow-delay') }),
+      { duration: Math.max(0, duration('--clear-dur') - duration('--glow-delay')), delay: duration('--glow-delay') }),
   ]
   const cleanup = () => {
     if (effects.get(input) !== cleanup) return

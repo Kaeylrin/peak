@@ -63,6 +63,7 @@
       <a class="link" href="#features">Features</a>
       <a class="link guide-link" href="#guide">Guide</a>
       <a class="link" href="#why">Why Peak</a>
+      <a class="link" href="#squad">Squad</a>
       <button class="icon-btn" type="button" data-act="theme" aria-label="Appearance" title="Appearance"><span class="t-icon-swap" data-state="b"><span class="t-icon" data-icon="a"><i data-ic="sun" data-s="18"></i></span><span class="t-icon" data-icon="b"><i data-ic="moon" data-s="18"></i></span></span></button>
       <button class="icon-btn" type="button" data-act="mute-all" aria-pressed="false" aria-label="Mute all sound effects"><span class="t-icon-swap" data-state="a"><span class="t-icon" data-icon="a"><i data-ic="volume" data-s="19"></i></span><span class="t-icon" data-icon="b"><i data-ic="mute" data-s="19"></i></span></span></button>
       <a class="btn dark" href="#app">Open Peak</a>
@@ -71,6 +72,7 @@
         <a class="navbtn" href="#features">Features</a>
         <a class="navbtn" href="#guide">Guide</a>
         <a class="navbtn" href="#why">Why Peak</a>
+        <a class="navbtn" href="#squad">Squad</a>
         <a class="navbtn" href="#app">Open Peak</a>
       </div>
     </nav>
@@ -108,7 +110,7 @@
   </section>
 
   <main class="wrap">
-    <section class="block" id="features" aria-labelledby="f">
+    <section class="block" id="features" tabindex="-1" aria-labelledby="f">
       <div class="kicker">One loop, every day</div>
       <h2 id="f">Plan it. Focus on it. Look back at it.</h2>
       <div class="features">
@@ -135,26 +137,26 @@
           <div class="actions"><a class="btn primary" href="#today">Open Today</a></div>
         </article>
         <figure class="guide-video glass">
-          <video controls playsinline preload="metadata" width="1920" height="1080" aria-label="Screen recording of the Peak workspace">
+          <video controls playsinline preload="metadata" poster="%BASE_URL%guide/peak-walkthrough-poster.jpg" width="1920" height="1080" aria-label="Screen recording of the Peak workspace">
             <source src="%BASE_URL%guide/peak-walkthrough.mp4?v=review-history" type="video/mp4">
             <a href="%BASE_URL%guide/peak-walkthrough.mp4?v=review-history">Download the walkthrough</a>
           </video>
         </figure>
       </div>
       <div class="guide-lessons">
-        <details class="glass" open>
+        <details class="glass" name="peak-guide" open>
           <summary>Today, Backlog, and task weights</summary>
           <ol>
             <li>Add work you want to tackle now in <strong>Today</strong>. Save ideas, errands, and future work in <strong>Backlog</strong>.</li>
             <li>Enter an estimate or type it at the end of the task name. <strong>Auto</strong> uses Light under 30 minutes, Medium from 30 to 59 minutes, and Heavy at 60 minutes or more. Select the meter beside a task to change its weight. One bar is Light, two are Medium, and three are Heavy. Use <strong>Edit</strong> for the full task details.</li>
-            <li>Search <strong>Backlog</strong> by task name or filter by weight. Use <strong>Add to today</strong> to pull a task into your plan. Check <strong>Today’s capacity</strong> before adding more.</li>
+            <li>Search <strong>Backlog</strong> by task name or filter by weight. Use <strong>Add to today</strong> to pull a task into your plan. Drag a handle or use the arrow buttons to reorder Today’s tasks.</li>
           </ol>
         </details>
-        <details class="glass">
+        <details class="glass" name="peak-guide">
           <summary>Clock Speed and Throttle</summary>
           <p>In Today, move the <strong>Clock Speed</strong> slider to your current energy. <strong>Next up</strong> suggests a task that fits. At levels 1–2, <strong>Throttle</strong> shows up to three Light tasks. Select <strong>Show full plan</strong> whenever you want the whole list.</p>
         </details>
-        <details class="glass">
+        <details class="glass" name="peak-guide">
           <summary>Focus timers, Cooldown, and Focus Music</summary>
           <ol>
             <li>Start a timer from <strong>Next up</strong> or a task’s play button. Choose a longer session or <strong>Just 10 minutes</strong>.</li>
@@ -162,27 +164,27 @@
             <li>Record whether you finished the task or made progress. Take or skip the cooldown, then check in again. Press Play in <strong>Focus Music</strong> on Today or beside the timer for optional background music.</li>
           </ol>
         </details>
-        <details class="glass">
+        <details class="glass" name="peak-guide">
           <summary>Pipeline and Energy Map</summary>
           <ol>
             <li>Open <strong>Pipeline</strong> to see tasks across <strong>Queue</strong>, <strong>In focus</strong>, <strong>Cooldown</strong>, and <strong>Done</strong>. Minimize the timer to see its current stage and open it again from that card.</li>
-            <li>In <strong>Energy Map</strong>, open the date wheel, choose a day, and select <strong>Use date</strong>. Pick a task and time, or use <strong>Suggest a time</strong> after you have enough check-ins. A Heavy task gets a warning when the selected hour is usually low-energy.</li>
+            <li>In <strong>Energy Map</strong>, drag or scroll the date and time wheels to choose your slot. You can also use the arrow keys. Choose a task, or use <strong>Suggest a time</strong> when you have enough check-ins.</li>
             <li>Choose <strong>Schedule</strong> to put it on that date. Choose <strong>Unschedule</strong> to return it to Backlog.</li>
           </ol>
         </details>
-        <details class="glass">
+        <details class="glass" name="peak-guide">
           <summary>Notes, Quick Capture, and habit tracking</summary>
           <p>Open <strong>Notes</strong> in the workspace menu and choose <strong>New note</strong>. Add a title or write your note to save it automatically. Use <strong>Search notes</strong> to find a title or a phrase you wrote.</p>
           <p>Select <strong>Edit</strong> beside a task to write notes that stay with that task. Both editors have direct buttons for text styles, headings, and lists. Tick to-do items and expand toggle lists in the preview. Recorded session notes appear in <strong>Review</strong>.</p>
           <p>Open <strong>Quick Capture</strong> in Today or Backlog to jot down an idea. It appears in <strong>Notes</strong>, and you can turn it into a task from Quick Capture.</p>
           <p>In <strong>Today → Daily habits</strong>, add a repeatable action such as “Walk for 10 minutes.” Tick it once you’ve done it. Peak tracks consecutive days.</p>
         </details>
-        <details class="glass">
+        <details class="glass" name="peak-guide">
           <summary>End your day and review your week</summary>
           <p>Choose <strong>End day</strong> in Today. Write a short reflection and choose whether unfinished tasks carry over or return to Backlog. In <strong>Review</strong>, see your all-time totals, monthly focus, and weekly patterns.</p>
-          <p>Filter <strong>Session history</strong> by date range or by timer and manual sessions. Choose <strong>Log past focus</strong> to record completed time from outside Peak.</p>
+          <p>Choose a day in the <strong>Focus calendar</strong> to see its logged time. Filter <strong>Session history</strong> by date or source. Choose <strong>Log past focus</strong> to record completed time using the date and time wheels.</p>
         </details>
-        <details class="glass">
+        <details class="glass" name="peak-guide">
           <summary>Appearance, sounds, and backups</summary>
           <p>Use <strong>Appearance</strong> to switch themes. In <strong>Settings</strong>, change focus length, break length, daily capacity, timer alerts, and Bubble sound effects. The <kbd>N</kbd> shortcut opens the task field and <kbd>F</kbd> starts the suggested task when available.</p>
           <p>Choose <strong>Export backup</strong> to download your workspace. <strong>Restore backup</strong> replaces the current workspace after confirmation. <strong>Delete all my data</strong> clears the workspace after a second click.</p>
@@ -190,7 +192,7 @@
       </div>
     </section>
 
-    <section class="block" id="why" aria-labelledby="c">
+    <section class="block" id="why" tabindex="-1" aria-labelledby="c">
       <div class="kicker">Why Peak</div>
       <h2 id="c">Make a plan that fits the day you have.</h2>
       <div class="features">
@@ -209,6 +211,39 @@
             <tr><th scope="row"><a href="https://loophabits.org/" target="_blank" rel="noopener noreferrer">Loop Habit Tracker</a></th><td>Build habits with reminders, charts, and statistics.</td><td>Check off daily habits and see your streaks beside today’s tasks.</td></tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="workspace-modes">
+      <h2 id="workspace-modes">Plan alone or work together.</h2>
+      <p class="subtext">Keep your own workspace on this device and sign in when you use Squad.</p>
+      <div class="workspace-modes">
+        <article class="card glass">
+          <h3>Solo workspace</h3><p>Plan tasks, track focus, and write notes in this browser.</p>
+          <ul><li>Open Peak without an account</li><li>Export and restore a local backup</li></ul>
+          <a class="btn primary" href="#today">Open solo workspace <i data-ic="arrow" data-s="16"></i></a>
+        </article>
+        <article class="card glass">
+          <h3>Squad workspace</h3><p>Use a configured Supabase project to sign in and share work with invited teammates.</p>
+          <ul><li>Shared board, calendar, and group timer</li><li>Member profiles with optional focus stats</li></ul>
+          <a class="btn line" href="#squad">Open Squad <i data-ic="arrow" data-s="16"></i></a>
+        </article>
+      </div>
+      <div class="comparison-wrap glass mode-compare"><table><caption class="sr">Compare Solo and Squad</caption>
+        <thead><tr><th scope="col">Workspace</th><th scope="col">Sign-in</th><th scope="col">Where data lives</th></tr></thead>
+        <tbody><tr><th scope="row">Solo</th><td>None required</td><td>This browser</td></tr>
+        <tr><th scope="row">Squad</th><td>Required</td><td>The configured Supabase project</td></tr></tbody>
+      </table></div>
+    </section>
+
+    <section class="block" aria-labelledby="peak-questions">
+      <h2 id="peak-questions">Common questions</h2>
+      <div class="peak-faq glass">
+        <details name="peak-questions"><summary>Can I use Peak without an account?</summary><p>Yes. Open Peak to use the full solo workspace and save your work in this browser.</p></details>
+        <details name="peak-questions"><summary>What does Squad share?</summary><p>Squad members can see the shared tasks, scheduled dates, team timer, and the profile information you choose to share.</p></details>
+        <details name="peak-questions"><summary>How do I start or join a squad?</summary><p>Open Squad and sign in. Create a squad to make an invite link, or paste an invite you received and choose Join squad. Use Profile to choose what teammates see.</p></details>
+        <details name="peak-questions"><summary>Can I keep a copy of my solo work?</summary><p>Use Export backup in Settings to download a copy. Restore backup can load it in another browser.</p></details>
+        <details name="peak-questions"><summary>What happens to unfinished tasks?</summary><p>At the end of the day, choose whether to keep them for tomorrow or move them to Backlog.</p></details>
       </div>
     </section>
 

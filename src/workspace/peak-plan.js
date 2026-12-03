@@ -66,8 +66,9 @@ export function parsePeakBackup(raw) {
       !isObject(state.settings) || ![15, 25, 50, 90].includes(state.settings.focus) ||
       ![5, 10, 15].includes(state.settings.brk) ||
       ![120, 180, 240, 300, 360, 420, 480, 600].includes(state.settings.capacity) ||
-      !isBoolean(state.settings.sound) || !optional(state.settings.effects, isBoolean) || !isBoolean(state.sample) ||
-      !['today', 'backlog', 'notes', 'review', 'pipeline', 'energy-map'].includes(state.view) ||
+      !isBoolean(state.settings.sound) || !optional(state.settings.effects, isBoolean) ||
+      !optional(state.settings.volume, (value) => Number.isInteger(value) && value >= 0 && value <= 100) || !isBoolean(state.sample) ||
+      !['today', 'backlog', 'notes', 'review', 'pipeline', 'energy-map', 'squad', 'profile'].includes(state.view) ||
       !['all', 'light', 'medium', 'heavy'].includes(state.filter || 'all')) {
     throw new Error('This file is not a supported Peak backup.')
   }
