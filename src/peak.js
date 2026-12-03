@@ -6,6 +6,9 @@ import { formatSelection, notePreview } from './workspace/notes.js'
 import { setupInterfaceAudio } from './interface-audio.js'
 import { revealNavigation, setupFloatingCards } from './navigation-motion.js'
 import { setupSelectAccordions } from './select-accordion.js'
+import { setupMobileMenus } from './mobile-menu.js'
+import { energySlider, setupEnergySliders } from './energy-slider.js'
+import { formatWheelDate, mountDateWheel } from './date-wheel.js'
 import { brandImage, hydrateBranding, updateBranding } from './branding.js'
 import { documents, releaseLabel } from './release-content.js'
 import { setupTaskTooltips } from './task-tooltips.js'
@@ -36,7 +39,9 @@ var IC={
  fold:'M3 6l4 3-4 3zM11 7h10M11 12h10M11 17h10',
  music:'M9 18V5l12-2v13M9 9l12-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0ZM21 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z',
  'next-track':'M5 5l11 7-11 7zM19 5v14',
- search:'M15.5 15.5L21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z'
+ search:'M15.5 15.5L21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
+ menu:'M4 6h16M4 12h16M4 18h16',volume:'M3 9v6h4l5 4V5L7 9H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',
+ mute:'M3 9v6h4l5 4V5L7 9H3zM16 10l5 5m0-5-5 5',calendar:'M8 3v4m8-4v4M4 9h16M4 5h16v15H4z'
 };
 function svg(n,s,fill){return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+IC[n]+'"/></svg>'}
 function hydrate(scope){
@@ -47,6 +52,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 /* ---------- storage ---------- */
 var KEY='peak.v2';
 const RESET_KEY='peak.workspace-reset';
+const MUTE_KEY='peak.mute-all';
 function readLS(k){try{return localStorage.getItem(k)}catch{return null}}
 function writeLS(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}
 function uid(){return crypto.randomUUID()}
@@ -86,10 +92,6 @@ const WEIGHTS=['light','medium','heavy'];
 let showFullPlan=false;
 function energyFits(t,level){
   return !level||level>=4||t.load==='light'||(level===3&&t.load==='medium');
-}
-function energyButtons(level,action){
-  return '<div class="energy" role="group" aria-label="Energy level">'+ENERGY.map((label,i)=>
-    '<button type="button" data-act="'+action+'" data-n="'+(i+1)+'" aria-pressed="'+(level===i+1)+'"><b>'+(i+1)+'</b><span>'+label+'</span></button>').join('')+'</div>';
 }
 function recordEnergy(level){
   const at=Date.now();
@@ -154,17 +156,30 @@ function themeIcons(){
 }
 
 /* ---------- audio, toast ---------- */
-const {cue,prepare:prepareAudio,alarm:beep}=setupInterfaceAudio(()=>S.settings);
+let mutedAll=readLS(MUTE_KEY)==='true';
+const {cue,prepare:prepareAudio,alarm:beep,syncMute}=setupInterfaceAudio(()=>S.settings,()=>mutedAll);
 const selectAccordions=setupSelectAccordions(cue);
+setupMobileMenus(cue);
+setupEnergySliders((action,level,control)=>act(action,{n:level},control));
+function syncMuteControls(scope=document){
+  for(const button of scope.querySelectorAll('[data-act="mute-all"]')){
+    button.setAttribute('aria-pressed',String(mutedAll));
+    button.querySelector('.t-icon-swap').dataset.state=mutedAll?'b':'a';
+    button.title=mutedAll?'Restore Peak sounds':'Mute all sound effects';
+    const label=button.querySelector('[data-mute-label]');
+    if(label)label.textContent=mutedAll?'Sounds muted':'Mute sounds';
+  }
+}
 var toastT=null,toastEl=$('toast');
 function toast(m){toastEl.textContent=m;toastEl.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){toastEl.hidden=true},2600)}
 
 /* ---------- shell ---------- */
-var side=$('side'),page=$('page'),tabbar=$('tabbar'),ov=$('overlay'),landing=$('landing'),appwrap=$('appwrap');
+var side=$('side'),page=$('page'),appMenu=$('app-menu'),ov=$('overlay'),landing=$('landing'),appwrap=$('appwrap');
 const focusMusic=createFocusMusic(svg,cue);
 var ovMode=null,resetArm=false,lastView='';
 let editingId=null;
 let weightTrigger=null;
+let dateTrigger=null;
 let focusMinimized=false;
 var NAV=[['today','Today','today'],['backlog','Backlog','list'],['pipeline','Pipeline','later'],['energy-map','Energy Map','clock'],['review','Review','chart']];
 function navHTML(preview=false){
@@ -176,10 +191,13 @@ function renderShell(){
   side.innerHTML='<a class="brand" href="#home" aria-label="Back to the site">'+brandImage('logo')+'</a>'+navHTML()+'<div class="side-gap"></div>'+
     '<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>'+
     '<button class="navbtn" type="button" data-act="theme">'+themeIcons()+'<span>Appearance</span><em data-theme-label>'+themes[theme]+'</em></button>'+
+    '<button class="navbtn" type="button" data-act="mute-all" aria-label="Mute all sound effects"><span class="t-icon-swap"><span class="t-icon" data-icon="a">'+svg('volume',20)+'</span><span class="t-icon" data-icon="b">'+svg('mute',20)+'</span></span><span data-mute-label>Mute sounds</span></button>'+
     '<a class="navbtn" href="#guide">'+svg('note',20)+'<span>Guide</span></a>'+
     '<a class="navbtn" href="#home">'+svg('back',20)+'<span>Back to site</span></a>';
-  tabbar.innerHTML=navHTML()+'<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>';
+  appMenu.innerHTML=navHTML()+'<button class="navbtn" type="button" data-act="settings">'+svg('sliders',20)+'<span>Settings</span></button>'+
+    '<a class="navbtn" href="#guide">'+svg('note',20)+'<span>Guide</span></a>';
   syncThemeControls(side);
+  syncMuteControls(side);
 }
 
 /* ---------- views ---------- */
@@ -227,7 +245,7 @@ function noticeHTML(){
   return S.sample?'<div class="notice glass"><span>Example tasks and history are loaded so you can see how Peak works.</span><button class="btn line sm" type="button" data-act="clear-sample">Clear examples</button></div>':'';
 }
 function taskRow(t,i,n){
-  return '<li class="row task-row"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task complete" aria-label="Mark done: '+esc(t.title)+'">'+svg('check',16)+'</button>'+
+  return '<li class="row task-row"><button class="cb t-check" role="checkbox" aria-checked="false" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task complete" aria-label="Mark done: '+esc(t.title)+'">'+svg('check',16)+'</button>'+
     taskTitle(t)+taskEditControls(t)+
     '<div class="tools"><button class="tool play" type="button" data-tooltip="Start focus timer" data-act="start-task" data-id="'+esc(t.id)+'" aria-label="Focus on '+esc(t.title)+'">'+svg('play',16,true)+'</button>'+
     '<button class="tool minor rare" type="button" data-act="up" data-id="'+esc(t.id)+'" aria-label="Move task up" data-tooltip="Move task up"'+(i===0?' disabled':'')+'>'+svg('up',16)+'</button>'+
@@ -262,6 +280,7 @@ function nextCard(t,why,r,preview=false){
       '<button type="button" data-act="len" data-n="'+n+'" aria-label="'+n+' minutes" aria-pressed="'+(S.settings.focus===n)+'">'+n+'m</button>').join('')+'</div></div>')+'</section>';
 }
 function renderPreview(){
+  $('preview-energy').innerHTML=energySlider(4);
   $('preview-nav').innerHTML=navHTML(true);
   $('preview-main').innerHTML=nextCard({title:'Write Chapter 3 methodology',load:'heavy',est:90},
     'Energy is good, so start with your hardest work.',1.4,true)+capacityCard(45,125,300)+
@@ -305,12 +324,12 @@ function viewToday(){
   var planCard='<section class="card glass" aria-label="Today\'s plan"><div class="card-head"><h2>Today\'s plan</h2><span class="muted mono" style="font-size:12px">press <kbd>n</kbd> to add</span></div>'+progress+addForm('today','Add a task to today')+
     (throttle?'<div class="card-head"><span class="muted">Throttle · up to 3 light tasks</span><button class="btn line sm" type="button" data-act="show-plan" aria-pressed="'+showFullPlan+'">'+(showFullPlan?'Show easy wins':'Show full plan')+'</button></div>':'')+
     (visible.length?'<ul class="rows">'+visible.map((t)=>taskRow(t,open.indexOf(t),open.length)).join('')+'</ul>':'<p class="muted">'+(open.length?'No light tasks in today’s plan.':'Nothing planned yet.')+'</p>')+
-    (dn.length?'<div class="label rowlist-title">Done today</div><ul class="rows">'+dn.map(function(t){return '<li class="row done"><button class="cb" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task incomplete" aria-label="Mark not done: '+esc(t.title)+'">'+svg('check',16)+'</button><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+fmt(t.actual||0)+' of focus</span></div>'+taskEditControls(t)+'</li>'}).join('')+'</ul>':'')+'</section>';
-  var energyCard='<section class="card glass energy-card check-in-card" aria-label="Energy"><div><div class="label">Clock Speed</div><h2>How is your energy?</h2><p class="muted">Check in to get a task that fits.</p></div>'+energyButtons(level,'energy')+'</section>';
+    (dn.length?'<div class="label rowlist-title">Done today</div><ul class="rows">'+dn.map(function(t){return '<li class="row done"><button class="cb t-check" role="checkbox" aria-checked="true" type="button" data-act="toggle" data-id="'+esc(t.id)+'" data-tooltip="Mark task incomplete" aria-label="Mark not done: '+esc(t.title)+'">'+svg('check',16)+'</button><div class="rmain"><span class="ttl">'+esc(t.title)+'</span><span class="rmeta">'+fmt(t.actual||0)+' of focus</span></div>'+taskEditControls(t)+'</li>'}).join('')+'</ul>':'')+'</section>';
+  var energyCard='<section class="card glass energy-card check-in-card" aria-label="Energy"><div><div class="label">Clock Speed</div><h2>How is your energy?</h2><p class="muted">Check in to get a task that fits.</p></div>'+energySlider(level,'energy')+'</section>';
   const habitsDone=S.habits.filter((habit)=>habit.days[k]).length;
   var habitCard='<section class="card glass" aria-label="Habits"><div class="card-head"><h2>Daily habits</h2>'+
     (S.habits.length?'<span class="chip mono">'+habitsDone+' / '+S.habits.length+' today</span>':'')+'</div>'+
-    (S.habits.length?S.habits.map(function(h){var on=!!h.days[k],hs=habitStreak(h);return '<div class="habit'+(on?' on':'')+'"><button class="cb" type="button" data-act="habit" data-id="'+esc(h.id)+'" aria-pressed="'+on+'" aria-label="'+esc(h.name)+'">'+svg('check',14)+'</button><span class="hname">'+esc(h.name)+'</span><small>'+(hs?hs+'d':'')+'</small><button class="tool minor" type="button" data-act="habit-del" data-id="'+esc(h.id)+'" aria-label="Remove habit" data-tooltip="Remove habit">'+svg('close',14)+'</button></div>'}).join(''):'<p class="muted">Add one small habit you want to keep.</p>')+
+    (S.habits.length?S.habits.map(function(h){var on=!!h.days[k],hs=habitStreak(h);return '<div class="habit'+(on?' on':'')+'"><button class="cb t-check" role="checkbox" type="button" data-act="habit" data-id="'+esc(h.id)+'" aria-checked="'+on+'" aria-label="'+esc(h.name)+'">'+svg('check',14)+'</button><span class="hname">'+esc(h.name)+'</span><small>'+(hs?hs+'d':'')+'</small><button class="tool minor" type="button" data-act="habit-del" data-id="'+esc(h.id)+'" aria-label="Remove habit" data-tooltip="Remove habit">'+svg('close',14)+'</button></div>'}).join(''):'<p class="muted">Add one small habit you want to keep.</p>')+
     '<form class="addform" data-form="habit" autocomplete="off">'+requiredField('habit-in','Enter a habit name.',
       '<input class="t-input" id="habit-in" type="text" placeholder="New habit" aria-label="New habit" aria-describedby="habit-in-error" data-typing-sound required>')+
     '<button class="btn line" type="submit" aria-label="Add habit" data-tooltip="Add habit">'+svg('plus',16)+'</button></form></section>';
@@ -401,10 +420,13 @@ function viewEnergyMap(){
   const heatmap='<section class="card glass"><h2>Energy by hour</h2><p class="muted">Average Clock Speed rating at each local hour.</p>'+
     (!averages.some((level)=>level!==null)?'<p class="workspace-empty">Check in on Today to start seeing patterns here.</p>':'')+
     '<div class="energy-hours" aria-label="Average energy by local hour">'+hours+'</div>'+
-    '<div class="energy-legend" aria-label="Energy scale"><span data-level="2">1–2 Low</span><span data-level="3">3 Okay</span><span data-level="5">4–5 High</span></div></section>';
+    '<div class="energy-legend" aria-label="Energy scale">'+[['1–2','Low',1],['3','Okay',2],['4–5','High',3]].map(([range,label,rating])=>
+      '<span><i class="energy-rungs" data-rating="'+rating+'" aria-hidden="true"><b></b><b></b><b></b></i>'+range+' '+label+'</span>').join('')+'</div></section>';
   return '<div class="head"><div><div class="label">Plan around your energy</div><h1>Energy Map</h1><p class="sub">See your typical energy by hour and schedule tasks for a day.</p></div></div>'+
     '<div class="energy-layout">'+
-    '<section class="card glass"><div class="card-head"><h2>Schedule tasks</h2><label class="date-choice">Date <input type="date" id="map-day" value="'+day+'"></label></div>'+planControls+
+    '<section class="card glass"><div class="card-head"><h2>Schedule tasks</h2><input type="hidden" id="map-day" value="'+day+'">'+
+    '<button class="btn line sm date-choice" type="button" data-act="choose-date" aria-haspopup="dialog" aria-label="Choose date, '+esc(formatWheelDate(day))+'">'+
+    svg('calendar',17)+esc(formatWheelDate(day))+'</button></div>'+planControls+
     (dayTasks.length?'<ul class="rows">'+dayTasks.map((t)=>'<li class="row">'+taskTitle(t)+taskEditControls(t)+
       '<button class="btn line sm" type="button" data-act="unschedule" data-id="'+esc(t.id)+'">Unschedule</button>'+
       (lowEnergySlot(t,t.slot,averages)?'<span class="slot-warning">'+svg('alert',15)+' Usually a low-energy hour</span>':'')+'</li>').join('')+
@@ -460,9 +482,16 @@ const hideTaskTooltip=setupTaskTooltips(page);
 function renderPage(){
   hideTaskTooltip();
   focusMusic.parkIfInside(page);
+  const previousEnergy=page.querySelector('[data-energy-action="energy"]');
+  const energyFocused=previousEnergy?.contains(document.activeElement);
   const views={today:viewToday,backlog:viewBacklog,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
   page.innerHTML=(S.active&&focusMinimized&&S.view!=='pipeline'?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'')+views[S.view]();
   selectAccordions.enhance(page);
+  const currentEnergy=page.querySelector('[data-energy-action="energy"]');
+  if(currentEnergy&&previousEnergy?.dataset.energyValue===currentEnergy.dataset.energyValue){
+    currentEnergy.replaceWith(previousEnergy);
+    if(energyFocused)previousEnergy.querySelector('[role="slider"]').focus({preventScroll:true});
+  }
   if(S.view==='backlog')updateBacklogResults();
   if(!ov.open)syncFocusMusic();
 }
@@ -517,7 +546,7 @@ function focusHTML(a){
       '<div class="frow"><button class="btn line" type="button" data-act="pause">'+(a.paused?'Resume break':'Pause break')+'</button>'+
       '<button class="btn line" type="button" data-act="skip-break">Skip break</button></div>';
   }else{
-    inner='<h2>Check in after focus</h2><p class="muted">How is your energy now?</p>'+energyButtons(0,'recheck')+
+    inner='<h2>Check in after focus</h2><p class="muted">How is your energy now?</p>'+energySlider(0,'recheck')+
       '<button class="linkbtn" type="button" data-act="finish-active">Done for now</button>';
   }
   return '<div class="sheet focus energy-card">'+inner+
@@ -600,6 +629,14 @@ function weightTaskHTML(task){
         weightMeter(load)+LOADS[load]+(selected?svg('check',16):'')+'</button>';
     }).join('')+'</div></div>';
 }
+function dateWheelHTML(){
+  return '<div class="sheet date-sheet">'+dialogHeading('Choose a date')+
+    '<output class="wheel-date-summary" data-wheel-date aria-live="polite"></output><div class="date-wheels">'+
+    ['month','day','year'].map((column)=>'<div><span class="label">'+column+'</span><div class="date-wheel" data-wheel="'+column+
+      '" role="listbox" aria-label="'+column+'" tabindex="0"'+(column==='month'?' autofocus':'')+'></div></div>').join('')+
+    '</div><div class="actions"><button class="btn primary" type="button" data-act="apply-date">Use date</button>'+
+    '<button class="btn line" type="button" data-act="close">Cancel</button></div></div>';
+}
 function renderOverlay(){
   document.body.append(toastEl);
   let html='';
@@ -613,13 +650,13 @@ function renderOverlay(){
     else if(ovMode==='restore')html='<div class="sheet">'+dialogHeading('Restore backup')+'<p>This replaces the tasks, history, and habits in this browser.</p><div class="actions"><button class="btn primary" type="button" data-act="restore">Restore workspace</button><button class="btn line" type="button" data-act="cancel-restore">Cancel</button></div></div>';
     else if(ovMode==='shutdown')html=shutdownHTML();
     else if(ovMode==='capture')html=captureHTML();
+    else if(ovMode==='date')html=dateWheelHTML();
     else if(ovMode==='weight'&&find(editingId))html=weightTaskHTML(find(editingId));
     else if(ovMode==='edit'&&find(editingId))html=editTaskHTML(find(editingId));
   }
   if(!html){
     focusMusic.parkIfInside(ov);
     if(ov.open)ov.close();
-    ov.replaceChildren();
     syncFocusMusic();
     return;
   }
@@ -627,6 +664,7 @@ function renderOverlay(){
   ov.querySelector(':scope > .sheet')?.remove();
   ov.insertAdjacentHTML('afterbegin',html);
   const sheet=ov.firstElementChild;
+  sheet.classList.add('t-modal');
   sheet.removeAttribute('role');
   sheet.removeAttribute('aria-modal');
   sheet.removeAttribute('aria-label');
@@ -642,6 +680,7 @@ function renderOverlay(){
     (sameControl||heading).focus();
   }
   ov.append(toastEl);
+  if(ovMode==='date')mountDateWheel(sheet,mapDay||dayKey(),cue);
   syncFocusMusic();
 }
 function syncFocusMusic(){
@@ -723,6 +762,9 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 window.addEventListener('storage',(event)=>{
+  if(event.key===MUTE_KEY){
+    mutedAll=event.newValue==='true';syncMute();syncMuteControls();return;
+  }
   if(event.key!==RESET_KEY||!event.newValue)return;
   try{S=parsePeakBackup(readLS(KEY));}catch{return}
   focusMusic.stop();
@@ -808,10 +850,26 @@ function closeOverlay(){
   }
   ovMode=null;resetArm=false;editingId=null;pendingBackup=null;renderOverlay();
   weightTrigger?.focus({preventScroll:true});weightTrigger=null;
+  dateTrigger?.focus({preventScroll:true});dateTrigger=null;
+}
+function setMapDay(value){
+  if(!dateFromSlot(value+'T12:00'))return;
+  mapDay=value;
+  const task=$('slot-task')?.value,time=$('slot-time')?.value;
+  renderPage();
+  page.querySelector('[data-act="choose-date"]')?.focus({preventScroll:true});
+  if(task){
+    $('slot-task').value=task;selectAccordions.sync($('slot-task'));
+    $('slot-time').value=time;updateSlotFeedback();
+  }
 }
 function act(name,ds,control){
   var a=S.active,t=ds.id?find(ds.id):null;
   switch(name){
+  case 'mute-all':
+    mutedAll=!mutedAll;writeLS(MUTE_KEY,String(mutedAll));syncMute();syncMuteControls();
+    if(!mutedAll){prepareAudio();cue('tap');}
+    return;
   case 'theme':
     theme=theme==='dark'?'light':'dark';writeLS('peak.theme',theme);applyTheme();cue('toggle');return;
   case 'accordion':{
@@ -849,7 +907,12 @@ function act(name,ds,control){
     break;
   }
   case 'suggest-slot':suggestSchedule();return;
-  case 'map-date':mapDay=ds.v;renderPage();$('map-day').focus();cue('select');return;
+  case 'map-date':setMapDay(ds.v);cue('select');return;
+  case 'choose-date':dateTrigger=control;ovMode='date';renderOverlay();cue('open');return;
+  case 'apply-date':{
+    const date=ov.querySelector('[data-wheel-date]').dataset.value;
+    closeOverlay();setMapDay(date);cue('select');return;
+  }
   case 'unschedule':
     if(t){t.slot=null;t.planned=false;cue('close');toast('Moved to backlog');}
     break;
@@ -859,7 +922,7 @@ function act(name,ds,control){
     page.querySelector('[data-act="resume-focus"]')?.focus();cue('close');return;
   case 'resume-focus':
     focusMinimized=false;ovMode=null;render();cue('open');return;
-  case 'nav':setView(ds.v);cue('navigate');return;
+  case 'nav':setView(ds.v);cue('tap');return;
   case 'settings':ovMode='settings';resetArm=false;renderOverlay();cue('open');return;
   case 'close':closeOverlay();cue('close');return;
   case 'edit-task':if(t){editingId=t.id;ovMode='edit';renderOverlay();cue('open')}return;
@@ -955,14 +1018,19 @@ function act(name,ds,control){
   default:return;
   }
   save();render();
-  if(['energy','len','habit','up','down'].includes(name)){
+  if(['len','toggle','habit','up','down'].includes(name)){
     const replacement=[...page.querySelectorAll('[data-act="'+name+'"]')].find((button)=>
       button.dataset.id===ds.id&&button.dataset.n===ds.n&&!button.disabled);
     const alternative=name==='up'||name==='down'?[...page.querySelectorAll('.task-row [data-act="toggle"]')].find(
       (button)=>button.dataset.id===ds.id):null;
     (replacement||alternative)?.focus({preventScroll:true});
+    if((name==='toggle'||name==='habit')&&replacement?.getAttribute('aria-checked')==='true')replacement.dataset.justChecked='';
   }
 }
+document.addEventListener('pointerdown',()=>{root.dataset.pointerFocus='';},true);
+document.addEventListener('keydown',(event)=>{
+  if(event.key==='Tab'||event.key.startsWith('Arrow')||event.key==='Home'||event.key==='End')delete root.dataset.pointerFocus;
+},true);
 document.addEventListener('click',function(e){
   const link=e.target.closest('a[href^="#"]');
   const plainClick=!e.defaultPrevented&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey;
@@ -978,12 +1046,12 @@ document.addEventListener('click',function(e){
     e.preventDefault();
     if(location.hash==='#home')window.scrollTo({top:0,behavior:'instant'});
     else location.hash='#home';
-    cue('navigate');return;
+    cue('tap');return;
   }
   const summary=e.target.closest('summary');
   if(summary){cue(summary.parentElement.open?'close':'open');return;}
   const anchor=e.target.closest('a[href]');
-  if(anchor&&plainClick){cue(link?'navigate':'tap');return;}
+  if(anchor&&plainClick){cue('tap');return;}
   var el=e.target.closest('[data-act]');if(!el)return;
   act(el.dataset.act,el.dataset,el);
 });
@@ -1120,13 +1188,6 @@ document.addEventListener('input',(event)=>{
 });
 document.addEventListener('change',async function(e){
   var el=e.target;if(el.dataset&&el.dataset.set==='capacity'){S.settings.capacity=+el.value;save();render()}
-  if(el.id==='map-day'&&dateFromSlot(el.value+'T12:00')){
-    mapDay=el.value;
-    const task=$('slot-task')?.value,time=$('slot-time')?.value;
-    renderPage();$('map-day').focus();
-    if(task){$('slot-task').value=task;selectAccordions.sync($('slot-task'));$('slot-time').value=time;updateSlotFeedback();}
-    if(e.isTrusted)cue('select');
-  }
   if(el.id==='slot-task'||el.id==='slot-time'){
     updateSlotFeedback();if(e.isTrusted)cue('select');
   }
@@ -1136,7 +1197,9 @@ document.addEventListener('change',async function(e){
     lines[+el.dataset.noteLine]=lines[+el.dataset.noteLine].replace(/^- \[[ xX]\]/,el.checked?'- [x]':'- [ ]');
     field.value=lines.join('\n');
     field.dispatchEvent(new Event('input',{bubbles:true}));
-    field.closest('.note-editor').querySelector('[data-note-line="'+el.dataset.noteLine+'"]')?.focus();
+    const replacement=field.closest('.note-editor').querySelector('[data-note-line="'+el.dataset.noteLine+'"]');
+    if(replacement?.checked)replacement.dataset.justChecked='';
+    replacement?.focus();
     cue('toggle');
   }
   if(el.id==='backup-file'&&el.files.length){
@@ -1162,6 +1225,7 @@ hydrate(document);
 for(const badge of document.querySelectorAll('[data-release]'))badge.textContent=releaseLabel;
 hydrateBranding();
 applyTheme();
+syncMute();syncMuteControls();
 renderPreview();
 setupFloatingCards();
 if(S.active?.taskId&&!find(S.active.taskId))save();

@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const work = resolve(process.argv[2] ?? 'video-production/work')
@@ -41,4 +42,6 @@ function volume(path) {
 }
 const scan = run('ffmpeg', ['-nostats', '-i', output, '-vf', 'blackdetect=d=0.10:pic_th=0.98:pix_th=0.02', '-f', 'null', '-'])
 const blackFrames = scan.stderr.split(/\r?\n/).filter(line => /black_start:/.test(line))
-console.log(JSON.stringify({ sourceTiming, sourceVolume: volume(join(work,'tab-audio.webm')), final, finalVolume: volume(output), blackFrames }, null, 2))
+const { audio } = JSON.parse(readFileSync(join(work,'take.json'),'utf8'))
+const sourceVolume = audio.map(({filename,offset})=>({filename,offset,levels:volume(join(work,filename))}))
+console.log(JSON.stringify({ sourceTiming, sourceVolume, final, finalVolume: volume(output), blackFrames }, null, 2))

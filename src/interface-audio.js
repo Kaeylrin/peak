@@ -1,15 +1,15 @@
-import { play, setTheme, setVolume, unlock } from 'cuelume'
+import { play, setEnabled, setTheme, setVolume, unlock } from 'cuelume'
 
-const controls = 'a[href], button:not(:disabled), summary, input:not(:disabled), select:not(:disabled), textarea:not(:disabled)'
+const controls = 'a[href], button:not(:disabled), summary, input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [role="slider"], [role="listbox"]'
 
-export function setupInterfaceAudio(getSettings) {
+export function setupInterfaceAudio(getSettings, isMuted) {
   setTheme('bubble')
   setVolume(0.46)
 
   function warmUp(event) {
     const { effects, sound } = getSettings()
     if (event.type === 'pointerup' && event.pointerType === 'mouse') return
-    if ((effects !== false || sound) && event.isTrusted && event.target.closest?.(controls)) void unlock()
+    if (!isMuted() && (effects !== false || sound) && event.isTrusted && event.target.closest?.(controls)) void unlock()
   }
 
   // Pointer-up covers touch activation. Pointer-down gives mouse clicks a head start.
@@ -18,7 +18,7 @@ export function setupInterfaceAudio(getSettings) {
   }
 
   function cue(name) {
-    if (getSettings().effects === false) return
+    if (isMuted() || getSettings().effects === false) return
     if (name === 'type') play(name, { volume: 0.55, emphasis: 'subtle' })
     else play(name)
   }
@@ -34,7 +34,8 @@ export function setupInterfaceAudio(getSettings) {
 
   return {
     cue,
-    prepare: () => { if (getSettings().effects !== false || getSettings().sound) void unlock() },
-    alarm: () => { if (getSettings().sound) play('attention', { emphasis: 'strong' }) },
+    prepare: () => { if (!isMuted() && (getSettings().effects !== false || getSettings().sound)) void unlock() },
+    alarm: () => { if (!isMuted() && getSettings().sound) play('attention', { emphasis: 'strong' }) },
+    syncMute: () => setEnabled(!isMuted()),
   }
 }

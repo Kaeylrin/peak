@@ -17,7 +17,7 @@ const exceptions = []
 socket.addEventListener('message', ({ data }) => {
   const packet = JSON.parse(data)
   if (packet.id) responses.get(packet.id)?.(packet)
-  if (packet.method === 'Runtime.exceptionThrown') exceptions.push(packet.params.exceptionDetails.text)
+  if (packet.method === 'Runtime.exceptionThrown') exceptions.push(packet.params.exceptionDetails.exception?.description??packet.params.exceptionDetails.text)
 })
 function send(method, params = {}) {
   const id = ++commandId
@@ -68,88 +68,66 @@ const target = (selector) => evaluate(`(() => {
   if(!element)throw new Error('Missing target: '+${JSON.stringify(selector)});
   const bounds=element.getBoundingClientRect();
   return {x:bounds.left+bounds.width/2,y:bounds.top+bounds.height/2,
-    visible:bounds.top>=22&&bounds.bottom<=700};
+    visible:bounds.top>=18&&bounds.bottom<=643};
 })()`)
 const caption=async (text)=> {
-  const start=await evaluate('(performance.now()-window.peakTake.start)/1000')
+  const start=Date.now()/1000-epoch
   const [title,instruction]=text.split('  /  ')
   captions.push({ start, title, instruction })
   console.log(title, start.toFixed(1))
 }
 
-async function recordingWindow() {
-  try {
-    return await send('Browser.getWindowForTarget',{targetId:tab.id})
-  } catch (error) {
-    if (!error.message.includes('Browser window not found')) throw error
-    // Some headless builds register a browser window only after the first capture.
-    const probe=await send('Runtime.evaluate',{
-      expression:`(async()=>{
-        const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false,preferCurrentTab:true})
-        const surface=stream.getVideoTracks()[0]?.getSettings().displaySurface
-        stream.getTracks().forEach(track=>track.stop())
-        return surface
-      })()`,
-      awaitPromise:true,userGesture:true,returnByValue:true,
-    })
-    if (probe.result?.value!=='browser') throw error
-    return send('Browser.getWindowForTarget',{targetId:tab.id})
-  }
-}
-
-async function startTake() {
-  const result=await send('Runtime.evaluate',{
-    expression:`(async()=>{
-      const stream=await navigator.mediaDevices.getDisplayMedia({
-        video:{frameRate:{ideal:60}},
-        audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},
-        preferCurrentTab:true,
-      })
-      const videoTrack=stream.getVideoTracks()[0]
-      const initial=videoTrack?.getSettings()
-      const audio=stream.getAudioTracks()[0]
-      if(initial?.displaySurface!=='browser'||!audio?.label.toLowerCase().includes('tab audio')) {
-        stream.getTracks().forEach(track=>track.stop())
-        throw Error('Expected an isolated browser tab with tab audio')
+const audioMonitor = `(() => {
+  const connect = AudioNode.prototype.connect;
+  const monitors = new WeakMap();
+  window.peakTakes=[];
+  AudioNode.prototype.connect = function(destination,...args) {
+    const result = connect.call(this,destination,...args);
+    const context = this.context;
+    if(destination!==context.destination) return result;
+    try {
+      let take = monitors.get(context);
+      if(!take) {
+        const monitor=context.createMediaStreamDestination();
+        const recorder=new MediaRecorder(monitor.stream,{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:192000});
+        take={monitor,recorder,stream:monitor.stream,parts:[],epoch:Date.now()/1000};
+        monitors.set(context,take);
+        window.peakTakes.push(take);
+        recorder.addEventListener('dataavailable',({data})=>{if(data.size)take.parts.push(data)});
+        recorder.start(1000);
       }
-      videoTrack.stop()
-      const type='audio/webm;codecs=opus'
-      const recorder=new MediaRecorder(new MediaStream([audio]),{mimeType:type,audioBitsPerSecond:192000})
-      const parts=[]
-      window.peakTake={recorder,stream,parts,start:0}
-      recorder.addEventListener('dataavailable',(event)=>{if(event.data.size)parts.push(event.data)})
-      await new Promise((resolve,reject)=>{
-        recorder.addEventListener('start',()=>{window.peakTake.start=performance.now();resolve()},{once:true})
-        recorder.addEventListener('error',event=>reject(event.error),{once:true})
-        recorder.start(1000)
-      })
-      return {epoch:(performance.timeOrigin+window.peakTake.start)/1000,audio:audio.getSettings()}
-    })()`,
-    awaitPromise:true,userGesture:true,returnByValue:true,
-  })
-  if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text)
-  return result.result.value
-}
+      connect.call(this,take.monitor);
+    } catch {}
+    return result;
+  };
+})()`
 
 async function finishTake() {
-  const count=await evaluate(`(async()=>{
-    const {recorder,stream,parts}=window.peakTake
-    await new Promise(resolve=>{recorder.addEventListener('stop',resolve,{once:true});recorder.stop()})
+  const segments=await evaluate(`Promise.all(window.peakTakes.map(async({recorder,stream,parts,epoch})=>{
+    if(recorder.state!=='inactive')await new Promise(resolve=>{recorder.addEventListener('stop',resolve,{once:true});recorder.stop()})
     stream.getTracks().forEach(track=>track.stop())
-    return parts.length
-  })()`,true)
-  const file=openSync(join(out,'tab-audio.webm'),'w')
-  try {
-    for(let index=0;index<count;index++){
-      const chunk=await evaluate(`new Promise((resolve,reject)=>{
-        const reader=new FileReader()
-        reader.onload=()=>resolve(reader.result.slice(reader.result.indexOf('base64,')+7))
-        reader.onerror=()=>reject(reader.error)
-        reader.readAsDataURL(window.peakTake.parts[${index}])
-      })`,true)
-      writeSync(file,Buffer.from(chunk,'base64'))
-    }
-  } finally {closeSync(file)}
+    return {count:parts.length,epoch}
+  }))`,true)
+  const audio=[]
+  for(let segment=0;segment<segments.length;segment++){
+    const {count,epoch:start}=segments[segment]
+    if(!count)continue
+    const filename='tab-audio-'+segment+'.webm'
+    const file=openSync(join(out,filename),'w')
+    try {
+      for(let index=0;index<count;index++){
+        const chunk=await evaluate(`new Promise((resolve,reject)=>{
+          const reader=new FileReader()
+          reader.onload=()=>resolve(reader.result.slice(reader.result.indexOf('base64,')+7))
+          reader.onerror=()=>reject(reader.error)
+          reader.readAsDataURL(window.peakTakes[${segment}].parts[${index}])
+        })`,true)
+        writeSync(file,Buffer.from(chunk,'base64'))
+      }
+    } finally {closeSync(file)}
+    audio.push({filename,offset:Math.max(0,start-epoch)})
+  }
+  return audio
 }
 async function move(tx,ty) {
   const sx=x,sy=y
@@ -168,7 +146,7 @@ async function move(tx,ty) {
   span.end=Date.now()/1000-epoch
   movements.push(span)
 }
-async function press(selector, after=0.5, leftInset=0) {
+async function press(selector, after=0.5, leftInset=null) {
   const node='document.querySelector('+JSON.stringify(selector)+')'
   await until(()=>evaluate('Boolean('+node+')'))
   const isTarget=()=>evaluate(node+'.contains(document.elementFromPoint('+x+','+y+'))')
@@ -179,7 +157,7 @@ async function press(selector, after=0.5, leftInset=0) {
       await delay(460)
       r=await target(selector)
     }
-    const clickX=leftInset?await evaluate(node+'.getBoundingClientRect().left+'+leftInset):r.x
+    const clickX=leftInset===null?r.x:await evaluate(node+'.getBoundingClientRect().left+'+leftInset)
     await move(clickX,r.y)
     if(await isTarget())break
   }
@@ -189,6 +167,11 @@ async function press(selector, after=0.5, leftInset=0) {
   await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1})
   await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1})
   if(after)await hold(after)
+}
+async function chooseEnergy(scope, level) {
+  const selector=scope+' .t-mslider-track'
+  const width=await evaluate('document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect().width')
+  await press(selector,.55,Math.max(2,Math.min(width-2,width*(level-1)/4)))
 }
 
 
@@ -211,18 +194,18 @@ async function typeTime() {
 try {
   await send('Runtime.enable')
   await send('Page.enable')
-  await send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1.375,mobile:false,screenWidth:1280,screenHeight:720})
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:audioMonitor})
+  await send('Emulation.setDeviceMetricsOverride',{width:1280,height:660,deviceScaleFactor:1,mobile:false,screenWidth:1280,screenHeight:660})
   await send('Emulation.setLocaleOverride',{locale:'en_US'})
-  await send('Page.navigate',{url:new URL('#home',origin).href})
+  const launch=new URL('#home',origin)
+  launch.searchParams.set('recording',String(Date.now()))
+  await send('Page.navigate',{url:launch.href})
   await until(()=>evaluate("!!document.querySelector('#preview-main .next')&&!document.documentElement.hasAttribute('data-peak-loading')"))
-  const {windowId}=await recordingWindow()
-  await send('Browser.setWindowBounds',{windowId,bounds:{width:1822,height:1184}})
   if (await evaluate("localStorage.getItem('peak.v2')!==null")) throw Error('Use a fresh recording profile without any saved Peak data')
   await evaluate('document.fonts.ready.then(()=>true)',true)
 
-  const tracks=await startTake()
-  epoch=tracks.epoch
-  await send('Page.startScreencast',{format:'jpeg',quality:93,maxWidth:1760,maxHeight:990,everyNthFrame:1})
+  epoch=Date.now()/1000
+  await send('Page.startScreencast',{format:'jpeg',quality:85,maxWidth:1280,maxHeight:660,everyNthFrame:1})
   await until(()=>frames.length>0)
   await caption('Peak  /  Plan around your energy, focus on one task, and review your day.')
   await hold(0.8)
@@ -238,8 +221,8 @@ try {
   await press('#page [data-act=focus-add]',0.3)
   await typeText(['Review',' adviser notes',' 30m'])
   await press('[data-form=add] button[type=submit]',1.1)
-  await caption('Clock Speed  /  Check in to get a task that fits your energy.')
-  await press('#page [data-act=energy][data-n="3"]',0.9)
+  await caption('Clock Speed  /  Move the slider to the energy level that fits.')
+  await chooseEnergy('#page [data-energy-action="energy"]',3)
 
 
   await caption('Task weight  /  One bar is Light, two are Medium, and three are Heavy.')
@@ -270,6 +253,11 @@ try {
 
   await caption('Energy Map  /  Spot patterns in your check-ins and plan a time to work.')
   await press('#side [data-v=energy-map]',0.7)
+  await caption('Choose a date  /  Roll the month, day, or year and confirm the date.')
+  await press('#page [data-act=choose-date]',0.4)
+  const neighboringDay=await evaluate("(()=>{const choice=document.querySelector('[data-wheel=day] [aria-selected=true]');return +(choice.nextElementSibling||choice.previousElementSibling).dataset.value})()")
+  await press('[data-wheel=day] [data-value="'+neighboringDay+'"]',0.45)
+  await press('#overlay [data-act=apply-date]',0.45)
   await press('#slot-task-trigger',0.36)
   await press('#slot-task-options button:last-child',0.4)
   assert.match(await evaluate("document.getElementById('slot-task-trigger').textContent"),/Send the revised outline/)
@@ -306,7 +294,7 @@ try {
   await press('#overlay [data-act=end]',0.55)
   await press('#overlay [data-act=outcome][data-o=done]',0.65)
   await press('#overlay [data-act=skip-break]',0.55)
-  await press('#overlay [data-act=recheck][data-n="3"]',0.7)
+  await chooseEnergy('#overlay [data-energy-action="recheck"]',3)
 
   await caption('Review  /  Check your focus history and weekly benchmark.')
   await press('#side [data-v=review]',2.25)
@@ -316,10 +304,13 @@ try {
   await press('#overlay [data-act=theme]',0.85)
   await press('#overlay [data-act=sound-preview]',0.65)
   await press('#overlay [data-act=close]',0.35)
+  await caption('Quick mute  /  Use the speaker in the sidebar to mute and restore Peak sounds.')
+  await press('#side [data-act=mute-all]',0.8)
+  await press('#side [data-act=mute-all]',0.7)
 
   await caption('Throttle  /  On a low-energy day, bring lighter tasks forward.')
   await press('#side [data-v=today]',0.45)
-  await press('#page [data-act=energy][data-n="2"]',0.95)
+  await chooseEnergy('#page [data-energy-action="energy"]',2)
 
   await caption('End day  /  Write a reflection and decide what carries over.')
   await press('#page [data-act=shutdown]',0.5)
@@ -333,9 +324,8 @@ try {
   assert.deepEqual(exceptions,[])
 
 
-  const seconds=await evaluate('(performance.now()-window.peakTake.start)/1000')
+  const seconds=Date.now()/1000-epoch
   await send('Page.stopScreencast')
-  await finishTake()
   const concat=['ffconcat version 1.0']
   let start=epoch
   for(let index=0;index<frames.length;index++){
@@ -348,9 +338,11 @@ try {
   }
   concat.push("file '"+frames.at(-1).filename+"'",'option framerate 1000')
   writeFileSync(join(out,'viewport.ffconcat'),concat.join('\n')+'\n')
-  writeFileSync(join(out,'take.json'),JSON.stringify({captions,seconds,tracks,movements,clicks},null,2)+'\n')
+  const audio=await finishTake()
+  if(!audio.length)throw Error('The browser did not produce application audio')
+  writeFileSync(join(out,'take.json'),JSON.stringify({captions,seconds,audio,movements,clicks},null,2)+'\n')
   console.log(frames.length+' browser frames with native audio and interaction timings saved to '+out)
 } finally {
-  await evaluate('window.peakTake?.stream.getTracks().forEach(track=>track.stop())').catch(()=>{})
+  await evaluate('window.peakTakes?.forEach(take=>take.stream.getTracks().forEach(track=>track.stop()))').catch(()=>{})
   socket.close()
 }

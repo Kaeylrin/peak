@@ -76,7 +76,9 @@ export function notePreview(note, escape, editable = false) {
       result.push('<' + tag + '>' + inline(heading[2], escape) + '</' + tag + '>')
     } else if (check) {
       result.push('<label class="note-check"><input type="checkbox" data-note-line="' + index + '"' +
-        (check[1] === ' ' ? '' : ' checked') + (editable ? '' : ' disabled') + '><span>' + inline(check[2], escape) + '</span></label>')
+        (check[1] === ' ' ? '' : ' checked') + (editable ? '' : ' disabled') + '><span class="note-check-mark t-check" aria-hidden="true">'+
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'+
+        '</span><span>' + inline(check[2], escape) + '</span></label>')
     } else if (item) {
       result.push('<li>' + inline(item[3], escape) + '</li>')
     } else if (line.startsWith('> ')) {
