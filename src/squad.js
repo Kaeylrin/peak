@@ -12,7 +12,7 @@ const response = ({data,error}) => {
   return data
 }
 
-export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
+export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,authChanged,exportGuest,beforeSignOut}) {
   const url=import.meta.env.VITE_SUPABASE_URL
   const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   const configured=Boolean(url&&key)
@@ -23,7 +23,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
   let selectedDay=today()
   let pendingInvite=''
   try{pendingInvite=sessionStorage.getItem('peak.squad.invite')||''}catch{/* Session storage is optional. */}
-  const callback=()=>new URL(location.pathname+'#squad',location.origin).href
+  const callback=()=>new URL(location.pathname+(mode==='account'?'#account':'#squad'),location.origin).href
   const safe=(value)=>escape(value??'')
   const action=(name,label,attrs='')=>'<button type="button" class="btn line sm" data-squad-action="'+name+'" '+attrs+'>'+label+'</button>'
   const heading=(title,description)=>'<div class="head"><div><h1>'+title+'</h1><p class="sub">'+description+'</p></div></div>'
@@ -39,9 +39,11 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
     return '<span class="squad-avatar" aria-hidden="true">'+safe(initials.toUpperCase())+'</span>'
   }
   function account() {
-    const title=creatingAccount?'Create your Squad account':'Sign in to Squad'
+    const title=creatingAccount?'Create your Peak account':'Sign in to Peak'
     return '<section class="card glass squad-auth" aria-labelledby="squad-auth-heading"><h1 id="squad-auth-heading">'+title+'</h1>'+
-      '<p class="muted">Plan shared tasks, schedule work, and focus together in a team workspace.</p>'+
+      '<p class="muted">Sync your personal workspace across devices and get access to Squad.</p>'+
+      '<aside class="workspace-warning"><strong>Export guest progress before signing in</strong><p>Your guest tasks, notes, habits, and history will disappear from view while you’re signed in. They stay in this browser and return when you sign out. To transfer them, export now, then import the backup from Settings after signing in.</p>'+
+      action('export-guest','Export guest backup')+'</aside>'+
       '<form data-squad-form="auth"><label>Email<input name="email" type="email" autocomplete="email" required></label>'+
       '<label>Password<input name="password" type="password" autocomplete="'+(creatingAccount?'new-password':'current-password')+'" minlength="6" required></label>'+
       '<button class="btn primary" type="submit" value="'+(creatingAccount?'signup':'signin')+'">'+(creatingAccount?'Create account':'Sign in')+'</button></form>'+
@@ -80,9 +82,9 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
     if(!root?.isConnected)return
     root.classList.toggle('squad-entry',!session)
     if(!configured||connectError){
-      root.innerHTML='<section class="card glass squad-auth"><span class="label">Peak Squad</span><h1>Squad is unavailable</h1>'+
-        '<p class="muted">Team sign-in is currently unavailable. You can still plan, take notes, and track focus in the solo workspace.</p>'+
-        '<div class="actions"><a class="btn primary" href="#app">Open solo workspace</a></div></section>'
+      root.innerHTML='<section class="card glass squad-auth"><h1>Peak sign-in is unavailable</h1>'+
+        '<p class="muted">You can still plan, take notes, and track focus in the guest workspace.</p>'+
+        '<div class="actions"><a class="btn primary" href="#app">Open Peak</a></div></section>'
       return
     }
     if(!authReady){
@@ -90,6 +92,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
       return
     }
     if(!session){root.innerHTML=account();return}
+    if(mode==='account'){navigate('today');return}
     const title=mode==='profile'?'Profile':'Squad'
     root.innerHTML=heading(title,mode==='profile'?'Choose what your teammates can see.':'Plan and focus with your team.')+
       '<p class="squad-status muted" data-squad-status role="status"></p>'+
@@ -222,9 +225,9 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
         authReady=true
         session=next
         version++;fetching=false;squads=[];members=[];items=[];profiles=[];ownProfile=null;activeId=null;person=null;inviteLink='';profileLoaded=false;photosLoadedAt=0
-        queueMicrotask(()=>{render();if(session)void refresh(true)})
+        queueMicrotask(()=>{authChanged(session,client);render();if(session)void refresh(true)})
       })
-    }catch{connectError=true;render()}
+    }catch{connectError=true;authChanged(null);render()}
   }
   function withView(page, nextMode, hash){
     if(!page){
@@ -241,8 +244,8 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
     }
     render()
     if(!configured)return
-    if(!loading)loading=connect()
-    else if(session)void refresh(true)
+    withView.start()
+    if(session&&mode!=='account')void refresh(true)
   }
   async function photo(file){
     if(!file?.size)return null
@@ -312,6 +315,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
     const button=event.target.closest('[data-squad-action]')
     if(!button||!root?.contains(button))return
     const {squadAction:action,id,value,delta,day}=button.dataset
+    if(action==='export-guest'){exportGuest();return}
     if(action==='auth-mode'){
       if(busy)return
       const email=root.querySelector('[name="email"]').value
@@ -348,7 +352,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
     }
     void run(async()=>{
       if(action==='google')response(await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:callback()}}))
-      if(action==='signout')response(await client.auth.signOut())
+      if(action==='signout'){await withView.signOut();return}
       if(action==='invite'){
         const invite=response(await client.rpc('peak_invite',{squad:activeId}))
         inviteLink=callback()+'?invite='+invite;paint()
@@ -363,5 +367,11 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute}) {
       if(!['copy','invite','google'].includes(action))await refresh(true,true)
     },action==='copy'?'Invite copied.':'Saved.')
   })
+  withView.configured=configured
+  withView.start=()=>{if(configured&&!loading)loading=connect()}
+  withView.signOut=async()=>{
+    await beforeSignOut()
+    response(await client.auth.signOut({scope:'local'}))
+  }
   return withView
 }

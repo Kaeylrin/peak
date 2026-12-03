@@ -20,6 +20,7 @@ import { filterFocusHistory, focusMonths, manualFocusRange } from './workspace/f
 import { setupTaskReorder } from './task-reorder.js'
 import { focusCalendar, setupFocusCalendar } from './focus-calendar.js'
 import { createSquad } from './squad.js'
+import { createAccountSync } from './workspace/account-sync.js'
 
 var root=document.documentElement;
 var $=function(id){return document.getElementById(id)};
@@ -64,18 +65,33 @@ const RESET_KEY='peak.workspace-reset';
 const MUTE_KEY='peak.mute-all';
 function readLS(k){try{return localStorage.getItem(k)}catch{return null}}
 function writeLS(k,v){try{localStorage.setItem(k,v);return true}catch{return false}}
+function removeLS(k){try{localStorage.removeItem(k)}catch{/* Storage may be unavailable. */}}
 function uid(){return crypto.randomUUID()}
 function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 var DEFAULTS={focus:25,brk:5,capacity:300,sound:true,effects:true};
 function blank(){return {v:2,tasks:[],captures:[],sessions:[],habits:[],energy:{},energyLog:[],settings:Object.assign({},DEFAULTS),closed:{},notes:{},active:null,sample:false,view:'today',filter:'all'}}
-var S;
-try{S=parsePeakBackup(readLS(KEY))}catch{
-  const legacy = readWorkspace({ getItem: readLS })
-  const hasLegacy = ['peak-workspace','peak-tasks','peak-energy','peak-processes'].some((key)=>readLS(key)!==null)
-  S=hasLegacy?migrateWorkspace(legacy,blank()):blank()
+function readGuest(){
+  try{return parsePeakBackup(readLS(KEY))}catch{
+    const legacy=readWorkspace({getItem:readLS});
+    return ['peak-workspace','peak-tasks','peak-energy','peak-processes'].some((key)=>readLS(key)!==null)
+      ? migrateWorkspace(legacy,blank()) : blank();
+  }
 }
+var S=readGuest();
+let accountId=null,accountSync=null,accountReady=false,authPending=false,syncStatus='';
+const personalSnapshot=()=>structuredClone({...S,active:null,view:'today',filter:'all'});
+const timerKey=()=> 'peak.account-timer.'+accountId;
 function save(){
   if(stopOrphanedTimer(S,uid)){focusMinimized=false;focusMusic.stop();}
+  if(accountId){
+    if(!accountReady)return false;
+    if(S.active)writeLS(timerKey(),JSON.stringify(S.active));
+    else removeLS(timerKey());
+    const queued=accountSync.save(personalSnapshot());
+    if(!queued)toast('Browser storage is unavailable. Keep Peak open until your changes sync.');
+    return queued;
+  }
+  if(authPending)return false;
   const saved=writeLS(KEY,JSON.stringify(S));
   if(!saved)toast('Peak could not save in this browser. Export a backup from Settings.');
   return saved;
@@ -203,6 +219,14 @@ var NAV=[['today','Today','today'],['backlog','Backlog','list'],['pipeline','Pip
 const squadApp=$('squad-app');
 const mountSquad=createSquad({
   escape:esc,cue,navigate:setView,
+  authChanged:changeWorkspaceAccount,
+  exportGuest:()=>{downloadBackup(readGuest());cue('success');toast('Guest backup exported');},
+  beforeSignOut:async()=>{
+    if(accountSync&&!await accountSync.flush()){
+      if(!accountSync.hasRecovery())throw Error('Your latest changes aren’t backed up. Reconnect to sync or export a backup.');
+      toast('Unsynced account changes stay in this browser for your next sign-in.');
+    }
+  },
   clearInviteRoute:()=>{
     if(!location.hash.startsWith('#squad?'))return;
     history.replaceState(history.state,'','#squad');
@@ -210,6 +234,62 @@ const mountSquad=createSquad({
   },
   focusTotal:()=>S.sessions.reduce((total,session)=>total+session.dur,0),
 });
+authPending=mountSquad.configured;
+function reportSync(status){
+  if(syncStatus===status)return;
+  syncStatus=status;
+  const field=$('account-sync-status');
+  if(field)field.innerHTML=syncMessage();
+}
+function syncMessage(){
+  if(syncStatus==='conflict')return '<strong>This account changed on another device.</strong> Keep the cloud version or replace it with the edits in this browser. <button class="btn line sm" data-act="sync-cloud" type="button">Use cloud version</button> <button class="btn line sm" data-act="sync-local" type="button">Keep my edits</button>';
+  if(syncStatus==='unsynced')return '<strong>Changes are waiting to sync.</strong> <button class="btn line sm" data-act="sync-retry" type="button">Retry</button>';
+  return syncStatus==='saving'?'Syncing changes…':'Synced account';
+}
+function loadAccount(){
+  const current=accountSync;
+  reportSync('loading');
+  render();
+  void current.load().catch(()=>{
+    if(accountSync===current){reportSync('unavailable');render();}
+  });
+}
+function changeWorkspaceAccount(session,client){
+  const nextId=session?.user.id??null;
+  authPending=false;
+  if(nextId===accountId){if(!appwrap.hidden)render();return;}
+  accountSync?.close();
+  accountId=nextId;
+  accountReady=false;
+  accountSync=null;
+  focusMusic.stop();
+  forgetWorkspaceDrafts();
+  pendingBackup=null;ovMode=null;focusMinimized=false;backlogQuery='';showFullPlan=false;
+  mapDay='';historyDays=0;historySource='all';historyLimit=12;
+  page.replaceChildren();
+  S=nextId?blank():readGuest();
+  syncVolume();
+  if(!nextId){if(!appwrap.hidden)render();route();return;}
+  accountSync=createAccountSync({
+    client,userId:nextId,blank,parse:parsePeakBackup,read:readLS,write:writeLS,remove:removeLS,
+    report:reportSync,
+    canRefresh:()=>appwrap.hidden||(!ov.open&&!document.activeElement.matches('input,textarea,[contenteditable],[role="slider"]')),
+    apply(snapshot){
+      let active=S.active;
+      if(!accountReady){
+        try{active=JSON.parse(readLS(timerKey())||'null');}catch{active=null;}
+      }
+      const state={...structuredClone(snapshot),view:S.view,filter:S.filter,active};
+      try{S=parsePeakBackup(JSON.stringify(state));}catch{S={...state,active:null};}
+      accountReady=true;
+      syncVolume();
+      if(!appwrap.hidden)render();
+    },
+  });
+  loadAccount();
+}
+setInterval(()=>{if(!document.hidden)void accountSync?.poll();},8000);
+window.addEventListener('online',()=>void accountSync?.poll());
 function navHTML(preview=false){
   var c=preview?{today:3,backlog:6}:{today:openPlan().length,backlog:backlog().length};
   if(preview)return NAV.map(([id,label,icon])=>'<div class="navbtn"'+(id==='today'?' aria-current="page"':'')+'>'+svg(icon,20)+label+(c[id]?'<em>'+c[id]+'</em>':'')+'</div>').join('')
@@ -622,11 +702,12 @@ function renderPage(){
   const views={today:viewToday,backlog:viewBacklog,notes:viewNotes,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
   const timer=S.active&&focusMinimized&&S.view!=='pipeline'?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'';
   const content=views[S.view]();
-  if(S.view==='today')updateToday('<div class="timer-notice">'+timer+'</div>'+content);
+  const account=accountId?'<div id="account-sync-status" class="notice glass account-sync" role="status">'+syncMessage()+'</div>':'';
+  if(S.view==='today')updateToday(account+'<div class="timer-notice">'+timer+'</div>'+content);
   else{
     previousToday=null;
     focusMusic.parkIfInside(page);
-    page.innerHTML=timer+content;
+    page.innerHTML=account+timer+content;
   }
   selectAccordions.enhance(page);
   const add=page.querySelector('[data-form="add"]');
@@ -707,7 +788,8 @@ function settingsHTML(){
       '<output id="sound-volume-value" for="sound-volume">'+(S.settings.volume??46)+'%</output></div></div>'+
     '<div class="formrow" data-muted-notice hidden><span>Quick mute is on</span><button class="btn line sm" type="button" data-act="restore-sounds">Restore sounds</button></div>'+
     '<div class="label" style="margin-top:6px">Your data</div>'+
-    '<p class="muted">Everything is saved in this browser only. Clearing site data removes it.</p>'+
+    (accountId?'<p class="muted">Your personal progress syncs when you’re online. Sign out to return to this browser’s guest workspace.</p><div class="actions"><a class="btn line sm" href="#squad">Open Squad</a><button class="btn line sm" type="button" data-act="account-signout">Sign out</button></div>':
+      '<p class="muted">Guest data stays in this browser. Export a backup to move it to another device or into an account.</p>'+(mountSquad.configured?'<a class="btn line sm" href="#account">Sign in to sync</a>':''))+
     '<div class="frow"><button class="btn line" type="button" data-act="export">Export backup</button><button class="btn line" type="button" data-act="import">Restore backup</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div>'+
     (S.sample?'<button class="btn line" type="button" data-act="clear-sample">Clear example data</button>':'')+
     '<button class="btn line" type="button" data-act="reset">'+(resetArm?'Click again to delete everything':'Delete all my data')+'</button></div>';
@@ -880,10 +962,12 @@ function renderOverlay(){
     const [title,content]=documents[location.hash];
     html='<article class="sheet document-sheet">'+dialogHeading(title)+content+'</article>';
   }
-  else if(!appwrap.hidden){
+  else if(!appwrap.hidden&&!authPending&&(!accountId||accountReady)){
     if(S.active&&!focusMinimized)html=focusHTML(S.active);
     else if(ovMode==='settings')html=settingsHTML();
-    else if(ovMode==='restore')html='<div class="sheet">'+dialogHeading('Restore backup')+'<p>This replaces the tasks, history, and habits in this browser.</p><div class="actions"><button class="btn primary" type="button" data-act="restore">Restore workspace</button><button class="btn line" type="button" data-act="cancel-restore">Cancel</button></div></div>';
+    else if(ovMode==='restore')html='<div class="sheet">'+dialogHeading('Restore backup')+
+      '<p>'+ (accountId?'This replaces your signed-in personal workspace on all devices. Your guest workspace stays in this browser.':'This replaces the guest tasks, history, and habits in this browser.')+
+      '</p><div class="actions"><button class="btn primary" type="button" data-act="restore">Restore workspace</button><button class="btn line" type="button" data-act="cancel-restore">Cancel</button></div></div>';
     else if(ovMode==='shutdown')html=shutdownHTML();
     else if(ovMode==='capture')html=captureHTML();
     else if(ovMode==='delete-note')html='<div class="sheet">'+dialogHeading('Delete note?')+
@@ -946,6 +1030,13 @@ function updateTimerDom(){
 /* ---------- render + route ---------- */
 function render(){
   if(appwrap.hidden)return;
+  if(authPending||(accountId&&!accountReady)){
+    previousToday=null;
+    const unavailable=syncStatus==='unavailable';
+    page.innerHTML='<section class="card glass"><h1>'+ (unavailable?'Couldn’t open your synced workspace':'Opening your workspace…')+
+      '</h1>'+(unavailable?'<p>Your guest workspace is saved separately. Retry or sign out to open it.</p><div class="actions"><button class="btn primary" type="button" data-act="account-retry">Retry</button><button class="btn line" type="button" data-act="account-signout">Sign out</button></div>':'')+'</section>';
+    renderOverlay();return;
+  }
   rememberOverlayDraft();
   renderShell();renderPage();renderOverlay();updateTimerDom();
 }
@@ -998,7 +1089,7 @@ function route(smoothSection=false){
   const changed=fragment!==previousRoute;
   const section=guideSections.includes(route)?$(route.slice(1)):null;
   const isApp=['#app','#overview','#queue','#overclock','#processes',...NAV.map(([id])=>'#'+id)].includes(route);
-  const isSquad=route==='#squad'||route==='#profile';
+  const isSquad=route==='#squad'||route==='#profile'||route==='#account';
   if(route==='#queue'||route==='#backlog')S.view='backlog';
   if(['#overview','#overclock','#processes','#today'].includes(route))S.view='today';
   if(NAV.some(([id])=>route==='#'+id))S.view=route.slice(1);
@@ -1039,7 +1130,7 @@ window.addEventListener('storage',(event)=>{
   if(event.key===MUTE_KEY){
     mutedAll=event.newValue==='true';syncMute();syncMuteControls();return;
   }
-  if(event.key!==RESET_KEY||!event.newValue)return;
+  if(accountId||authPending||event.key!==RESET_KEY||!event.newValue)return;
   try{S=parsePeakBackup(readLS(KEY));}catch{return}
   forgetWorkspaceDrafts();
   focusMusic.stop();
@@ -1064,6 +1155,7 @@ function startSession(taskId,min){
   save();render();
 }
 function tick(){
+  if(authPending||(accountId&&!accountReady))return;
   var a=S.active;if(!a)return;
   if(!a.paused&&(a.phase==='focus'||a.phase==='break')){
     a.remainingMs=Math.max(0,a.endAt-Date.now());
@@ -1173,6 +1265,14 @@ function setMapDay(value){
 function act(name,ds,control){
   var a=S.active,t=ds.id?find(ds.id):null;
   switch(name){
+  case 'account-retry':loadAccount();return;
+  case 'account-signout':
+    if(control.disabled)return;
+    control.disabled=true;
+    void mountSquad.signOut().catch((error)=>toast(error.message||'Couldn’t sign out. Try again.')).finally(()=>{control.disabled=false;});
+    return;
+  case 'sync-retry':void accountSync?.poll();return;
+  case 'sync-cloud':case 'sync-local':accountSync?.resolve(name==='sync-local');return;
   case 'mute-all':case 'restore-sounds':
     mutedAll=name==='mute-all'&&!mutedAll;writeLS(MUTE_KEY,String(mutedAll));syncMute();syncMuteControls();
     if(name==='restore-sounds')ov.querySelector('[data-act="effects"]').focus();
@@ -1283,6 +1383,8 @@ function act(name,ds,control){
   case 'import':cue('open');$('backup-file').click();return;
   case 'restore':
     if(!pendingBackup)return;
+    if(accountId)pendingBackup.active=null;
+    pendingBackup.view=S.view;
     S=pendingBackup;pendingBackup=null;ovMode=null;focusMinimized=false;focusMusic.stop();forgetWorkspaceDrafts();syncVolume();save();render();tick();cue('success');toast('Backup restored');return;
   case 'cancel-restore':
     pendingBackup=null;ovMode='settings';renderOverlay();cue('close');return;
@@ -1342,11 +1444,11 @@ function act(name,ds,control){
     const {sound,effects,volume}=S.settings;
     S=blank();Object.assign(S.settings,{sound,effects,volume});resetArm=false;ovMode=null;focusMinimized=false;backlogQuery='';focusMusic.stop();
     forgetWorkspaceDrafts();
-    if(writeLS(KEY,JSON.stringify(S))){
-      writeLS(RESET_KEY,uid());
+    if(save()){
+      if(!accountId)writeLS(RESET_KEY,uid());
       cue('close');
-      toast('All data deleted');
-    }else{cue('error');toast('Peak could not delete data from this browser.');}
+      toast(accountId?'Account workspace cleared. Syncing your change.':'All guest data deleted');
+    }else{cue('error');toast('Peak could not save this change in browser storage.');}
     render();return;
   }
   case 'shutdown':ovMode='shutdown';renderOverlay();cue('open');return;
@@ -1588,7 +1690,7 @@ document.addEventListener('change',async function(e){
   }
 });
 document.addEventListener('keydown',function(e){
-  if(appwrap.hidden||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(appwrap.hidden||authPending||(accountId&&!accountReady)||e.metaKey||e.ctrlKey||e.altKey)return;
   var tag=(e.target.tagName||'').toLowerCase();
   if(tag==='input'||tag==='textarea'||tag==='select'||e.target.closest('.t-select')||S.active||ovMode)return;
   if(e.key==='n'||e.key==='N'){e.preventDefault();if(S.view!=='today'&&S.view!=='backlog')setView('today');$('addin')?.focus();cue('tap')}
@@ -1605,5 +1707,6 @@ renderPreview();
 setupFloatingCards();
 if(S.active?.taskId&&!find(S.active.taskId))save();
 route();
+mountSquad.start();
 if(S.active&&!appwrap.hidden)tick();
 delete root.dataset.peakLoading;

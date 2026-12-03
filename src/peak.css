@@ -662,6 +662,9 @@ section.block:focus{outline:none}
 .squad-entry h1,.squad-entry p{margin:0}
 .squad-entry h1{font:600 clamp(1.6rem,5vw,2.25rem)/1.12 var(--display);letter-spacing:-.03em}
 .squad-auth-switch{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
+.workspace-warning{padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--chip)}
+.workspace-warning p{margin:6px 0 12px;color:var(--muted)}
+.account-sync{flex-wrap:wrap;justify-content:flex-start;min-width:0}
 .squad-status{margin:0}
 .squad-status:empty{display:none}
 .squad-status[data-kind="error"]{color:var(--heavy)}

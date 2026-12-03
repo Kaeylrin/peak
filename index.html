@@ -64,6 +64,7 @@
       <a class="link guide-link" href="#guide">Guide</a>
       <a class="link" href="#why">Why Peak</a>
       <a class="link" href="#squad">Squad</a>
+      <a class="link" href="#account">Sign in</a>
       <button class="icon-btn" type="button" data-act="theme" aria-label="Appearance" title="Appearance"><span class="t-icon-swap" data-state="b"><span class="t-icon" data-icon="a"><i data-ic="sun" data-s="18"></i></span><span class="t-icon" data-icon="b"><i data-ic="moon" data-s="18"></i></span></span></button>
       <button class="icon-btn" type="button" data-act="mute-all" aria-pressed="false" aria-label="Mute all sound effects"><span class="t-icon-swap" data-state="a"><span class="t-icon" data-icon="a"><i data-ic="volume" data-s="19"></i></span><span class="t-icon" data-icon="b"><i data-ic="mute" data-s="19"></i></span></span></button>
       <a class="btn dark" href="#app">Open Peak</a>
@@ -73,6 +74,7 @@
         <a class="navbtn" href="#guide">Guide</a>
         <a class="navbtn" href="#why">Why Peak</a>
         <a class="navbtn" href="#squad">Squad</a>
+        <a class="navbtn" href="#account">Sign in</a>
         <a class="navbtn" href="#app">Open Peak</a>
       </div>
     </nav>
@@ -84,7 +86,7 @@
     <div class="float t-tilt f-energy" aria-hidden="true"><div class="glass t-tilt-card"><div class="label">How is your energy?</div><div id="preview-energy"></div></div></div>
 
       <div class="hero-copy">
-        <a class="announce glass" href="#app">Free, private, no sign-up. Open the app as a guest <b data-release>v1.0.0</b><i data-ic="chevron" data-s="14"></i></a>
+        <a class="announce glass" href="#app">Free to use. Open Peak without an account <b data-release>v1.0.0</b><i data-ic="chevron" data-s="14"></i></a>
         <h1><span class="reveal-word">Overclock</span> <span class="reveal-word">your</span> <em class="reveal-word">workflow.<svg class="workflow-curve" viewBox="0 0 320 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15C74 3 218 0 316 9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></em></h1>
         <p class="lead">Plan a day you can actually finish. Focus on one task at a time. Review what really happened.</p>
         <div class="ctas">
@@ -200,7 +202,8 @@
           <summary>Appearance, sounds, and backups</summary>
           <div class="disclosure-content">
           <p>Use <strong>Appearance</strong> to switch themes. In <strong>Settings</strong>, change focus length, break length, daily capacity, timer alerts, and Bubble sound effects. The <kbd>N</kbd> shortcut opens the task field and <kbd>F</kbd> starts the suggested task when available.</p>
-          <p>Choose <strong>Export backup</strong> to download your workspace. <strong>Restore backup</strong> replaces the current workspace after confirmation. <strong>Delete all my data</strong> clears the workspace after a second click.</p>
+          <p>In guest mode, use <strong>Export backup</strong> and <strong>Restore backup</strong> to move your progress between browsers. To bring it into your account, export the guest workspace, sign in, and restore the backup in Settings. Signing out brings back the guest workspace on its original browser.</p>
+          <p>Restoring a backup replaces the workspace you currently have open. <strong>Delete all my data</strong> clears that workspace after a second click.</p>
           </div>
         </details>
       </div>
@@ -230,25 +233,26 @@
 
     <section class="block" aria-labelledby="workspace-modes">
       <h2 id="workspace-modes">Plan alone or work together.</h2>
-      <p class="subtext">Keep your own workspace on this device and sign in when you use Squad.</p>
+      <p class="subtext">Use Peak as a guest on this device, or sign in to sync your progress and unlock Squad.</p>
       <div class="workspace-modes">
         <article class="card glass">
-          <h3>Solo workspace</h3><p>Plan tasks, track focus, and write notes in this browser.</p>
-          <ul><li>Open Peak without an account</li><li>Export and restore a local backup</li></ul>
-          <a class="btn primary" href="#today">Open solo workspace <i data-ic="arrow" data-s="16"></i></a>
+          <h3>Guest workspace</h3><p>Plan tasks, track focus, and write notes in this browser.</p>
+          <ul><li>Start without creating an account</li><li>Export and restore a backup to move to another device</li></ul>
+          <a class="btn primary" href="#today">Open Peak <i data-ic="arrow" data-s="16"></i></a>
         </article>
         <article class="card glass">
-          <h3>Squad workspace</h3><p>Sign in to a separate workspace for planning and focusing with invited teammates.</p>
-          <ul><li>Shared board, calendar, and group timer</li><li>Member profiles with optional focus stats</li></ul>
-          <a class="btn line" href="#squad">Go to Squad <i data-ic="arrow" data-s="16"></i></a>
+          <h3>Peak account</h3><p>Sign in on another device to pick up your personal tasks, notes, habits, and history.</p>
+          <ul><li>Automatically sync your signed-in progress</li><li>Create or join a Squad with the same account</li></ul>
+          <a class="btn line" href="#account">Sign in or create an account <i data-ic="arrow" data-s="16"></i></a>
         </article>
       </div>
       <div class="glass mode-compare">
         <table>
-          <caption class="sr">Compare Solo and Squad</caption>
+          <caption class="sr">Compare Peak workspaces</caption>
           <thead><tr><th scope="col">Workspace</th><th scope="col">Sign-in</th><th scope="col">Where data lives</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Solo</th><td>No account needed</td><td>This browser</td></tr>
+            <tr><th scope="row">Guest</th><td>No account needed</td><td>This browser. Transfer with a backup.</td></tr>
+            <tr><th scope="row">Personal account</th><td>Account required</td><td>Private workspace synced across devices</td></tr>
             <tr><th scope="row">Squad</th><td>Account required</td><td>Shared team workspace</td></tr>
           </tbody>
         </table>
@@ -262,13 +266,14 @@
         <details name="peak-questions"><summary>What does Squad share?</summary><div class="disclosure-content"><p>Squad members can see the shared tasks, scheduled dates, team timer, and the profile information you choose to share.</p></div></details>
         <details name="peak-questions"><summary>How do I start or join a squad?</summary><div class="disclosure-content"><p>Open Squad and sign in. Create a squad to make an invite link, or paste an invite you received and choose Join squad. Use Profile to choose what teammates see.</p></div></details>
         <details name="peak-questions"><summary>Can I keep a copy of my solo work?</summary><div class="disclosure-content"><p>Use Export backup in Settings to download a copy. Restore backup can load it in another browser.</p></div></details>
+        <details name="peak-questions"><summary>How do I move guest progress into my account?</summary><div class="disclosure-content"><p>Export a backup before signing in. Then open Settings in your signed-in workspace and choose Restore backup. This replaces the signed-in workspace. If you already signed in, sign out on the original browser to access and export your guest data.</p></div></details>
         <details name="peak-questions"><summary>What happens to unfinished tasks?</summary><div class="disclosure-content"><p>At the end of the day, choose whether to keep them for tomorrow or move them to Backlog.</p></div></details>
       </div>
     </section>
 
     <section class="final glass" aria-labelledby="g">
       <h2 id="g">Plan tomorrow's first task tonight.</h2>
-      <p>Open Peak as a guest. Everything is saved on this device until you choose otherwise.</p>
+      <p>Open Peak in this browser, or sign in to sync your workspace across devices.</p>
       <div class="ctas"><a class="btn primary big" href="#app">Open Peak <i data-ic="arrow" data-s="16"></i></a></div>
     </section>
 
@@ -299,7 +304,7 @@
 <div class="squad-app" id="squad-app" hidden>
   <header class="squad-appbar wrap">
     <a class="brand" href="#home" aria-label="Peak landing page"><span data-peak-brand="logo"></span></a>
-    <a class="btn line sm" href="#app">Open solo workspace</a>
+    <a class="btn line sm" href="#app">Open personal workspace</a>
   </header>
   <main class="wrap squad-main" tabindex="-1">
     <div class="squad-page" data-squad-view></div>
