@@ -685,7 +685,7 @@ function viewReview(){
     '<section class="card glass"><h2>Completion by weight</h2><ul class="rows">'+completion+'</ul></section></div><div class="stack-col">'+
     insights+cooldown+'</div></div>'+(notes?'<section class="card glass"><h2>Session notes</h2>'+notes+'</section>':'');
 }
-function workspaceFooter(){return '<nav aria-label="Footer"><span class="footer-brand">'+brandImage('icon','Peak')+'</span><a href="#guide">Guide</a><a href="#changelog">Changelog</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#changelog" class="ver">'+releaseLabel+'</a></nav><div class="made">Created by Wrenier '+svg('heart',12,true)+' · Copyright © 2026. All rights reserved.</div>'}
+function workspaceFooter(){return '<nav aria-label="Footer"><span class="footer-brand">'+brandImage('icon','Peak')+'</span><a href="#guide">Guide</a><a href="#changelog">Changelog</a><a href="'+import.meta.env.BASE_URL+'privacy.html">Privacy</a><a href="'+import.meta.env.BASE_URL+'terms.html">Terms</a><a href="#changelog" class="ver">'+releaseLabel+'</a></nav><div class="made">Created by Wrenier '+svg('heart',12,true)+' · Copyright © 2026. All rights reserved.</div>'}
 const hideTaskTooltip=setupTaskTooltips();
 const todayRegions=['.timer-notice','.head','.today-notice','.today-next','.today-energy','.today-capacity',
   '.today-progress','.today-plan-results','.today-routines .card-head','.habit-results'];
@@ -967,6 +967,7 @@ function pickerHTML(type){
     '<button class="btn line" type="button" data-act="close">Cancel</button></div></div>';
 }
 function renderOverlay(){
+  ov.querySelectorAll("video").forEach((video)=>video.pause());
   document.body.append(toastEl);
   let html='';
   if(ovMode==='document'){
@@ -1086,11 +1087,16 @@ window.addEventListener('resize',()=>{
   else markLandingNavigation(false);
 });
 function pauseGuideVideo(){
-  if(!guideVideo.paused)guideVideo.pause();
+  guideVideo.pause();
+  ov.querySelectorAll("video").forEach((video)=>video.pause());
 }
+ov.addEventListener("close",pauseGuideVideo);
 window.addEventListener('pagehide',pauseGuideVideo);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGuideVideo();});
 function route(smoothSection=false){
+  if(location.hash==="#privacy"||location.hash==="#terms"){
+    location.replace(import.meta.env.BASE_URL+location.hash.slice(1)+".html");return;
+  }
   hideTaskTooltip();
   rememberOverlayDraft();
   if(location.hash!=='#guide')pauseGuideVideo();
@@ -1539,8 +1545,10 @@ document.addEventListener('click',function(e){
   act(el.dataset.act,el.dataset,el);
 });
 document.addEventListener('invalid',(event)=>{
-  if(event.target.validity.valueMissing&&showEmptyField(event.target)){
+  if(event.target.validity.valueMissing&&event.target.closest('.t-input-wrap')){
+    // Cancel the browser's validation bubble before focusing the field.
     event.preventDefault();
+    showEmptyField(event.target);
   }
   if(event.target.closest('form[data-form]')&&!invalidCuePending){
     invalidCuePending=true;

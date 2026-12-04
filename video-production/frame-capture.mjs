@@ -47,8 +47,8 @@ export async function createFrameCapture({ send, waitForBudget, viewport, frameR
       await expired
       const drawn=send('HeadlessExperimental.beginFrame',{
         frameTimeTicks:virtualTimeTicksBase+(frames+1)*interval,
-        interval, screenshot:{format:'jpeg',quality:94},
-      },30000)
+        interval, screenshot:{format:'jpeg',quality:94,optimizeForSpeed:true},
+      },60000)
       // A transient compositor stall can leave work waiting on the paused page clock.
       const nudge=setTimeout(()=>{void send('Emulation.setVirtualTimePolicy',{policy:'advance',budget:1}).catch(()=>{})},1000)
       let screenshotData

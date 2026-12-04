@@ -64,14 +64,13 @@
   [data-peak-loading] .float { animation: none; }
   .t-tilt-card {
     transform: perspective(var(--tilt-perspective)) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
-    transition: transform var(--tilt-return) var(--acc-ease), box-shadow var(--tilt-return) var(--acc-ease);
+    transition: transform var(--tilt-return) var(--acc-ease);
     animation: t-card-float var(--float-cycle, 5s) ease-in-out infinite paused;
   }
   .t-tilt[data-floating] .t-tilt-card { animation-play-state: running; }
   .t-tilt.is-hover .t-tilt-card {
     animation-play-state: paused;
     transition-duration: var(--tilt-follow);
-    box-shadow: inset 0 1px 0 var(--sheen), 0 20px 36px -23px var(--muted);
   }
   .f-energy { --float-cycle: 5.8s; }
   [data-peak-loading] .startup-progress::before { animation: t-startup-progress 1.1s ease-in-out infinite alternate; }

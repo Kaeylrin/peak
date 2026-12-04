@@ -65,7 +65,7 @@ const pointerEvents = []
 const cursorShape = 'm 2 1 l 2 24 8 18 13 29 17 27 12 17 22 17 2 1'
 const cursorInk = '\\1c&H111111&\\3c&HFFFFFF&'
 const clip = '\\clip(0,0,1920,990)'
-const contentScale = 1.5
+const contentScale = 1920 / width
 function pointerEvent(start, end, x, y, shape, overrides='', layer=1) {
   pointerEvents.push(`Dialogue: ${layer},${time(start,2)},${time(end,2)},Body,,0,0,0,,{\\an7\\pos(${x},${y})${clip}\\bord1.6\\shad0\\p1${overrides}}${shape}`)
 }
@@ -100,11 +100,11 @@ const soundParts = audio.map(({offset},index)=>'['+(index+1)+':a]aresample=48000
   'adelay='+Math.round(offset*1000)+':all=1[part'+index+'];').join('')
 const audioMix = soundParts +
   audio.map((_,index)=>'[part'+index+']').join('')+'amix=inputs='+audio.length+':duration=longest:normalize=0,'+
-  'highpass=f=48,volume=2.0,apad=whole_dur='+seconds.toFixed(3)+',asplit[cue][key];' +
+  'highpass=f=48,volume=3.0,apad=whole_dur='+seconds.toFixed(3)+',asplit[cue][key];' +
   '['+(audio.length+1)+':a]loudnorm=I=-32:LRA=7:TP=-7,aresample=48000[music];' +
   '[music][key]sidechaincompress=threshold=0.025:ratio=4:attack=8:release=260[bed];' +
   '[cue][bed]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.83:level=false:latency=true,'+
-  'aresample=48000:async=1000:first_pts=0[audio]'
+  'loudnorm=I=-24:LRA=7:TP=-2,aresample=48000:async=1000:first_pts=0[audio]'
 
 const result = spawnSync('ffmpeg', [
   '-hide_banner', '-loglevel', 'error', '-y',

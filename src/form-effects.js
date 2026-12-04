@@ -9,7 +9,7 @@ export function showEmptyField(field) {
   field.classList.remove('is-shaking')
   void field.offsetWidth
   field.classList.add('is-shaking')
-  field.focus()
+  field.focus({ preventScroll: true })
   return true
 }
 

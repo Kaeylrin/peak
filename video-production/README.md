@@ -1,6 +1,6 @@
 ﻿# Peak walkthrough production
 
-The [Guide video](../public/guide/peak-walkthrough.mp4) covers the solo workspace. The visible app uses a fixed 1280 × 660 viewport. The compositor scales it proportionally to 1920 × 990. The caption strip fills the remaining 90 pixels of the 1920 × 1080 composition.
+The [Guide video](../public/guide/peak-walkthrough.mp4) covers the solo workspace. The app is captured at a fixed native 1920 × 990 resolution with 150% interface zoom for readable controls. The compositor preserves those pixels and adds a 90 px caption strip for the 1920 × 1080 export. No viewport upscaling is needed.
 
 ## Record a new take
 

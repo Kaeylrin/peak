@@ -53,7 +53,7 @@ let take
 let x=1085,y=165
 const delay=ms=>take?take.advance(ms):new Promise(resolve=>setTimeout(resolve,ms))
 const hold=seconds=>delay(seconds*1000)
-const viewport={width:1280,height:660}
+const viewport={width:1920,height:990}
 const frameRate=60
 const checkpoint=()=>writeFileSync(join(out,'trace.json'),JSON.stringify({captions,movements,seconds:take.seconds()})+'\n')
 
@@ -160,7 +160,7 @@ async function chooseEnergy(scope, level) {
   const selector=scope+' .t-mslider-track'
   const {width,thumb}=await evaluate(`(()=>{
     const track=document.querySelector(${JSON.stringify(selector)})
-    return {width:track.getBoundingClientRect().width,thumb:track.querySelector('.t-mslider-thumb').offsetWidth}
+    return {width:track.getBoundingClientRect().width,thumb:track.querySelector('.t-mslider-thumb').getBoundingClientRect().width}
   })()`)
   await press(selector,.55,thumb/2+(width-thumb)*(level-1)/4)
 }
@@ -197,7 +197,7 @@ try {
   await send('Page.enable')
   await send('Page.addScriptToEvaluateOnNewDocument',{source:offlineAudio})
   await send('Emulation.setDeviceMetricsOverride',{
-    width:viewport.width,height:viewport.height,deviceScaleFactor:1.5,mobile:false,
+    width:viewport.width,height:viewport.height,deviceScaleFactor:1,mobile:false,
   })
   await send('Emulation.setLocaleOverride',{locale:'en_US'})
   const launch=new URL('#home',origin)
@@ -210,7 +210,7 @@ try {
 
   await evaluate(`(()=>{
     const style=document.createElement('style');
-    style.textContent='a[href="#squad"],a[href="#account"]{display:none!important}';
+    style.textContent='html{zoom:1.5} a[href="#squad"],a[href="#account"]{display:none!important}';
     document.head.append(style);
   })()`)
   take=await createFrameCapture({
@@ -232,6 +232,12 @@ try {
   await press('.pill-nav a[href="#guide"]',0.75)
   await press('.pill-nav a[href="#app"]',0.85)
   await until(()=>evaluate("!!document.querySelector('[data-act=focus-add]')"))
+  await caption('Workspace Guide  /  Read the lessons in a dialog without leaving your workspace.')
+  await press('#side a[href="#guide"]',.75)
+  assert.ok(await evaluate("document.querySelector('#overlay .guide-sheet')!==null"))
+  await press('#overlay details:nth-child(3) summary',.8)
+  await press('#overlay [data-act=close]',.65)
+  assert.ok(await evaluate("document.querySelector('#overlay video').paused"))
   await caption('Today  /  Plan your day around the time you have.')
   await hold(.8)
   await press('#page [data-act=focus-add]',0.3)
@@ -267,7 +273,7 @@ try {
   await press('[data-form=add] button[type=submit]',0.65)
   const rowDistance=await evaluate(`(()=>{
     const [first,second]=document.querySelectorAll('.t-reorder-item')
-    return second.offsetTop-first.offsetTop
+    return second.getBoundingClientRect().top-first.getBoundingClientRect().top
   })()`)
   await dragBy('.t-reorder-item:first-child [data-reorder-handle]',rowDistance)
   assert.match(await evaluate("document.querySelector('.t-reorder-item .ttl').textContent"),/Check references/)
@@ -326,11 +332,10 @@ try {
   await caption('Focus Music  /  Browse tracks here. Press Play to listen while you work.')
   await press('#music-slot [data-next-track]',0.65)
   await press('#music-slot [data-next-track]',0.65)
-  await caption('Keep music playing  /  The floating player follows you through Peak. Use Picture-in-picture when your browser supports it.')
-  await press('#music-slot .music-play',.65)
-  await press('#side [data-v=backlog]',.55)
-  await press('.focus-music-dock button:last-child',.4)
-  await press('#side [data-v=today]',.5)
+  await caption('Music controls  /  Choose a track with Next. Press Play when you are ready to listen.')
+  const musicPlay=await target('#music-slot .music-play')
+  await move(musicPlay.x,musicPlay.y)
+  await hold(1.2)
 
   await caption('Focus timer  /  Start a session, park a thought, or take a pause.')
   await press('#page .next [data-act=start10]',0.7)
@@ -403,6 +408,17 @@ try {
   await typeText(['One short session helped me get started.'])
   await hold(0.65)
   await press('#overlay [data-act=shut-confirm][data-m=keep]',1.7)
+  await caption('Privacy and Terms  /  Dedicated policy pages explain storage, backups, and external services.')
+  await evaluate("document.querySelector('#workspace-footer').scrollIntoView({behavior:'smooth',block:'end'})")
+  await hold(.8)
+  const policyLink=await target('#workspace-footer a[href$="privacy.html"]')
+  await move(policyLink.x,policyLink.y)
+  await hold(.9)
+  const termsLink=await target('#workspace-footer a[href$="terms.html"]')
+  await move(termsLink.x,termsLink.y)
+  await hold(.9)
+  await evaluate("window.scrollTo({top:0,behavior:'smooth'})")
+  await hold(.8)
   await caption('Workspace ready  /  Your plan, habits, and focus history stay in this browser.')
   await hold(3)
   assert.ok(await evaluate("document.querySelector('#page').textContent.includes('Day closed')"))

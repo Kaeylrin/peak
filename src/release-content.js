@@ -6,7 +6,9 @@ const changelog = ['Changelog', `
   <section class="document-release">
     <div class="document-release-meta"><span class="chip">Latest release</span><time datetime="2026-12-04">December 4, 2026</time></div>
     <h3>Peak ${releaseLabel}</h3>
-    <ul><li>Choose between Focus Music options and skip to the next track from the floating player.</li><li>Open the Guide in a dialog inside the workspace.</li><li>Improved the mobile task form and improved the frosted backgrounds of dialogs and floating controls for better readability.</li><li>Made the landing page announcement and app preview non-clickable.</li></ul>
+    <div class="release-group"><h4><span class="release-type">New</span></h4><ul><li>Open the Guide inside the workspace.</li><li>Read the Privacy Policy and Terms of Use on dedicated pages.</li></ul></div>
+    <div class="release-group"><h4><span class="release-type">Improved</span></h4><ul><li>Cycle through three Focus Music options with Next, including from the floating player.</li><li>Updated the mobile task form and glass surfaces for readability.</li><li>A newly recorded, continuous Full HD Guide video at 60 fps, with native-resolution capture, updated controls, captions, and original music.</li></ul></div>
+    <div class="release-group"><h4><span class="release-type">Fixed</span></h4><ul><li>Removed shadow-related rendering bands on glass cards and the sidebar in both themes while retaining their blur and translucency.</li><li>Guide video playback stops when its dialog closes or the page is hidden.</li><li>The landing announcement and app preview no longer open the workspace.</li></ul></div>
   </section>
   <section class="document-release">
     <div class="document-release-meta"><span class="chip">First release</span><time datetime="2026-12-03">Updated December 3, 2026</time></div>
@@ -22,18 +24,4 @@ export const documents = {
   '#changelog-v1.0.1': changelog,
   '#changelog-v1.0.0': changelog,
   '#changelog-v0.1.0': changelog,
-  '#privacy': ['Privacy', `
-    <p class="document-intro">Peak currently saves your guest workspace in this browser. Account sync and Squad are coming soon.</p>
-    <section><h3>Guest workspace</h3><p>Peak stores guest tasks, notes, habits, check-ins, focus history, settings, and reflections in browser storage. To transfer your progress now, export a backup and restore it in Peak on your other browser or device.</p></section>
-    <section><h3>Accounts and Squad are coming soon</h3><p>A production database has not been connected. Automatic cross-device sync and shared Squad workspaces are pending setup and live verification. This notice will be updated before those features launch to explain the information stored and shared.</p></section>
-    <section><h3>Export, restore, or delete</h3><p>Exporting creates a file on your device. Keep that file somewhere you trust because it can contain your notes and history. Restoring replaces the current workspace after confirmation. Use <strong>Settings → Delete all my data</strong> to clear workspace content, or clear Peak’s site data through your browser to remove stored workspace data and preferences.</p></section>
-    <section><h3>External services</h3><p>The page requests its fonts from Google Fonts. Pressing <strong>Play</strong> or choosing <strong>Open in YouTube</strong> in Focus Music connects to YouTube. Google describes how these services handle information in its <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p></section>
-  `],
-  '#terms': ['Terms of use', `
-    <p class="document-intro">Peak currently provides a guest workspace for personal planning, notes, habits, and focus. Updated December 3, 2026.</p>
-    <section><h3>Your workspace</h3><p>You’re responsible for the content you add and for keeping copies of anything important. Browser cleanup, device changes, and restoring a backup can remove or replace work. Use <strong>Export backup</strong> if you need a copy.</p></section>
-    <section><h3>Feature availability</h3><p>Account sign-in, automatic sync, and Squad are coming soon. Use the guest workspace and backup export and restore to manage your progress today. Features may change as Peak develops.</p></section><section><h3>Planning and timers</h3><p>Peak offers suggestions based on your check-ins and activity. You decide what to schedule and when to take a break. Browser and device settings can affect timers and alerts.</p></section>
-    <section><h3>Optional music</h3><p>Focus Music uses a third-party player. Playback depends on YouTube and your connection. Picture-in-picture and background playback also depend on your browser and its permissions. Use of the player is governed by the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms of Service</a>.</p></section>
-    <section><h3>Feedback</h3><p>Report a bug or share feedback on <a href="https://github.com/Kaeylrin/peak/issues" target="_blank" rel="noopener noreferrer">Peak’s GitHub issue tracker</a>. Leave personal workspace information out of public reports.</p></section>
-  `],
 }
