@@ -30,7 +30,8 @@ button{cursor:pointer}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .mono{font-family:var(--mono)}
 .muted{color:var(--muted)}
-.glass{background:var(--panel);border:1px solid var(--line);border-top-color:var(--sheen);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%)}
+/* Keep prefixed fallbacks before the standard property so minification retains both. */
+.glass{background:var(--panel);border:1px solid var(--line);border-top-color:var(--sheen);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
 .wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 
 /* buttons and bits */
@@ -403,7 +404,7 @@ section.block{padding-block:96px 24px;scroll-margin-top:12px}
 .guide-start,.guide-lessons{font-size:15px}
 .guide-start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start;gap:16px;margin-block:24px}
 .guide-start h3,.document-sheet h3{margin:0;font-family:var(--display);font-size:1.3rem;line-height:1.2}
-.guide-video{margin:0;overflow:hidden;border-radius:20px;contain:paint;backdrop-filter:none;-webkit-backdrop-filter:none}
+.guide-video{margin:0;overflow:hidden;border-radius:20px;contain:paint;-webkit-backdrop-filter:none;backdrop-filter:none}
 .guide-video video{display:block;width:100%;height:auto;background:#0c0d0f}
 .guide-start ol,.guide-lessons ol,.document-sheet ul{margin:0;padding-inline-start:1.35em}
 .guide-start li+li,.guide-lessons li+li,.document-sheet li+li{margin-top:6px}
@@ -431,7 +432,7 @@ section.block{padding-block:96px 24px;scroll-margin-top:12px}
 /* Task editing and appearance */
 .overlay{margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;color:var(--fg)}
 .overlay:not([open]){display:none}
-.overlay::backdrop{background:rgba(15,17,22,.14);backdrop-filter:blur(20px) saturate(130%);-webkit-backdrop-filter:blur(20px) saturate(130%)}
+.overlay::backdrop{background:rgba(15,17,22,.14);-webkit-backdrop-filter:blur(20px) saturate(130%);backdrop-filter:blur(20px) saturate(130%)}
 :root[data-theme="dark"] .overlay::backdrop{background:rgba(0,0,0,.3)}
 body:has(.overlay[open]){overflow:hidden}
 .sheet .seg{align-self:flex-start}
@@ -740,8 +741,8 @@ section.block:focus{outline:none}
   :root[data-theme="dark"]{--frosted-surface:rgba(26,28,32,.52)}
   .sheet,.pill-nav,.mobile-menu,.focus-music-dock,.music-panel,.toast{
     background:linear-gradient(135deg,rgba(255,255,255,.18),transparent 55%),var(--frosted-surface);
-    backdrop-filter:blur(32px) saturate(150%);
     -webkit-backdrop-filter:blur(32px) saturate(150%);
+    backdrop-filter:blur(32px) saturate(150%);
   }
 }
 .guide-sheet{width:min(800px,100%)}
