@@ -733,8 +733,17 @@ section.block:focus{outline:none}
   .pill-nav .brand{--peak-brand-height:23px;margin-right:2px}
 }
 
-/* Opaque surfaces keep floating controls legible over page content. */
+/* Solid fallback; supported browsers get a dense frosted surface. */
 .pill-nav,.mobile-menu,.focus-music-dock,.music-panel,.toast{background:var(--solid)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--frosted-surface:rgba(255,255,255,.88)}
+  :root[data-theme="dark"]{--frosted-surface:rgba(23,24,27,.9)}
+  .sheet,.pill-nav,.mobile-menu,.focus-music-dock,.music-panel,.toast{
+    background:var(--frosted-surface);
+    backdrop-filter:blur(32px) saturate(150%);
+    -webkit-backdrop-filter:blur(32px) saturate(150%);
+  }
+}
 .guide-sheet{width:min(800px,100%)}
 .guide-sheet .guide-start{margin-block:8px}
 .music-track label{display:grid;gap:4px;font-size:12px;color:var(--muted)}

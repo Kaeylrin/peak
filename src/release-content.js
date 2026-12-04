@@ -6,7 +6,7 @@ const changelog = ['Changelog', `
   <section class="document-release">
     <div class="document-release-meta"><span class="chip">Latest release</span><time datetime="2026-12-04">December 4, 2026</time></div>
     <h3>Peak ${releaseLabel}</h3>
-    <ul><li>Choose between Focus Music options and skip to the next track from the floating player.</li><li>Open the Guide in a dialog inside the workspace.</li><li>Improved the mobile task form and made dialogs and floating controls opaque for better readability.</li><li>Made the landing page announcement and app preview non-clickable.</li></ul>
+    <ul><li>Choose between Focus Music options and skip to the next track from the floating player.</li><li>Open the Guide in a dialog inside the workspace.</li><li>Improved the mobile task form and improved the frosted backgrounds of dialogs and floating controls for better readability.</li><li>Made the landing page announcement and app preview non-clickable.</li></ul>
   </section>
   <section class="document-release">
     <div class="document-release-meta"><span class="chip">First release</span><time datetime="2026-12-03">Updated December 3, 2026</time></div>
