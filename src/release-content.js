@@ -4,8 +4,13 @@ export const releaseLabel = 'v' + version
 
 const changelog = ['Changelog', `
   <section class="document-release">
-    <div class="document-release-meta"><span class="chip">First release</span><time datetime="2026-12-03">Updated December 3, 2026</time></div>
+    <div class="document-release-meta"><span class="chip">Latest release</span><time datetime="2026-12-04">December 4, 2026</time></div>
     <h3>Peak ${releaseLabel}</h3>
+    <ul><li>Choose between Focus Music options and skip to the next track from the floating player.</li><li>Open the Guide in a dialog inside the workspace.</li><li>Improved the mobile task form and dialog readability.</li><li>Made the landing page announcement and app preview non-clickable.</li></ul>
+  </section>
+  <section class="document-release">
+    <div class="document-release-meta"><span class="chip">First release</span><time datetime="2026-12-03">Updated December 3, 2026</time></div>
+    <h3>Peak v1.0.0</h3>
     <p>A solo workspace for planning around your energy, focusing on a task, and reviewing how your week went.</p>
   </section>
   <section><h3>Plan your day</h3><ul><li>Today and Backlog for daily work, with progress counts, a visible Edit action, and estimate-based Auto weight.</li><li>A dedicated Notes view with search, formatting, and automatic saving. Quick Capture can save ideas or turn them into tasks.</li><li>Clock Speed, Throttle, and Energy Map for picking work and finding a time that fits.</li></ul></section>
@@ -14,6 +19,7 @@ const changelog = ['Changelog', `
 
 export const documents = {
   '#changelog': changelog,
+  '#changelog-v1.0.1': changelog,
   '#changelog-v1.0.0': changelog,
   '#changelog-v0.1.0': changelog,
   '#privacy': ['Privacy', `
