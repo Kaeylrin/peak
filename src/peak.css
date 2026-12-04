@@ -772,3 +772,29 @@ section.block:focus{outline:none}
 .legal-footer{display:flex;flex-wrap:wrap;gap:20px;padding-bottom:32px;color:var(--muted);font-size:13px}
 .legal-footer span{margin-left:auto}
 @media(max-width:760px){.legal-layout{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:12px}.legal-layout aside{display:none}}
+
+/* A single document surface, with an explicit reading view. */
+.notes-layout{grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:20px}
+.notes-document{padding:clamp(20px,3vw,40px);gap:26px;min-height:calc(100dvh - 190px)}
+.note-document-head,.note-document-actions{display:flex;align-items:center;gap:12px}
+.note-document-head{justify-content:space-between;flex-wrap:wrap;min-height:36px}
+.note-document-head .seg{margin:0}
+.notes-document .note-title-row,.notes-document .note-editor{width:100%;max-width:760px;margin-inline:auto}
+.notes-document #note-title{font:600 clamp(28px,3vw,40px)/1.2 var(--display);letter-spacing:-.035em;border:0;border-radius:0;background:transparent;padding:0;min-height:52px}
+.notes-document #note-title:read-only{cursor:default}
+.notes-document .note-editor{margin-top:0}
+.notes-document .note-toolbar{padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.notes-document #workspace-note{display:block;min-height:340px;padding:0;border:0;border-radius:0;background:transparent;resize:none;overflow:hidden;font-size:16px;line-height:1.85}
+.notes-document :is(#note-title,#workspace-note):focus-visible{outline:1px solid var(--line2);outline-offset:8px;border-radius:3px}
+.notes-document .note-preview{min-height:340px;padding:0;background:transparent;border-radius:0;font-size:16px;line-height:1.85}
+.notes-document .note-preview p+ p{margin-top:12px}
+.notes-document .note-preview :is(h3,h4,h5,h6){margin:20px 0 10px;font-family:var(--display)}
+.notes-document .note-preview :is(ul,ol){padding-left:1.5em}
+.notes-item[aria-current]{background:var(--chip)}
+@media(max-width:760px){.notes-layout{grid-template-columns:minmax(0,1fr)}.notes-index{padding:14px}#notes-list{max-height:160px}.notes-document{min-height:60dvh;gap:20px}.notes-document .note-toolbar{gap:6px}.note-document-head{gap:8px}}
+
+#notes-list{grid-template-columns:minmax(0,1fr);overflow-x:hidden}
+.notes-item,.notes-item span{min-width:0}
+.notes-item span{flex:1;text-align:left}
+.notes-document #note-title{width:100%;resize:none;overflow:hidden;line-height:1.25}
+.notes-document .note-reading-title{font:600 clamp(28px,3vw,40px)/1.25 var(--display);letter-spacing:-.035em;overflow-wrap:anywhere;margin:0;width:100%}

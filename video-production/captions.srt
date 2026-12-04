@@ -54,106 +54,111 @@ STEP 11   Reorder tasks
 Drag a handle to move a task. The arrow buttons also work.
 
 12
-00:00:38,133 --> 00:00:49,050
+00:00:38,133 --> 00:00:45,067
 STEP 12   Notes
-Create a standalone note. Peak saves as you write.
+Write in one document. Your changes save automatically.
 
 13
-00:00:49,050 --> 00:00:56,800
-STEP 13   Quick Capture
-Jot down ideas and send them to your Backlog.
+00:00:45,067 --> 00:00:50,900
+STEP 13   Read your note
+Switch to Read for a clean, formatted document.
 
 14
-00:00:56,800 --> 00:01:00,533
-STEP 14   Backlog
-Search saved work and narrow it by task weight.
+00:00:50,900 --> 00:00:58,650
+STEP 14   Quick Capture
+Jot down ideas and send them to your Backlog.
 
 15
-00:01:00,533 --> 00:01:01,967
-STEP 15   Energy Map
-Spot patterns in your check-ins and plan a time to work.
+00:00:58,650 --> 00:01:02,383
+STEP 15   Backlog
+Search saved work and narrow it by task weight.
 
 16
-00:01:01,967 --> 00:01:06,500
-STEP 16   Choose a date
-Roll the month, day, or year and confirm the date.
+00:01:02,383 --> 00:01:03,817
+STEP 16   Energy Map
+Spot patterns in your check-ins and plan a time to work.
 
 17
-00:01:06,500 --> 00:01:12,117
-STEP 17   Choose a time
-Drag the time wheel and confirm the hour and minute.
+00:01:03,817 --> 00:01:08,350
+STEP 17   Choose a date
+Roll the month, day, or year and confirm the date.
 
 18
-00:01:12,117 --> 00:01:16,050
-STEP 18   Daily habits
-Add a small habit and check it off.
+00:01:08,350 --> 00:01:13,967
+STEP 18   Choose a time
+Drag the time wheel and confirm the hour and minute.
 
 19
-00:01:16,050 --> 00:01:18,733
-STEP 19   Focus Music
-Browse tracks here. Press Play to listen while you work.
+00:01:13,967 --> 00:01:17,900
+STEP 19   Daily habits
+Add a small habit and check it off.
 
 20
-00:01:18,733 --> 00:01:20,217
-STEP 20   Music controls
-Choose a track with Next. Press Play when you are ready to listen.
+00:01:17,900 --> 00:01:20,583
+STEP 20   Focus Music
+Browse tracks here. Press Play to listen while you work.
 
 21
-00:01:20,217 --> 00:01:29,183
-STEP 21   Focus timer
-Start a session, park a thought, or take a pause.
+00:01:20,583 --> 00:01:22,067
+STEP 21   Music controls
+Choose a track with Next. Press Play when you are ready to listen.
 
 22
-00:01:29,183 --> 00:01:36,250
-STEP 22   Pipeline
-Follow a task through focus, cooldown, and completion.
+00:01:22,067 --> 00:01:31,033
+STEP 22   Focus timer
+Start a session, park a thought, or take a pause.
 
 23
-00:01:36,250 --> 00:01:38,350
-STEP 23   Review
-See all-time totals, monthly focus, and session history.
+00:01:31,033 --> 00:01:38,100
+STEP 23   Pipeline
+Follow a task through focus, cooldown, and completion.
 
 24
-00:01:38,350 --> 00:01:53,417
-STEP 24   Log past focus
-Add work you completed outside Peak, then filter the history.
+00:01:38,100 --> 00:01:40,200
+STEP 24   Review
+See all-time totals, monthly focus, and session history.
 
 25
-00:01:53,417 --> 00:01:56,167
-STEP 25   Focus calendar
-Pick a day in the last 16 weeks to see your logged focus.
+00:01:40,200 --> 00:01:55,267
+STEP 25   Log past focus
+Add work you completed outside Peak, then filter the history.
 
 26
-00:01:56,167 --> 00:02:00,433
-STEP 26   Settings
-Adjust timers, appearance, and sound. Export a backup any time.
+00:01:55,267 --> 00:01:58,017
+STEP 26   Focus calendar
+Pick a day in the last 16 weeks to see your logged focus.
 
 27
-00:02:00,433 --> 00:02:02,217
-STEP 27   Sound effects
-Use the switch in Settings to turn interface sounds off or on.
+00:01:58,017 --> 00:02:02,283
+STEP 27   Settings
+Adjust timers, appearance, and sound. Export a backup any time.
 
 28
-00:02:02,217 --> 00:02:05,150
-STEP 28   Keep a backup
-Export your workspace as JSON, or restore it from a saved file.
+00:02:02,283 --> 00:02:04,067
+STEP 28   Sound effects
+Use the switch in Settings to turn interface sounds off or on.
 
 29
-00:02:05,150 --> 00:02:09,850
-STEP 29   Throttle
-On a low-energy day, bring lighter tasks forward.
+00:02:04,067 --> 00:02:07,000
+STEP 29   Keep a backup
+Export your workspace as JSON, or restore it from a saved file.
 
 30
-00:02:09,850 --> 00:02:18,383
-STEP 30   End day
-Write a reflection and decide what carries over.
+00:02:07,000 --> 00:02:11,700
+STEP 30   Throttle
+On a low-energy day, bring lighter tasks forward.
 
 31
-00:02:18,383 --> 00:02:22,383
-STEP 31   Privacy and Terms
-Dedicated policy pages explain storage, backups, and external services.
+00:02:11,700 --> 00:02:20,233
+STEP 31   End day
+Write a reflection and decide what carries over.
 
 32
-00:02:22,383 --> 00:02:25,383
-STEP 32   Workspace ready
+00:02:20,233 --> 00:02:24,233
+STEP 32   Privacy and Terms
+Dedicated policy pages explain storage, backups, and external services.
+
+33
+00:02:24,233 --> 00:02:27,233
+STEP 33   Workspace ready
 Your plan, habits, and focus history stay in this browser.

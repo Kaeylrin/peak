@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { closeSync, mkdirSync, openSync, writeFileSync, writeSync } from 'node:fs'
+import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createFrameCapture, offlineAudio } from './frame-capture.mjs'
 
@@ -9,6 +9,7 @@ const cdp = process.env.PEAK_CDP ?? 'http://127.0.0.1:9223'
 const [tab] = (await (await fetch(cdp+'/json/list')).json()).filter(item=>item.type==='page')
 if(!tab)throw Error('Open a single blank tab in the isolated recording browser')
 const out=resolve(process.argv[2] ?? 'video-production/work')
+const notesScene=process.env.PEAK_SCENE==='notes'
 mkdirSync(out,{recursive:true})
 const socket = new WebSocket(tab.webSocketDebuggerUrl)
 await new Promise(resolve => socket.addEventListener('open', resolve, { once: true }))
@@ -192,19 +193,39 @@ async function chooseTime(id, minute, drag=false) {
   else await press('[data-wheel=minute] [data-value="'+minute+'"]',.4)
   await press('#overlay [data-act=apply-time]',.45)
 }
+async function recordNotesScene(){
+  await caption('Notes  /  Write in one document. Your changes save automatically.')
+  await press('#side [data-v=notes]',.55)
+  await press('#page [data-act=new-note]',.35)
+  await typeText(['Project outline'])
+  await press('button[data-id=workspace-note][data-v=bullet]',.35)
+  await typeText(['Collect sources','\n- Sketch the draft'])
+  await caption('Read your note  /  Switch to Read for a clean, formatted document.')
+  await press('[data-act=note-mode][data-v=read]',1.2)
+  await press('#notes-search',.3)
+  await typeText(['sources'])
+  assert.match(await evaluate("document.getElementById('notes-list').textContent"),/Project outline/)
+  await press('[data-act="clear-field"][data-id="notes-search"]',.45)
+  await press('[data-act="clear-field"][data-id="notes-search"]',.4)
+  await press('#side [data-v=today]',.45)
+}
 try {
   await send('Runtime.enable')
   await send('Page.enable')
   await send('Page.addScriptToEvaluateOnNewDocument',{source:offlineAudio})
+  if(notesScene){
+    const fixture=JSON.parse(readFileSync(process.env.PEAK_SCENE_FIXTURE,'utf8'))
+    await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("peak.v2",'+JSON.stringify(JSON.stringify(fixture))+');localStorage.setItem("peak.theme","light");'})
+  }
   await send('Emulation.setDeviceMetricsOverride',{
     width:viewport.width,height:viewport.height,deviceScaleFactor:1,mobile:false,
   })
   await send('Emulation.setLocaleOverride',{locale:'en_US'})
-  const launch=new URL('#home',origin)
+  const launch=new URL(notesScene?'#today':'#home',origin)
   launch.searchParams.set('recording',String(Date.now()))
   await send('Page.navigate',{url:launch.href})
   await until(()=>evaluate("!!document.querySelector('#preview-main .next')&&!document.documentElement.hasAttribute('data-peak-loading')"))
-  if (await evaluate("localStorage.getItem('peak.v2')!==null")) throw Error('Use a fresh recording profile without any saved Peak data')
+  if (!notesScene&&await evaluate("localStorage.getItem('peak.v2')!==null")) throw Error('Use a fresh recording profile without any saved Peak data')
   assert.equal(await evaluate('document.documentElement.dataset.theme'),'light')
   await evaluate('document.fonts.ready.then(()=>true)',true)
 
@@ -213,11 +234,20 @@ try {
     style.textContent='html{zoom:1.5} a[href="#squad"],a[href="#account"]{display:none!important}';
     document.head.append(style);
   })()`)
+  if(notesScene){
+    x=506.5;y=891.90625
+    for(let frame=0;frame<8;frame++){await send('HeadlessExperimental.beginFrame');await delay(60)}
+    await evaluate("window.scrollTo({top:scrollY+document.querySelector('.today-plan').getBoundingClientRect().top-353.90625,behavior:'instant'})")
+    await send('HeadlessExperimental.beginFrame')
+  }
   take=await createFrameCapture({
     send,waitForBudget:()=>new Promise(resolve=>{budgetExpired=resolve}),viewport,frameRate,out,
   })
   await evaluate('window.peakRecordingStart=performance.now()')
   await delay(34)
+  if(notesScene){
+    await recordNotesScene()
+  }else{
   await caption('Peak  /  Plan around your energy, focus on one task, and review your day.')
   await hold(0.8)
   const float=await target('.f-energy')
@@ -278,18 +308,7 @@ try {
   await dragBy('.t-reorder-item:first-child [data-reorder-handle]',rowDistance)
   assert.match(await evaluate("document.querySelector('.t-reorder-item .ttl').textContent"),/Check references/)
 
-  await caption('Notes  /  Create a standalone note. Peak saves as you write.')
-  await press('#side [data-v=notes]',0.55)
-  await press('#page [data-act=new-note]',0.35)
-  await typeText(['Project outline'])
-  await press('button[data-id=workspace-note][data-v=bullet]',0.35)
-  await typeText(['Collect sources','\n- Sketch the draft'])
-  await press('#notes-search',0.3)
-  await typeText(['sources'])
-  assert.match(await evaluate("document.getElementById('notes-list').textContent"),/Project outline/)
-  await press('[data-act="clear-field"][data-id="notes-search"]',.45)
-  await press('[data-act="clear-field"][data-id="notes-search"]',.4)
-  await press('#side [data-v=today]',0.45)
+  await recordNotesScene()
   await caption('Quick Capture  /  Jot down ideas and send them to your Backlog.')
   await press('#page [data-act=capture]',0.45)
   await typeText(['Send',' the revised outline'])
@@ -422,6 +441,7 @@ try {
   await caption('Workspace ready  /  Your plan, habits, and focus history stay in this browser.')
   await hold(3)
   assert.ok(await evaluate("document.querySelector('#page').textContent.includes('Day closed')"))
+  }
   const video=await take.close()
   const timeline={captions,seconds:take.seconds(),movements,video,capture:take.capture}
   writeFileSync(join(out,'timeline.json'),JSON.stringify(timeline,null,2)+'\n')

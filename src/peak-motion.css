@@ -40,7 +40,6 @@
   .ctas .btn svg:last-child,.feat .ico svg{transition:translate var(--peak-quick) var(--acc-ease)}
   .ctas .btn:hover svg:last-child,.ctas .btn:focus-visible svg:last-child{translate:3px 0}
   .feat:hover .ico svg{translate:0 -3px}
-  .navbtn[aria-current]{animation:t-route-marker var(--peak-quick) var(--acc-ease) backwards}
   .mobile-menu:not([hidden]) { animation:t-route-reveal var(--peak-quick) var(--acc-ease); }
   /* Modal open/close adapted to native dialog and its focus restoration. */
   .overlay { opacity:0;pointer-events:none;transition:opacity var(--modal-close-dur) var(--acc-ease),display var(--modal-close-dur) allow-discrete,overlay var(--modal-close-dur) allow-discrete; }
@@ -79,8 +78,8 @@
   from { opacity: .58; translate: 0 var(--panel-translate-y); filter: blur(var(--panel-blur)); }
   to { opacity: 1; translate: 0 0; filter: blur(0); }
 }
-@keyframes t-route-marker { from { box-shadow:inset 0 0 var(--fg); } to { box-shadow:inset 3px 0 var(--fg); } }
-.navbtn[aria-current]{box-shadow:inset 3px 0 var(--fg)}
+.navbtn{position:relative}
+.navbtn[aria-current]::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(to right,var(--fg) 0 3px,transparent 3px);pointer-events:none}
 .side:has(>.t-tabs-pill:not([hidden])) .navbtn[aria-current]{background:transparent}
 .side>.t-tabs-pill,.pill-nav>.t-tabs-pill{position:absolute;inset:0 auto auto 0;border-radius:12px;background:var(--chip);pointer-events:none}
 .side:has(>.t-tabs-pill)>.navbtn,.pill-nav:has(>.t-tabs-pill)>.link{position:relative;z-index:1}

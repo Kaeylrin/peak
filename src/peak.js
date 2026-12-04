@@ -728,6 +728,7 @@ function renderPage(){
     updateAddPreview();
   }
   if(S.view==='backlog')updateBacklogResults();
+  if(S.view==='notes')setNoteMode(selectedNoteId?noteMode:'write');
   if(!ov.open)syncFocusMusic();
 }
 
@@ -851,6 +852,7 @@ function captureHTML(){
 }
 let selectedNoteId=null;
 let notesQuery='';
+let noteMode='read';
 function noteTitle(note){
   return note.title?.trim()||note.text.trim().split('\n',1)[0].replace(/^(?:#{1,4}|[-*>]|\d+\.)\s+/,'').slice(0,120)||'Untitled';
 }
@@ -860,6 +862,41 @@ function notesList(){
   return notes.length?notes.map((note)=>'<button type="button" class="navbtn notes-item" data-act="open-note" data-id="'+esc(note.id)+'"'+
     (note.id===selectedNoteId?' aria-current="true"':'')+'>'+svg('note',17)+'<span>'+esc(noteTitle(note))+'</span></button>').join(''):
     '<p class="muted">'+(query?'No matching notes.':'No notes yet.')+'</p>';
+}
+function syncNotesList(){
+  const list=$('notes-list'),template=document.createElement('template');
+  template.innerHTML=notesList();
+  const wanted=[...template.content.children];
+  const ids=new Set(wanted.map((item)=>item.dataset.id));
+  for(const item of [...list.children])if(!ids.has(item.dataset.id)||!item.dataset.id)item.remove();
+  wanted.forEach((next,index)=>{
+    let current=[...list.children].find((item)=>item.dataset.id&&item.dataset.id===next.dataset.id);
+    if(!current)current=next;
+    else{
+      const label=current.querySelector('span'),text=next.querySelector('span').textContent;
+      if(label.textContent!==text)label.textContent=text;
+      if(next.hasAttribute('aria-current'))current.setAttribute('aria-current','true');
+      else current.removeAttribute('aria-current');
+    }
+    if(list.children[index]!==current)list.insertBefore(current,list.children[index]??null);
+  });
+}
+function setNoteMode(mode){
+  noteMode=mode;
+  const reading=mode==='read',editor=$('workspace-note').closest('.note-editor');
+  editor.querySelector('textarea').hidden=reading;
+  editor.querySelector('.note-toolbar').hidden=reading;
+  const preview=editor.querySelector('.note-preview');
+  preview.hidden=!reading;
+  if(reading)preview.innerHTML=notePreview($('workspace-note').value,esc,true)||'<p class="muted">This note is empty.</p>';
+  $('note-title').readOnly=reading;
+  $('note-title').hidden=reading;
+  const title=page.querySelector('.note-reading-title');
+  title.hidden=!reading;title.textContent=$('note-title').value.trim()||'Untitled note';
+  if(!reading){$('note-title').style.height='auto';$('note-title').style.height=$('note-title').scrollHeight+'px';}
+  if(!reading){const field=$('workspace-note');field.style.height='auto';field.style.height=Math.max(340,field.scrollHeight)+'px';}
+  page.querySelectorAll('[data-act="note-mode"]').forEach((button)=>button.setAttribute('aria-pressed',String(button.dataset.v===mode)));
+  page.querySelector('.notes-document').classList.toggle('is-reading',reading);
 }
 function viewNotes(){
   const notes=S.captures||[];
@@ -871,10 +908,13 @@ function viewNotes(){
     '<div class="t-clear"><input type="search" id="notes-search" placeholder="Search notes" aria-label="Search notes" value="'+esc(notesQuery)+'">'+fieldClearButton('notes-search')+'</div>'+
     '<div id="notes-list">'+notesList()+'</div></section>'+
     '<section class="card glass notes-document" aria-label="Note editor">'+
-    '<div class="note-title-row"><input id="note-title" aria-label="Note title" placeholder="Untitled note" maxlength="120" data-typing-sound value="'+esc(note?.title??'')+'">'+
-    '<button type="button" class="btn line sm" data-act="delete-note"'+(note?'':' hidden')+'>'+svg('trash',16)+'Delete</button></div>'+
-    noteEditor('workspace-note',note?.text??'',8,'Note content',4000)+
-    '<p id="note-status" class="muted note-status" role="status">'+(note?'Saved on this device':'Enter a title or note to save.')+'</p></section></div>';
+    '<div class="note-document-head"><span id="note-status" class="muted note-status" role="status">'+(note?'Saved on this device':'New note')+'</span>'+
+    '<div class="note-document-actions"><div class="seg" role="group" aria-label="Note view">'+
+    '<button type="button" data-act="note-mode" data-v="write" aria-pressed="true">Write</button>'+
+    '<button type="button" data-act="note-mode" data-v="read" aria-pressed="false">Read</button></div>'+
+    '<button type="button" class="icon-btn" data-act="delete-note" aria-label="Delete note"'+(note?'':' hidden')+'>'+svg('trash',16)+'</button></div></div>'+
+    '<div class="note-title-row"><textarea id="note-title" rows="1" aria-label="Note title" placeholder="Untitled note" maxlength="120" data-typing-sound>'+esc(note?.title??'')+'</textarea><h2 class="note-reading-title" tabindex="-1" hidden></h2></div>'+
+    noteEditor('workspace-note',note?.text??'',12,'Note content',4000)+'</section></div>';
 }
 function saveWorkspaceNote(){
   const title=$('note-title').value;
@@ -891,7 +931,7 @@ function saveWorkspaceNote(){
   }
   Object.assign(note,{title,text});
   const saved=save();
-  $('notes-list').innerHTML=notesList();
+  syncNotesList();
   const message=saved?'Saved on this device':'Could not save on this device.';
   if(status.textContent!==message)status.textContent=message;
 }
@@ -1085,6 +1125,11 @@ function markLandingNavigation(animate=true){
 window.addEventListener('resize',()=>{
   if(!appwrap.hidden)slideNavigation(side,side.querySelector('[aria-current="page"]'),false);
   else markLandingNavigation(false);
+  if(!appwrap.hidden&&S.view==='notes'&&$('note-title')&&!$('note-title').hidden){
+    for(const [id,min] of [['note-title',0],['workspace-note',340]]){
+      const field=$(id);field.style.height='auto';field.style.height=Math.max(min,field.scrollHeight)+'px';
+    }
+  }
 });
 function pauseGuideVideo(){
   guideVideo.pause();
@@ -1327,14 +1372,17 @@ function act(name,ds,control){
     return;
   }
   case 'capture':ovMode='capture';renderOverlay();cue('open');return;
+  case 'note-mode':
+    setNoteMode(ds.v);if(ds.v==='write')$('workspace-note').focus();cue('select');return;
   case 'new-note':case 'open-note':
     selectedNoteId=name==='new-note'?'':ds.id;
+    noteMode=name==='new-note'?'write':'read';
     if(name==='new-note')notesQuery='';
-    renderPage();$('note-title').focus();cue('select');return;
+    renderPage();(noteMode==='read'?page.querySelector('.note-reading-title'):$('note-title')).focus();cue('select');return;
   case 'delete-note':ovMode='delete-note';renderOverlay();cue('open');return;
   case 'confirm-delete-note':
     S.captures=S.captures.filter((note)=>note.id!==selectedNoteId);
-    selectedNoteId=null;closeOverlay();save();render();$('note-title').focus();cue('close');toast('Note deleted');return;
+    selectedNoteId=null;closeOverlay();save();render();($('note-title').hidden?page.querySelector('.note-reading-title'):$('note-title')).focus();cue('close');toast('Note deleted');return;
   case 'capture-task':case 'capture-delete':{
     const note=S.captures?.find((capture)=>capture.id===ds.id);
     if(!note)return;
@@ -1671,17 +1719,19 @@ document.addEventListener('input',(event)=>{
     syncVolume();save();return;
   }
   if(field.id==='backlog-search'){backlogQuery=field.value;updateBacklogResults();return;}
-  if(field.id==='notes-search'){notesQuery=field.value;$('notes-list').innerHTML=notesList();return;}
+  if(field.id==='notes-search'){notesQuery=field.value;syncNotesList();return;}
   if(field.id==='addin'||field.id==='add-minutes')updateAddPreview();
   if(field.id==='edit-note'||field.id==='focus-note'||field.id==='workspace-note'){
     const preview=field.closest('.note-editor').querySelector('.note-preview');
-    preview.innerHTML=notePreview(field.value,esc,true);
+    if(field.id!=='workspace-note'||noteMode==='read')preview.innerHTML=notePreview(field.value,esc,true);
     if(field.id==='focus-note'){
       const task=find(S.active?.taskId);
       if(task){task.note=field.value;save();}
     }
   }
   if(field.id==='workspace-note'||field.id==='note-title')saveWorkspaceNote();
+  if(field.id==='note-title'){field.style.height='auto';field.style.height=field.scrollHeight+'px';}
+  if(field.id==='workspace-note'&&noteMode==='write'){field.style.height='auto';field.style.height=Math.max(340,field.scrollHeight)+'px';}
 });
 document.addEventListener('change',async function(e){
   var el=e.target;if(el.dataset&&el.dataset.set==='capacity'){S.settings.capacity=+el.value;save();render()}

@@ -7,7 +7,7 @@ The take starts on the landing page in Light mode with an empty guest workspace.
 | Landing and navigation | Identify Today, Pipeline, and Review in the stacked preview. Visit Features and Guide, then open the guest workspace. | Floating cards, the glass preview stack, and section scrolling. |
 | Workspace Guide | Read the lessons without leaving the app, then close the dialog. | The Guide dialog and its lesson accordions. |
 | Today and task editing | Add a task with a duration, check in, change the default focus length, set weight, and add a heading and checklist. | Empty-field feedback, inline updates, the weight meter, and the actual Edit dialog. |
-| Reordering and Notes | Drag a task to another position. Create a standalone note, search its contents, clear the search, and undo. | Row motion, formatting, autosave, search results, and the clear animation. |
+| Reordering and Notes | Drag a task to another position. Write a note, switch to its formatted Read view, search its contents, clear the search, and undo. | Row motion, one document surface, header save status, stable selection, Write/Read controls, and search. |
 | Quick Capture and Backlog | Jot down an idea, convert it to a task, search Backlog, and filter by weight. | The captured idea becomes a task and appears in the matching search results. |
 | Energy Map | Open the date wheel, adjust the time wheel, and schedule the task. | Live wheel motion, ticks, and the resulting schedule. |
 | Habits and Focus Music | Add a habit, check it off, and browse the three music choices with Next. | The check animation, track covers, and Play control. External streaming is left out of the capture. |

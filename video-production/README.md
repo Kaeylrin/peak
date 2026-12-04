@@ -33,6 +33,18 @@ Chromium advances one frame and the app clock together. Every action uses real b
 
 ## Edit and publish
 
+To refresh only Notes, use a separate isolated browser and set `PEAK_SCENE=notes`
+and `PEAK_SCENE_FIXTURE` to a JSON guest workspace matching the original take's
+state immediately before Notes. Run `record.mjs` into a new work directory. This
+mode records only Notes, including Write, Read, search, and the return to Today.
+It uses the same native resolution, frame rate, pointer, and sound capture.
+
+Run `node video-production/replace-notes.mjs ORIGINAL_TAKE NOTES_TAKE OUTPUT_TAKE`
+to replace the original Notes window, then run `music.mjs`, `compose.mjs`, and
+`inspect.mjs` against the output take. The replacement preserves the original
+frames and app cues outside that window, shifts subsequent caption and pointer
+times, and uses a lossless intermediate. Review both joins before publication.
+
 - [Storyboard and chapter breakdown](./STORYBOARD.md)
 - [Browser actions and teaching captions](./record.mjs)
 - [Frame and app-audio capture](./frame-capture.mjs)
