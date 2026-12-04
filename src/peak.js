@@ -975,6 +975,13 @@ function renderOverlay(){
   }
   else if(!appwrap.hidden&&!authPending&&(!accountId||accountReady)){
     if(S.active&&!focusMinimized)html=focusHTML(S.active);
+    else if(ovMode==='guide'){
+      const guide=$('guide').cloneNode(true);
+      guide.querySelector('h2').remove();
+      guide.querySelectorAll('[id]').forEach((element)=>element.removeAttribute('id'));
+      guide.querySelectorAll('details').forEach((element)=>element.setAttribute('name','peak-guide-modal'));
+      html='<article class="sheet guide-sheet">'+dialogHeading('How to use Peak')+guide.innerHTML+'</article>';
+    }
     else if(ovMode==='settings')html=settingsHTML();
     else if(ovMode==='restore')html='<div class="sheet">'+dialogHeading('Restore backup')+
       '<p>'+ (accountId?'This replaces your signed-in personal workspace on all devices. Your guest workspace stays in this browser.':'This replaces the guest tasks, history, and habits in this browser.')+
@@ -1513,6 +1520,7 @@ document.addEventListener('click',function(e){
   }
   if(plainClick&&link&&guideSections.includes(link.hash)){
     e.preventDefault();
+    if(link.hash==='#guide'&&!appwrap.hidden){ ovMode='guide'; renderOverlay(); cue('open'); return; }
     if(location.hash!==link.hash)history.pushState(null,'',link.hash);
     route(true);cue('navigate');return;
   }

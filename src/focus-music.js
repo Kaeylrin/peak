@@ -13,7 +13,7 @@ export function createFocusMusic(icon, cue) {
   card.className = 'card glass focus-music'
   card.setAttribute('aria-labelledby', 'focus-music-title')
   card.innerHTML = '<h2 id="focus-music-title">'+icon('music',19)+' Focus Music</h2>'+
-    '<div class="music-track"><div aria-live="polite"><strong></strong><p class="muted">Lofi Girl</p></div>'+
+    '<div class="music-track"><label>Choose music <select data-track aria-label="Choose music"></select></label><div aria-live="polite"><strong></strong><p class="muted">Lofi Girl</p></div>'+
     '<button class="btn line sm" type="button" data-next-track aria-label="Next track">Next '+icon('next-track',13)+'</button></div>'+
     '<div class="music-stage"><button type="button" class="music-play"><img alt="" width="320" height="180">'+
     '<span aria-hidden="true">'+icon('play',24,true)+'</span></button></div>'+
@@ -44,7 +44,11 @@ export function createFocusMusic(icon, cue) {
   dockStop.textContent = 'Stop music'
   const controls = document.createElement('div')
   controls.className = 'actions'
-  controls.append(pipButton, dockStop)
+  const dockNext = document.createElement('button')
+  dockNext.className = 'btn line sm'
+  dockNext.type = 'button'
+  dockNext.textContent = 'Next'
+  controls.append(dockNext, pipButton, dockStop)
   dock.append(handle, controls)
   document.body.append(dock)
   let selected = 0
@@ -117,6 +121,7 @@ export function createFocusMusic(icon, cue) {
   function updateTrack() {
     const track = tracks[selected]
     card.querySelector('.music-track strong').textContent = track.title
+    card.querySelector('[data-track]').value = String(selected)
     card.querySelector('.music-links a').href = 'https://www.youtube.com/watch?v=' + track.id
     play.querySelector('img').src = import.meta.env.BASE_URL + 'music/' + track.cover
     play.setAttribute('aria-label', 'Play ' + track.title + ' by Lofi Girl')
@@ -173,6 +178,10 @@ export function createFocusMusic(icon, cue) {
     cue('select')
   }
   card.querySelector('[data-next-track]').addEventListener('click', nextTrack)
+  dockNext.addEventListener('click', nextTrack)
+  const trackSelect = card.querySelector('[data-track]')
+  trackSelect.innerHTML = tracks.map((track, index) => '<option value="' + index + '">' + track.title + '</option>').join('')
+  trackSelect.addEventListener('change', () => { selected = Number(trackSelect.value); updateTrack(); if (frame) playTrack(); cue('select') })
   updateTrack()
 
   return {
