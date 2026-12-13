@@ -1,7 +1,7 @@
 /* One site, two views. Landing on #home, working app on #app. One glass system, one set of components, dotted ground. */
 :root{
   color-scheme:light;
-  --bg:#EEEEEB; --panel:rgba(255,255,255,.52); --panel2:rgba(255,255,255,.80); --solid:#FFFFFF; --line:rgba(17,18,20,.10); --line2:rgba(17,18,20,.22);
+  --bg:#EEEEEB; --panel:rgba(255,255,255,.36); --panel2:rgba(255,255,255,.80); --solid:#FFFFFF; --line:rgba(17,18,20,.10); --line2:rgba(17,18,20,.22);
   --sheen:rgba(255,255,255,.75); --shadow:0 20px 50px -28px rgba(17,18,20,.35); --veil:rgba(238,238,235,.55);
   --fg:#121316; --muted:#5A5D66; --chip:rgba(17,18,20,.05); --accent:#121316; --on-accent:#FFFFFF;
   --heavy:#A3480C; --medium:#2F4FBF; --light:#1C6E52;
@@ -10,7 +10,7 @@
 }
 :root[data-theme="dark"]{
   --accent:#F1F1EF; --on-accent:#121316;
-  --bg:#0C0D0F; --panel:rgba(30,32,37,.52); --panel2:rgba(26,28,32,.84); --solid:#17181B; --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.24);
+  --bg:#0C0D0F; --panel:rgba(30,32,37,.42); --panel2:rgba(26,28,32,.84); --solid:#17181B; --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.24);
   --sheen:rgba(255,255,255,.08); --shadow:0 20px 50px -28px rgba(0,0,0,.8); --veil:rgba(8,9,11,.55);
   --fg:#F1F1EF; --muted:#A4A7AF; --chip:rgba(255,255,255,.06); --heavy:#F5A06A; --medium:#93A9FF; --light:#7ED4B5;
   --dots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='1.2' fill='%23FFFFFF' fill-opacity='.10'/%3E%3C/svg%3E"); color-scheme:dark}
@@ -432,7 +432,7 @@ section.block{padding-block:96px 24px;scroll-margin-top:12px}
 /* Task editing and appearance */
 .overlay{margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;color:var(--fg)}
 .overlay:not([open]){display:none}
-.overlay::backdrop{background:rgba(15,17,22,.14);-webkit-backdrop-filter:blur(20px) saturate(130%);backdrop-filter:blur(20px) saturate(130%)}
+.overlay::backdrop{background:rgba(15,17,22,.14);-webkit-backdrop-filter:blur(4px) saturate(130%);backdrop-filter:blur(4px) saturate(130%)}
 :root[data-theme="dark"] .overlay::backdrop{background:rgba(0,0,0,.3)}
 body:has(.overlay[open]){overflow:hidden}
 .sheet .seg{align-self:flex-start}
@@ -737,8 +737,8 @@ section.block:focus{outline:none}
 /* Keep surfaces readable without blur support, and translucent when blur is available. */
 .pill-nav,.mobile-menu,.focus-music-dock,.music-panel,.toast{background:var(--solid)}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  :root{--frosted-surface:rgba(255,255,255,.42)}
-  :root[data-theme="dark"]{--frosted-surface:rgba(26,28,32,.52)}
+  :root{--frosted-surface:rgba(255,255,255,.30)}
+  :root[data-theme="dark"]{--frosted-surface:rgba(26,28,32,.44)}
   .sheet,.pill-nav,.mobile-menu,.focus-music-dock,.music-panel,.toast{
     background:linear-gradient(135deg,rgba(255,255,255,.18),transparent 55%),var(--frosted-surface);
     -webkit-backdrop-filter:blur(32px) saturate(150%);
@@ -755,6 +755,7 @@ section.block:focus{outline:none}
   .capture-sheet{gap:16px}
 }
 
+.changelog-sheet{-webkit-user-select:none;user-select:none}
 .release-group h4{margin:10px 0 6px}
 .release-group ul{margin:0;padding-left:20px}
 .release-type{display:inline-block;border:1px solid var(--line2);border-radius:6px;padding:2px 7px;font-size:12px;font-weight:600;background:var(--chip)}

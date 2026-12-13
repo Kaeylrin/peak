@@ -1040,7 +1040,7 @@ function renderOverlay(){
   }
   else if(ovMode==='document'){
     const [title,content]=documents[location.hash];
-    html='<article class="sheet document-sheet">'+dialogHeading(title)+content+'</article>';
+    html='<article class="sheet document-sheet'+(location.hash.startsWith('#changelog')?' changelog-sheet':'')+'">'+dialogHeading(title)+content+'</article>';
   }
   else if(!appwrap.hidden&&!authPending&&(!accountId||accountReady)){
     if(S.active&&!focusMinimized)html=focusHTML(S.active);
