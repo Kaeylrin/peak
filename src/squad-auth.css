@@ -1,3 +1,4 @@
+.squad-main:focus{outline:none}
 .squad-entry .squad-auth.auth-card{width:min(100%,480px);gap:18px}
 .auth-intro{display:grid;gap:8px}
 .auth-intro .label{font-size:10px;letter-spacing:.13em}
