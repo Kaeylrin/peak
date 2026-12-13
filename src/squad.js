@@ -1,5 +1,6 @@
 import { localSlot } from './workspace/energy.js'
 import { passwordChecks, validNewPassword } from './password-policy.js'
+import { accountErrorMessage } from './auth-errors.js'
 import './squad-auth.css'
 
 const stages = [['queued','Queue'],['working','In progress'],['done','Done']]
@@ -274,7 +275,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     authButtons.forEach((button)=>{button.disabled=true})
     message('Working…')
     try{await work();message(success);cue('success')}
-    catch(error){message(error.message||'Unable to complete that action.','error');cue('error')}
+    catch(error){message(oldRoot.querySelector('.auth-card')?accountErrorMessage(error):(error.message||'Unable to complete that action.'),'error');cue('error')}
     finally{busy=false;oldRoot.removeAttribute('aria-busy');authButtons.forEach((button)=>{button.disabled=false})}
   }
   function authError(input,text) {
