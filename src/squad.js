@@ -2,6 +2,7 @@ import { localSlot } from './workspace/energy.js'
 import { passwordChecks, validNewPassword } from './password-policy.js'
 import { accountErrorMessage } from './auth-errors.js'
 import './squad-auth.css'
+import './squad-ui.css'
 
 const stages = [['queued','Queue'],['working','In progress'],['done','Done']]
 const dayLabel = new Intl.DateTimeFormat(undefined,{dateStyle:'long'})
@@ -62,17 +63,18 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     if(person){
       const role=person===active()?.owner_id?'Owner':'Member'
       const online=user?.share_online&&user.last_seen&&Date.now()-Date.parse(user.last_seen)<25_000
-      return '<section class="card glass"><div class="card-head"><h2>'+safe(user?.display_name||'Squad member')+'</h2>'+avatar(user)+'</div>'+
+      return '<section class="card glass squad-profile-card"><div class="card-head"><h2>'+safe(user?.display_name||'Squad member')+'</h2>'+avatar(user)+'</div>'+
         '<p class="muted">'+role+(online?' · Active in Squad':'')+'</p>'+(user?.bio?'<p>'+safe(user.bio)+'</p>':'')+
         (user?.focus_minutes!=null?'<p>'+user.focus_minutes+' shared focus minutes</p>':'')+action('back','Back to Squad')+'</section>'
     }
-    return '<section class="card glass squad-auth"><div class="card-head"><h2>Your Squad profile</h2>'+avatar(user)+'</div>'+
-      '<form data-squad-form="profile"><label>Display name<input name="name" type="text" maxlength="60" value="'+safe(user?.display_name)+'" required></label>'+
-      '<label>Short bio<textarea name="bio" rows="3" maxlength="240">'+safe(user?.bio)+'</textarea></label>'+
-      '<label>Photo <small class="muted">PNG, JPEG or WebP up to 128 KB</small><input name="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
+    return '<section class="card glass squad-profile-card"><div class="squad-profile-header"><div><span class="label">Your profile</span><h2>Make it yours</h2><p class="muted">Introduce yourself to your Squad.</p></div>'+avatar(user)+'</div>'+
+      '<form data-squad-form="profile"><label>Display name<input name="name" type="text" maxlength="60" value="'+safe(user?.display_name)+'" placeholder="What should your Squad call you?" required></label>'+
+      '<label>Short bio <small class="muted">Optional · up to 240 characters</small><textarea name="bio" rows="3" maxlength="240" placeholder="A little about you">'+safe(user?.bio)+'</textarea></label>'+
+      '<label>Profile photo <small class="muted">PNG, JPEG or WebP · up to 128 KB</small><input name="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
       (user?.photo?'<label class="squad-checkbox"><input type="checkbox" name="removePhoto"> Remove current photo</label>':'')+
-      '<label class="squad-checkbox"><input type="checkbox" name="stats"'+(user?.focus_minutes!=null?' checked':'')+'> Share my total focus minutes</label>'+
-      '<label class="squad-checkbox"><input type="checkbox" name="online"'+(user?.share_online?' checked':'')+'> Show when I’m active in Squad</label>'+
+      '<fieldset class="squad-privacy"><legend>What your Squad can see</legend><p class="muted">Choose what you want to share with teammates.</p>'+
+      '<label class="squad-checkbox"><input type="checkbox" name="stats"'+(user?.focus_minutes!=null?' checked':'')+'><span>Share my total focus minutes</span></label>'+
+      '<label class="squad-checkbox"><input type="checkbox" name="online"'+(user?.share_online?' checked':'')+'><span>Show when I’m active in Squad</span></label></fieldset>'+
       '<div class="actions"><button type="submit" class="btn primary">Save profile</button>'+action('back','Back to Squad')+'</div></form></section>'
   }
   function panel() {
@@ -145,7 +147,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
       host.dataset.id=squad.id
       host.innerHTML='<div class="card-head"><h2>'+safe(squad.name)+'</h2><div class="actions">'+
         action('leave','Leave squad')+'</div></div><div data-squad-members></div><div data-squad-timer></div>'+
-        '<div class="actions">'+action('view','Board','data-value="board"')+action('view','Calendar','data-value="calendar"')+'</div>'+
+        '<div class="actions squad-view-switch">'+action('view','Board','data-value="board"')+action('view','Calendar','data-value="calendar"')+'</div>'+
         '<form data-squad-form="item"><label>Shared task<input name="title" type="text" maxlength="160" required></label>'+
         '<button class="btn primary sm" type="submit" data-squad-add>Add task</button></form><div data-squad-items></div>'
       rendered.delete(host)
@@ -296,6 +298,17 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     if(creatingAccount&&!validNewPassword(password.value)){authError(password,'Complete all the password requirements below.');return false}
     return true
   }
+  document.addEventListener('invalid',(event)=>{
+    const input=event.target
+    if(!root?.contains(input)||!input.closest('[data-squad-form]:not([data-squad-form="auth"])'))return
+    event.preventDefault()
+    input.setAttribute('aria-invalid','true')
+    input.classList.remove('is-shaking')
+    void input.offsetWidth
+    input.classList.add('t-input','is-shaking')
+    message(input.validity.valueMissing?'Please fill in the required field.':input.validationMessage,'error')
+    cue('error')
+  },true)
   document.addEventListener('submit',(event)=>{
     const form=event.target.closest('[data-squad-form]')
     if(!form||!root?.contains(form))return
@@ -348,6 +361,10 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     },name==='auth'&&event.submitter?.value==='signup'?'Check your email for a confirmation link.':'Saved.')
   })
   document.addEventListener('input',(event)=>{
+    if(root?.contains(event.target)&&event.target.matches('[data-squad-form]:not([data-squad-form="auth"]) input, [data-squad-form]:not([data-squad-form="auth"]) textarea')){
+      if(event.target.getAttribute('aria-invalid')==='true')message('')
+      event.target.removeAttribute('aria-invalid');event.target.classList.remove('is-shaking')
+    }
     if(root?.contains(event.target)&&event.target.closest('[data-squad-form="auth"]')){
       const input=event.target
       input.removeAttribute('aria-invalid');input.classList.remove('is-shaking')
@@ -361,6 +378,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     if(root?.contains(event.target)&&event.target.closest('[data-squad-form="profile"]')){profileDirty=true;profileRevision++}
   })
   document.addEventListener('change',(event)=>{
+    if(event.isTrusted&&root?.contains(event.target)&&event.target.matches('[data-squad-form] input[type="checkbox"], [data-squad-form] input[type="file"]'))cue('toggle')
     if(root?.contains(event.target)&&event.target.closest('[data-squad-form="profile"]')){profileDirty=true;profileRevision++}
   })
   document.addEventListener('click',(event)=>{

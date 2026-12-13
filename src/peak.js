@@ -239,7 +239,7 @@ function reportSync(status){
   if(syncStatus===status)return;
   syncStatus=status;
   const field=$('account-sync-status');
-  if(field)field.innerHTML=syncMessage();
+  if(field){field.innerHTML=syncMessage();field.dataset.state=status;}
 }
 function syncMessage(){
   if(syncStatus==='conflict')return '<strong>This account changed on another device.</strong> Keep the cloud version or replace it with the edits in this browser. <button class="btn line sm" data-act="sync-cloud" type="button">Use cloud version</button> <button class="btn line sm" data-act="sync-local" type="button">Keep my edits</button>';
@@ -266,7 +266,7 @@ function changeWorkspaceAccount(session,client){
   forgetWorkspaceDrafts();
   pendingBackup=null;ovMode=null;focusMinimized=false;backlogQuery='';showFullPlan=false;
   mapDay='';historyDays=0;historySource='all';historyLimit=12;
-  page.replaceChildren();
+  page.replaceChildren();previousToday=null;
   S=nextId?blank():readGuest();
   syncVolume();
   if(!nextId){if(!appwrap.hidden)render();route();return;}
@@ -713,7 +713,7 @@ function renderPage(){
   const views={today:viewToday,backlog:viewBacklog,notes:viewNotes,review:viewReview,pipeline:viewPipeline,'energy-map':viewEnergyMap};
   const timer=S.active&&focusMinimized&&S.view!=='pipeline'?'<div class="notice glass"><strong>'+esc(S.active.title)+'</strong><button class="btn primary sm" type="button" data-act="resume-focus">Open timer <span id="minimized-timer"></span></button></div>':'';
   const content=views[S.view]();
-  const account=accountId?'<div id="account-sync-status" class="notice glass account-sync" role="status">'+syncMessage()+'</div>':'';
+  const account=accountId?'<div class="account-toolbar"><div id="account-sync-status" class="account-toolbar-status" data-state="'+esc(syncStatus)+'" role="status">'+syncMessage()+'</div><a class="btn line sm account-profile" href="#profile">'+svg('profile',16)+'<span>Profile</span></a></div>':'';
   if(S.view==='today')updateToday(account+'<div class="timer-notice">'+timer+'</div>'+content);
   else{
     previousToday=null;

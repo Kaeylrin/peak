@@ -1,0 +1,56 @@
+/* Squad uses the same surfaces, focus states, and motion tokens as the workspace. */
+.squad-page:not(.squad-entry){gap:18px}
+.squad-page:not(.squad-entry) .head{padding:0 4px}
+.squad-page:not(.squad-entry) .card{padding:clamp(20px,2.4vw,28px)}
+.squad-page:not(.squad-entry) .squad-status:not(:empty){padding:12px 15px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);font-size:13px}
+.squad-page:not(.squad-entry) .squad-status[data-kind="error"]{border-color:var(--heavy)}
+.squad-page .squad-layout{grid-template-columns:minmax(230px,290px) minmax(0,1fr);gap:16px}
+.squad-index{gap:18px}
+.squad-index form{padding-top:15px;border-top:1px solid var(--line)}
+.squad-page:not(.squad-entry) form label{font-size:13px;font-weight:600}
+.squad-page:not(.squad-entry) form label small{font-weight:400}
+.squad-page:not(.squad-entry) form :is(input:not([type="checkbox"]),textarea){min-height:44px;padding:11px 12px}
+.squad-page:not(.squad-entry) form :is(input,textarea)::placeholder{color:var(--muted);opacity:.75}
+.squad-page:not(.squad-entry) form :is(input,textarea)[aria-invalid="true"]{border-color:var(--heavy)}
+.squad-page:not(.squad-entry) form textarea{resize:vertical;line-height:1.5}
+.squad-profile-card{width:min(100%,680px);gap:22px}
+.squad-profile-header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.squad-profile-header h2{font-size:22px;margin-top:5px}
+.squad-profile-header p{margin:5px 0 0}
+.squad-profile-header .squad-avatar{width:56px;height:56px;font-size:16px}
+.squad-profile-card form{gap:16px}
+.squad-page .squad-profile-card input[type="file"]{padding:6px;font-size:12px;color:var(--muted);cursor:pointer}
+.squad-profile-card input[type="file"]::file-selector-button{min-height:34px;margin-right:12px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:var(--chip);color:var(--fg);font:600 12px var(--body);cursor:pointer}
+.squad-privacy{min-width:0;margin:0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--chip);display:grid;gap:9px}
+.squad-privacy legend{padding:0 5px;font-weight:600;font-size:13px}
+.squad-privacy p{margin:0 0 3px;font-size:12px;line-height:1.5}
+.squad-page .squad-checkbox{gap:10px;cursor:pointer;font-weight:500!important;line-height:1.4}
+.squad-checkbox input{appearance:none;-webkit-appearance:none;display:grid;place-content:center;flex:none;width:19px;height:19px;margin:0;border:1px solid var(--line2);border-radius:6px;background:var(--solid);cursor:pointer}
+.squad-checkbox input::before{content:'✓';font-size:13px;font-weight:700;line-height:1;color:var(--on-accent);transform:scale(0)}
+.squad-checkbox input:checked{border-color:var(--accent);background:var(--accent)}
+.squad-checkbox input:checked::before{transform:scale(1)}
+.squad-content>[data-squad-content]{gap:18px}
+.squad-content [data-squad-members],.squad-content [data-squad-timer]{padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--chip)}
+.squad-content [data-squad-members]{display:grid;gap:10px}
+.squad-content [data-squad-timer] [data-group-clock]{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.squad-content [data-squad-timer] form{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+.squad-content [data-squad-timer] form label{width:90px}
+.squad-view-switch{width:max-content;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--chip)}
+.squad-view-switch .btn{border-color:transparent;background:transparent}
+.squad-board{gap:12px}
+.squad-board>section{padding:14px;border:1px solid var(--line);border-radius:14px}
+.squad-board>section h3{margin:0 0 12px}
+.squad-item{gap:10px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.squad-item .actions{gap:5px}
+.squad-item .btn{min-height:32px;font-size:12px}
+.squad-calendar{gap:6px}
+.squad-calendar>span{padding-block:7px;font-size:12px}
+.squad-calendar .btn{min-height:42px}
+.squad-avatars>button{border-radius:12px}
+@media(max-width:680px){.squad-page .squad-layout{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){
+  .squad-page:not(.squad-entry) :is(.squad-profile-card,.squad-layout){animation:auth-enter var(--panel-open-dur) var(--acc-ease) both}
+  .squad-page:not(.squad-entry) :is(input,textarea){transition:border-color var(--peak-quick),background-color var(--peak-quick)}
+  .squad-checkbox input::before{transition:transform var(--peak-quick) var(--acc-ease)}
+  .squad-page :is(.squad-item,.squad-board>section,.squad-view-switch .btn){transition:background-color var(--peak-quick),border-color var(--peak-quick),color var(--peak-quick)}
+}
