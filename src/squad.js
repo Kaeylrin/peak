@@ -1,7 +1,7 @@
 import { localSlot } from './workspace/energy.js'
 import { passwordChecks, validNewPassword } from './password-policy.js'
 import { accountErrorMessage } from './auth-errors.js'
-import { parseSquadInvite } from './squad-invites.js'
+import { joinSquadInvite, parseSquadInvite } from './squad-invites.js'
 import './squad-auth.css'
 import './squad-ui.css'
 
@@ -26,7 +26,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
   let squads=[],members=[],items=[],profiles=[],ownProfile,inviteLink='',inviteCode='',view='board',profileLoaded=false,photosLoadedAt=0
   let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1)
   let selectedDay=today()
-  let pendingInvite=''
+  let pendingInvite='',attemptedInvite=''
   try{pendingInvite=sessionStorage.getItem('peak.squad.invite')||''}catch{/* Session storage is optional. */}
   const callback=()=>new URL(location.pathname+(mode==='account'?'#account':'#squad'),location.origin).href
   const safe=(value)=>escape(value??'')
@@ -242,7 +242,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
         authReady=true
         session=next
         version++;fetching=false;squads=[];members=[];items=[];profiles=[];ownProfile=null;activeId=null;person=null;inviteLink='';inviteCode='';profileLoaded=false;profileDirty=false;photosLoadedAt=0
-        queueMicrotask(()=>{authChanged(session,client);render();if(session)void refresh(true)})
+        queueMicrotask(()=>{authChanged(session,client);render();if(session){if(mode==='squad'&&pendingInvite)void autoJoinPending();else void refresh(true)}})
       })
     }catch{connectError=true;authChanged(null);render()}
   }
@@ -262,7 +262,8 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     render()
     if(!configured)return
     withView.start()
-    if(session&&mode!=='account')void refresh(true)
+    if(session&&mode==='squad'&&pendingInvite)void autoJoinPending()
+    else if(session&&mode!=='account')void refresh(true)
   }
   async function photo(file){
     if(!file?.size)return null
@@ -284,7 +285,28 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     message('Working…')
     try{await work();message(success);cue('success')}
     catch(error){message(oldRoot.querySelector('.auth-card')?accountErrorMessage(error):(error.message||'Unable to complete that action.'),'error');cue('error')}
-    finally{busy=false;oldRoot.removeAttribute('aria-busy');authButtons.forEach((button)=>{button.disabled=false})}
+    finally{busy=false;oldRoot.removeAttribute('aria-busy');authButtons.forEach((button)=>{button.disabled=false});if(session&&pendingInvite&&mode==='squad')queueMicrotask(()=>void autoJoinPending())}
+  }
+  function clearPendingInvite(){
+    pendingInvite=''
+    const input=root?.querySelector('[data-squad-form="join"] [name="invite"]')
+    if(input){input.value='';input.defaultValue=''}
+    try{sessionStorage.removeItem('peak.squad.invite')}catch{/* Optional storage. */}
+    clearInviteRoute()
+  }
+  async function autoJoinPending(){
+    if(busy||!session||mode!=='squad'||!root?.isConnected)return
+    const invite=parseSquadInvite(pendingInvite), userId=session.user.id
+    if(!invite||invite.type!=='token')return
+    const attempt=userId+':'+invite.value
+    if(attemptedInvite===attempt)return
+    attemptedInvite=attempt
+    await run(async()=>{
+      const joined=await joinSquadInvite(client,invite)
+      if(session?.user.id!==userId)throw Error('Your account changed. Open the invite again to join.')
+      activeId=joined;clearPendingInvite()
+      await refresh(true,true)
+    },'You joined the squad.')
   }
   function authError(input,text) {
     const error=root.querySelector('#auth-'+input.name+'-error')
@@ -338,15 +360,8 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
       if(name==='join'){
         const invite=parseSquadInvite(fields.get('invite'))
         if(!invite)throw Error('Paste a valid Squad invite link or code, such as PEAK-A1B2C3.')
-        if(invite.type==='code'){
-          const result=response(await client.rpc('peak_join_code',{invite_code:invite.value}))
-          if(result.error)throw Error(result.error)
-          activeId=result.squad_id
-        }else activeId=response(await client.rpc('peak_join',{invite:invite.value}))
-        pendingInvite=''
-        form.elements.invite.defaultValue=''
-        try{sessionStorage.removeItem('peak.squad.invite')}catch{/* Optional storage. */}
-        clearInviteRoute()
+        activeId=await joinSquadInvite(client,invite)
+        clearPendingInvite()
       }
       if(name==='item')response(await client.from('peak_squad_items').insert({
         squad_id:activeId,title:fields.get('title').trim(),scheduled_on:view==='calendar'?selectedDay:null,

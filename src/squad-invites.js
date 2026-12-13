@@ -9,3 +9,17 @@ export function parseSquadInvite(value) {
   if (code.test(normalized)) return { type: 'code', value: normalized }
   return null
 }
+
+export async function joinSquadInvite(client, invite) {
+  const {data,error} = invite.type === 'code'
+    ? await client.rpc('peak_join_code', {invite_code:invite.value})
+    : await client.rpc('peak_join', {invite:invite.value})
+  if (error) throw error
+  if (invite.type === 'code') {
+    if (data?.error) throw Error(data.error)
+    if (!data?.squad_id) throw Error('Could not join the squad. Please try again.')
+    return data.squad_id
+  }
+  if (!data) throw Error('Could not join the squad. Please try again.')
+  return data
+}
