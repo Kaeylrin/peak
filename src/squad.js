@@ -2,6 +2,7 @@ import { localSlot } from './workspace/energy.js'
 import { passwordChecks, validNewPassword } from './password-policy.js'
 import { accountErrorMessage } from './auth-errors.js'
 import { joinSquadInvite, parseSquadInvite } from './squad-invites.js'
+import { createSquadRealtime } from './squad-realtime.js'
 import './squad-auth.css'
 import './squad-ui.css'
 
@@ -21,7 +22,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
   const url=import.meta.env.VITE_SUPABASE_URL
   const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   const configured=Boolean(url&&key)
-  let client,session,loading,authReady=false,connectError='',busy=false,version=0,fetching=false,root,mode,activeId,person
+  let client,session,loading,authReady=false,connectError='',busy=false,version=0,fetching=false,root,mode,activeId,person,realtime,realtimeTimer,realtimePending=false
   let creatingAccount=false,profileDirty=false,profileRevision=0,googleEnabled=false
   let squads=[],members=[],items=[],profiles=[],ownProfile,inviteLink='',inviteCode='',view='board',profileLoaded=false,photosLoadedAt=0
   let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1)
@@ -183,6 +184,20 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     const stop=root?.querySelector('[data-squad-action="stop"]')
     if(stop)stop.disabled=!end||seconds===0
   }
+  function queueRealtimeRefresh(){
+    if(!session||mode!=='squad'||!root?.isConnected)return
+    if(document.hidden||busy||fetching){realtimePending=true;return}
+    realtimePending=false
+    clearTimeout(realtimeTimer)
+    realtimeTimer=setTimeout(()=>{
+      realtimeTimer=null
+      if(document.hidden||busy||fetching){realtimePending=true;return}
+      void refresh(true)
+    },100)
+  }
+  function flushRealtimeRefresh(){
+    if(realtimePending&&!busy&&!fetching&&!document.hidden)queueRealtimeRefresh()
+  }
   async function refresh(force=false, propagate=false) {
     if(!session||!root?.isConnected||(!force&&fetching))return
     const run=++version
@@ -197,6 +212,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
       const changed=!nextSquads.some(({id})=>id===activeId)
       squads=nextSquads;ownProfile=profile;profileLoaded=true
       if(changed){activeId=squads[0]?.id;inviteLink='';inviteCode='';members=[];items=[];profiles=[];photosLoadedAt=0}
+      if(mode==='squad')realtime?.select(activeId||'')
       if(activeId){
         const [roster,tasks]=await Promise.all([
           client.from('peak_squad_members').select('user_id').eq('squad_id',activeId).then(response),
@@ -221,7 +237,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     }catch(error){
       if(propagate)throw error
       if(run===version)message(error.message||'Could not load Squad. Check the connection and try again.','error')
-    }finally{if(run===version)fetching=false}
+    }finally{if(run===version){fetching=false;flushRealtimeRefresh()}}
   }
   let tick=0
   setInterval(()=>{
@@ -229,10 +245,12 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     clock()
     if(++tick%6===0&&mode==='squad'&&!busy)void refresh()
   },1000)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushRealtimeRefresh()})
   async function connect() {
     try{
       const {createClient}=await import('@supabase/supabase-js')
       client=createClient(url,key,{auth:{flowType:'pkce'}})
+      realtime=createSquadRealtime(client,queueRealtimeRefresh)
       void fetch(new URL('/auth/v1/settings',url),{headers:{apikey:key}}).then((result)=>result.ok?result.json():null).then((settings)=>{
         googleEnabled=settings?.external?.google===true
         root?.querySelectorAll('[data-google-option]').forEach((element)=>{element.hidden=!googleEnabled})
@@ -241,6 +259,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
         if(authReady&&session?.user.id===next?.user.id&&event!=='INITIAL_SESSION'){session=next;return}
         authReady=true
         session=next
+        realtime.close();clearTimeout(realtimeTimer);realtimePending=false
         version++;fetching=false;squads=[];members=[];items=[];profiles=[];ownProfile=null;activeId=null;person=null;inviteLink='';inviteCode='';profileLoaded=false;profileDirty=false;photosLoadedAt=0
         queueMicrotask(()=>{authChanged(session,client);render();if(session){if(mode==='squad'&&pendingInvite)void autoJoinPending();else void refresh(true)}})
       })
@@ -248,11 +267,12 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
   }
   function withView(page, nextMode, hash){
     if(!page){
-      if(root){root.replaceChildren();root=null;version++;fetching=false;person=null;profileDirty=false}
+      if(root){root.replaceChildren();root=null;version++;fetching=false;person=null;profileDirty=false;realtime?.close();clearTimeout(realtimeTimer);realtimePending=false}
       return
     }
     root=page.querySelector('[data-squad-view]')
     mode=nextMode
+    if(mode!=='squad'){realtime?.close();clearTimeout(realtimeTimer);realtimePending=false}
     if(!root)return
     const invite=new URLSearchParams(hash.split('?')[1]).get('invite')
     if(invite&&uuid.test(invite)){
@@ -285,7 +305,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     message('Working…')
     try{await work();message(success);cue('success')}
     catch(error){message(oldRoot.querySelector('.auth-card')?accountErrorMessage(error):(error.message||'Unable to complete that action.'),'error');cue('error')}
-    finally{busy=false;oldRoot.removeAttribute('aria-busy');authButtons.forEach((button)=>{button.disabled=false});if(session&&pendingInvite&&mode==='squad')queueMicrotask(()=>void autoJoinPending())}
+    finally{busy=false;oldRoot.removeAttribute('aria-busy');authButtons.forEach((button)=>{button.disabled=false});flushRealtimeRefresh();if(session&&pendingInvite&&mode==='squad')queueMicrotask(()=>void autoJoinPending())}
   }
   function clearPendingInvite(){
     pendingInvite=''
@@ -442,7 +462,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     }
     if(action==='select'){
       if(busy)return
-      activeId=id;inviteLink='';inviteCode='';members=[];items=[];profiles=[];photosLoadedAt=0;paint();void refresh(true);cue('select');return
+      activeId=id;inviteLink='';inviteCode='';members=[];items=[];profiles=[];photosLoadedAt=0;realtime?.select(id);paint();void refresh(true);cue('select');return
     }
     if(action==='leave'&&button.dataset.confirm!=='yes'){
       button.dataset.confirm='yes';

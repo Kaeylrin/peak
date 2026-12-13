@@ -8,9 +8,10 @@ Guests can open Peak without signing in. Signing in opens a private personal wor
 2. Open **SQL Editor → New query**. Paste the contents of [001_peak_squad.sql](./supabase/migrations/001_peak_squad.sql) and run it once on the new project. It creates Peak-specific tables, access rules, and the operations for joining and leaving a squad.
 3. Run [002_peak_personal_workspace.sql](./supabase/migrations/002_peak_personal_workspace.sql) in a second query. It adds private account snapshots and rejects stale writes.
 4. Run [003_peak_invite_codes.sql](./supabase/migrations/003_peak_invite_codes.sql) in a third query. It adds single-use invite codes and a per-account limit on code guesses. If migrations 001 and 002 are already installed, run only 003.
-5. Leave the `peak_private` schema out of your Data API’s exposed schemas. The front end uses the `public` schema.
+5. Run [004_peak_squad_realtime.sql](./supabase/migrations/004_peak_squad_realtime.sql) in a fourth query. It enables private Squad change notifications. If migrations 001–003 are already installed, run only 004.
+6. Leave the `peak_private` schema out of your Data API’s exposed schemas. The front end uses the `public` schema.
 
-Free currently includes 500 MB of database space and 50,000 monthly active users. Squad refreshes its shared view every six seconds while the tab is visible. Check the current quotas before deploying to a large group. [Supabase billing and quotas](https://supabase.com/docs/guides/platform/billing-on-supabase)
+Free currently includes 500 MB of database space and 50,000 monthly active users. Squad receives private Realtime change notifications and refreshes every six seconds as a fallback while the tab is visible. Check the current quotas before deploying to a large group. [Supabase billing and quotas](https://supabase.com/docs/guides/platform/billing-on-supabase)
 
 ## 2. Set the browser environment variables
 
@@ -51,7 +52,7 @@ Use three separate browser profiles and addresses you control. Use different pro
 | Owner | Create a squad, then choose **Create invite**. | A code and link represent one invite; either works for one join and expires after 24 hours. |
 | Member | Open the link and sign in, or enter the code and select **Join squad**. | A link joins automatically after sign-in. The owner and member see the same squad. Both can add and move tasks. Only the owner can issue invites and start or stop the group timer. |
 | Outsider | Open Squad without accepting an invite. Try the used invite. | The squad does not appear, and the used invite is rejected. |
-| Owner and member | Add a task to a selected calendar day. Move it on the board and start the timer as owner. | The other visible tab sees the task, date, stage, and timer on the next refresh. |
+| Owner and member | Add a task to a selected calendar day. Move it on the board and start the timer as owner. | The other visible tab sees the task, date, stage, and timer shortly after each change. If Realtime is unavailable, polling catches up. |
 | Member | Set a display name and bio, then enable focus sharing and active status. Disable both after checking from the owner’s profile. | Teammates see optional values only while shared. Email stays out of the profile. |
 | Member | Leave the squad and return to Squad. | Access to the board, timer, and former teammates’ squad profiles ends. |
 | Guest | Select **Open personal workspace** after sign-out. | Your original guest workspace opens and keeps its browser data. |
