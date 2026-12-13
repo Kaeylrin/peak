@@ -3,7 +3,7 @@
 .auth-intro .label{font-size:10px;letter-spacing:.13em}
 .auth-intro h1{margin:0}
 .auth-intro p{line-height:1.55}
-.auth-guest{padding:12px 14px}
+.auth-guest{padding:12px 14px;user-select:none;-webkit-user-select:none}
 .auth-guest summary{cursor:pointer;font-weight:600;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .auth-guest summary::-webkit-details-marker{display:none}
 .auth-guest summary::after{content:'+';font-size:19px;font-weight:400;line-height:1}
