@@ -56,14 +56,19 @@
 .squad-page .squad-view-switch .btn{min-width:96px;border-color:transparent;background:transparent;color:var(--fg)}
 .squad-page .squad-view-switch .btn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .squad-page .squad-view-switch .btn:not([aria-pressed="true"]):hover{background:var(--panel2)}
-.squad-board{gap:12px}
+.squad-page .squad-board{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px}
 .squad-board>section{padding:14px;border:1px solid var(--line);border-radius:14px}
 .squad-board>section h3{margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .squad-count{min-width:24px;padding:2px 7px;border-radius:999px;background:var(--panel2);text-align:center;font:500 11px var(--mono);color:var(--muted)}
 .squad-empty{list-style:none;padding:12px 2px;color:var(--muted);font-size:12px;line-height:1.5}
-.squad-item{gap:10px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
-.squad-item .actions{gap:5px}
-.squad-item .btn{min-height:32px;font-size:12px}
+.squad-item{gap:12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.squad-item-title{display:grid;gap:4px;min-width:0;line-height:1.4}
+.squad-item-title strong{overflow-wrap:anywhere}
+.squad-item-title small{font-size:11px}
+.squad-item-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;width:100%}
+.squad-item-actions .btn{min-height:32px;padding-inline:9px;font-size:11px}
+.squad-item-remove{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;margin-left:auto;padding:0;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted)}
+.squad-item-remove:hover,.squad-item-remove:focus-visible{background:var(--chip);color:var(--heavy)}
 .squad-calendar{gap:6px}
 .squad-calendar>span{padding-block:7px;font-size:12px}
 .squad-calendar .btn{min-height:42px}
@@ -74,5 +79,5 @@
   .squad-page:not(.squad-entry) :is(.squad-profile-card,.squad-layout){animation:auth-enter var(--panel-open-dur) var(--acc-ease) both}
   .squad-page:not(.squad-entry) :is(input,textarea){transition:border-color var(--peak-quick),background-color var(--peak-quick)}
   .squad-checkbox input::before{transition:transform var(--peak-quick) var(--acc-ease)}
-  .squad-page :is(.squad-item,.squad-board>section,.squad-view-switch .btn){transition:background-color var(--peak-quick),border-color var(--peak-quick),color var(--peak-quick)}
+  .squad-page :is(.squad-item,.squad-item-remove,.squad-board>section,.squad-view-switch .btn){transition:background-color var(--peak-quick),border-color var(--peak-quick),color var(--peak-quick)}
 }

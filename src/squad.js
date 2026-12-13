@@ -114,10 +114,10 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
   }
   function row(item){
     const id=safe(item.id)
-    return '<li class="row squad-item"><div><strong>'+safe(item.title)+'</strong>'+
-      (item.scheduled_on?'<small class="muted"> '+dayLabel.format(new Date(item.scheduled_on+'T12:00'))+'</small>':'')+'</div><div class="actions">'+
+    return '<li class="row squad-item"><div class="squad-item-title"><strong>'+safe(item.title)+'</strong>'+
+      (item.scheduled_on?'<small class="muted">'+dayLabel.format(new Date(item.scheduled_on+'T12:00'))+'</small>':'')+'</div><div class="squad-item-actions">'+
       stages.filter(([stage])=>stage!==item.stage).map(([stage,label])=>action('stage',label,'data-id="'+id+'" data-value="'+stage+'" aria-label="Move '+safe(item.title)+' to '+label+'"')).join('')+
-      (isOwner()||item.created_by===session.user.id?action('delete','Remove','data-id="'+id+'" aria-label="Remove '+safe(item.title)+'"'):'')+'</div></li>'
+      (isOwner()||item.created_by===session.user.id?'<button type="button" class="squad-item-remove" data-squad-action="delete" data-id="'+id+'" aria-label="Remove '+safe(item.title)+'" title="Remove task"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>':'')+'</div></li>'
   }
   function calendar() {
     const year=calendarMonth.getFullYear(),month=calendarMonth.getMonth()
