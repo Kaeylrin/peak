@@ -160,9 +160,9 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
           'data-id="'+safe(member.user_id)+'" aria-label="View profile for '+safe(label)+'"')
       }).join('')+'</div>'+
       (inviteLink&&isOwner()?'<div class="actions"><input aria-label="Invite link" readonly value="'+safe(inviteLink)+'">'+action('copy','Copy link')+'</div>':''))
-    swap(host.querySelector('[data-squad-timer]'),'<div class="card-head"><h3>Group focus</h3><span class="mono" data-group-clock></span>'+
-      (isOwner()?'<form data-squad-form="timer"><label>Minutes<input name="minutes" type="number" min="1" max="120" value="25" required></label>'+
-        '<div class="actions"><button type="submit" class="btn line sm">Start</button>'+action('stop','Stop')+'</div></form>':'')+'</div>')
+    swap(host.querySelector('[data-squad-timer]'),'<div class="squad-timer-heading"><div><span class="label">Focus together</span><h3>Group focus</h3><p class="muted">'+(isOwner()?'Set a timer for everyone in your squad.':'Your squad owner controls the shared timer.')+'</p></div><span class="mono squad-timer-clock" data-group-clock></span></div>'+
+      (isOwner()?'<form data-squad-form="timer" class="squad-timer-form"><label>Duration <span class="muted">(minutes)</span><input name="minutes" type="number" min="1" max="120" value="25" required></label>'+
+        '<div class="actions"><button type="submit" class="btn primary sm">Start focus</button>'+action('stop','Stop timer','disabled')+'</div></form>':''))
     for(const button of host.querySelectorAll('[data-squad-action="view"]'))button.setAttribute('aria-pressed',String(button.dataset.value===view))
     host.querySelector('[data-squad-add]').textContent=view==='calendar'?'Add to selected day':'Add task'
     swap(host.querySelector('[data-squad-items]'),view==='calendar'?calendar():'<div class="squad-board">'+stages.map(([stage,title])=>{
@@ -178,6 +178,8 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     const seconds=Math.max(0,Math.ceil((Date.parse(end)-Date.now())/1000))
     const label=!end?'Ready':seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Complete'
     if(target.textContent!==label)target.textContent=label
+    const stop=root?.querySelector('[data-squad-action="stop"]')
+    if(stop)stop.disabled=!end||seconds===0
   }
   async function refresh(force=false, propagate=false) {
     if(!session||!root?.isConnected||(!force&&fetching))return
