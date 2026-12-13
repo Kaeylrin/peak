@@ -177,8 +177,9 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     if(!target)return
     const end=active()?.timer_ends_at
     const seconds=Math.max(0,Math.ceil((Date.parse(end)-Date.now())/1000))
-    const label=!end?'Ready':seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Complete'
+    const label=!end?'Ready to focus':seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Focus complete'
     if(target.textContent!==label)target.textContent=label
+    target.dataset.state=!end?'ready':seconds?'running':'complete'
     const stop=root?.querySelector('[data-squad-action="stop"]')
     if(stop)stop.disabled=!end||seconds===0
   }

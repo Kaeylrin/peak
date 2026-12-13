@@ -42,12 +42,11 @@
   .feat:hover .ico svg{translate:0 -3px}
   .mobile-menu:not([hidden]) { animation:t-route-reveal var(--peak-quick) var(--acc-ease); }
   /* Modal open/close adapted to native dialog and its focus restoration. */
-  .overlay { opacity:0;pointer-events:none;transition:opacity var(--modal-close-dur) var(--acc-ease),display var(--modal-close-dur) allow-discrete,overlay var(--modal-close-dur) allow-discrete; }
-  .overlay[open] { opacity:1;pointer-events:auto;transition-duration:var(--modal-open-dur); }
+  .overlay { pointer-events:none;transition:display var(--modal-close-dur) allow-discrete,overlay var(--modal-close-dur) allow-discrete; }
+  .overlay[open] { pointer-events:auto; }
   .t-modal { scale:var(--modal-scale);opacity:0;transition:scale var(--modal-close-dur) var(--acc-ease),opacity var(--modal-close-dur) var(--acc-ease); }
   .overlay[open]>.t-modal { scale:1;opacity:1;transition-duration:var(--modal-open-dur); }
   @starting-style {
-    .overlay[open] { opacity:0; }
     .overlay[open]>.t-modal { scale:var(--modal-scale);opacity:0; }
   }
   .t-check { transition:background-color var(--check-box) var(--acc-ease),border-color var(--check-box) var(--acc-ease); }
