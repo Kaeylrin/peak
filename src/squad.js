@@ -19,7 +19,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
   const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   const configured=Boolean(url&&key)
   let client,session,loading,authReady=false,connectError='',busy=false,version=0,fetching=false,root,mode,activeId,person
-  let creatingAccount=false,profileDirty=false,profileRevision=0
+  let creatingAccount=false,profileDirty=false,profileRevision=0,googleEnabled=false
   let squads=[],members=[],items=[],profiles=[],ownProfile,inviteLink='',view='board',profileLoaded=false,photosLoadedAt=0
   let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1)
   let selectedDay=today()
@@ -50,12 +50,13 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
       '<div class="auth-field"><label for="auth-password">Password</label><div class="auth-password"><input class="t-input" id="auth-password" name="password" type="password" autocomplete="'+(creatingAccount?'new-password':'current-password')+'" aria-describedby="auth-password-error'+(creatingAccount?' password-requirements':'')+'" required><button type="button" class="auth-show" data-squad-action="show-password" aria-controls="auth-password" aria-pressed="false">Show</button></div><p class="auth-error" id="auth-password-error" aria-live="polite"></p></div>'+
       (creatingAccount?'<div id="password-requirements" class="auth-requirements"><p>Password must include</p><ul>'+[['length','12 or more characters'],['lowercase','A lowercase letter'],['uppercase','An uppercase letter'],['number','A number'],['symbol','A symbol']].map(([key,label])=>'<li data-password-check="'+key+'" aria-label="'+label+': not met"><span aria-hidden="true">○</span> '+label+'</li>').join('')+'</ul></div>':'')+
       '<button class="btn primary auth-submit" type="submit" value="'+(creatingAccount?'signup':'signin')+'">'+(creatingAccount?'Create account':'Sign in')+'</button></form>'+
-      '<div class="auth-divider"><span>or</span></div><button class="btn line" type="button" data-squad-action="google">Continue with Google</button>'+
+      '<div class="auth-divider" data-google-option'+(googleEnabled?'':' hidden')+'><span>or</span></div><button class="btn line" type="button" data-squad-action="google" data-google-option'+(googleEnabled?'':' hidden')+'>Continue with Google</button>'+
       '<div class="squad-auth-switch"><span class="muted">'+(creatingAccount?'Already have an account?':'New to Squad?')+'</span> '+
       '<button class="linkbtn" type="button" data-squad-action="auth-mode">'+(creatingAccount?'Sign in':'Create an account')+'</button></div>'+
       '<p class="squad-status muted" data-squad-status role="status"></p></section>'
   }
   function profileHTML() {
+    if(!profileLoaded)return '<section class="card glass squad-auth"><p role="status">Loading profile…</p></section>'
     const user=person?profiles.find((entry)=>entry.user_id===person):ownProfile
     if(person){
       const role=person===active()?.owner_id?'Owner':'Member'
@@ -223,6 +224,10 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     try{
       const {createClient}=await import('@supabase/supabase-js')
       client=createClient(url,key,{auth:{flowType:'pkce'}})
+      void fetch(new URL('/auth/v1/settings',url),{headers:{apikey:key}}).then((result)=>result.ok?result.json():null).then((settings)=>{
+        googleEnabled=settings?.external?.google===true
+        root?.querySelectorAll('[data-google-option]').forEach((element)=>{element.hidden=!googleEnabled})
+      }).catch(()=>{})
       client.auth.onAuthStateChange((event,next)=>{
         if(authReady&&session?.user.id===next?.user.id&&event!=='INITIAL_SESSION'){session=next;return}
         authReady=true
