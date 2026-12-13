@@ -1,5 +1,4 @@
 .squad-entry .squad-auth.auth-card{width:min(100%,480px);gap:18px}
-.squad-entry .squad-auth.auth-card-signup{width:min(100%,620px)}
 .auth-intro{display:grid;gap:8px}
 .auth-intro .label{font-size:10px;letter-spacing:.13em}
 .auth-intro h1{margin:0}
@@ -11,8 +10,6 @@
 .auth-guest[open] summary::after{content:'−'}
 .auth-guest p{font-size:13px;line-height:1.55}
 .auth-form{gap:15px!important}
-.auth-card-signup .auth-form{grid-template-columns:repeat(2,minmax(0,1fr))}
-.auth-card-signup :is(.auth-requirements,.auth-submit){grid-column:1/-1}
 .auth-field{display:grid;gap:6px;min-width:0}
 .auth-field label{font-weight:600;font-size:13px}
 .squad-page .auth-form input{min-height:48px;padding:11px 13px;background:var(--solid)}
@@ -37,7 +34,6 @@
 .auth-card .squad-status:not(:empty){padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--chip);font-size:13px}
 .auth-card .squad-status[data-kind="error"]{border-color:var(--heavy)}
 @media (max-width:380px){.auth-requirements ul{grid-template-columns:1fr}}
-@media (max-width:520px){.auth-card-signup .auth-form{grid-template-columns:minmax(0,1fr)}}
 @media (max-height:900px){
   .squad-entry{padding-block:8px}
   .squad-entry .squad-auth.auth-card{padding:20px;gap:12px}
