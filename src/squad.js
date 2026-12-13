@@ -1,6 +1,7 @@
 import { localSlot } from './workspace/energy.js'
 import { passwordChecks, validNewPassword } from './password-policy.js'
 import { accountErrorMessage } from './auth-errors.js'
+import { parseSquadInvite } from './squad-invites.js'
 import './squad-auth.css'
 import './squad-ui.css'
 
@@ -22,7 +23,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
   const configured=Boolean(url&&key)
   let client,session,loading,authReady=false,connectError='',busy=false,version=0,fetching=false,root,mode,activeId,person
   let creatingAccount=false,profileDirty=false,profileRevision=0,googleEnabled=false
-  let squads=[],members=[],items=[],profiles=[],ownProfile,inviteLink='',view='board',profileLoaded=false,photosLoadedAt=0
+  let squads=[],members=[],items=[],profiles=[],ownProfile,inviteLink='',inviteCode='',view='board',profileLoaded=false,photosLoadedAt=0
   let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1)
   let selectedDay=today()
   let pendingInvite=''
@@ -153,13 +154,13 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
       rendered.delete(host)
     }
     swap(host.querySelector('[data-squad-members]'),'<div class="card-head"><h3>Members</h3>'+
-      (isOwner()?action('invite','Create invite link'):'')+'</div><div class="squad-avatars">'+members.map((member)=>{
+      (isOwner()?action('invite','Create invite'):'')+'</div><div class="squad-avatars">'+members.map((member)=>{
         const profile=profiles.find(({user_id})=>user_id===member.user_id)
         const label=profile?.display_name||'Squad member'
         return action('member',avatar(profile)+'<span>'+safe(label)+'</span>',
           'data-id="'+safe(member.user_id)+'" aria-label="View profile for '+safe(label)+'"')
       }).join('')+'</div>'+
-      (inviteLink&&isOwner()?'<div class="actions"><input aria-label="Invite link" readonly value="'+safe(inviteLink)+'">'+action('copy','Copy link')+'</div>':''))
+      (inviteLink&&isOwner()?'<div class="squad-invite"><p class="muted">Share the code or link. Each invite can be used once and expires after 24 hours.</p><div class="squad-invite-row"><label>Invite code<input aria-label="Invite code" readonly value="'+safe(inviteCode)+'"></label>'+action('copy-code','Copy code')+'</div><div class="squad-invite-row"><label>Invite link<input aria-label="Invite link" readonly value="'+safe(inviteLink)+'"></label>'+action('copy','Copy link')+'</div></div>':''))
     swap(host.querySelector('[data-squad-timer]'),'<div class="squad-timer-heading"><div><span class="label">Focus together</span><h3>Group focus</h3><p class="muted">'+(isOwner()?'Set a timer for everyone in your squad.':'Your squad owner controls the shared timer.')+'</p></div><span class="mono squad-timer-clock" data-group-clock></span></div>'+
       (isOwner()?'<form data-squad-form="timer" class="squad-timer-form"><label>Duration <span class="muted">(minutes)</span><input name="minutes" type="number" min="1" max="120" value="25" required></label>'+
         '<div class="actions"><button type="submit" class="btn primary sm">Start focus</button>'+action('stop','Stop timer','disabled')+'</div></form>':''))
@@ -194,7 +195,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
       if(run!==version||!root?.isConnected)return
       const changed=!nextSquads.some(({id})=>id===activeId)
       squads=nextSquads;ownProfile=profile;profileLoaded=true
-      if(changed){activeId=squads[0]?.id;inviteLink='';members=[];items=[];profiles=[];photosLoadedAt=0}
+      if(changed){activeId=squads[0]?.id;inviteLink='';inviteCode='';members=[];items=[];profiles=[];photosLoadedAt=0}
       if(activeId){
         const [roster,tasks]=await Promise.all([
           client.from('peak_squad_members').select('user_id').eq('squad_id',activeId).then(response),
@@ -239,7 +240,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
         if(authReady&&session?.user.id===next?.user.id&&event!=='INITIAL_SESSION'){session=next;return}
         authReady=true
         session=next
-        version++;fetching=false;squads=[];members=[];items=[];profiles=[];ownProfile=null;activeId=null;person=null;inviteLink='';profileLoaded=false;profileDirty=false;photosLoadedAt=0
+        version++;fetching=false;squads=[];members=[];items=[];profiles=[];ownProfile=null;activeId=null;person=null;inviteLink='';inviteCode='';profileLoaded=false;profileDirty=false;photosLoadedAt=0
         queueMicrotask(()=>{authChanged(session,client);render();if(session)void refresh(true)})
       })
     }catch{connectError=true;authChanged(null);render()}
@@ -334,10 +335,13 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
       }
       if(name==='create')activeId=response(await client.rpc('peak_create_squad',{squad_name:fields.get('name').trim()}))
       if(name==='join'){
-        const text=fields.get('invite').trim()
-        const invite=text.includes('?')?new URLSearchParams(text.split('?')[1]).get('invite'):text
-        if(!uuid.test(invite??''))throw Error('Paste a valid Squad invite link or code.')
-        activeId=response(await client.rpc('peak_join',{invite}))
+        const invite=parseSquadInvite(fields.get('invite'))
+        if(!invite)throw Error('Paste a valid Squad invite link or code, such as PEAK-A1B2C3.')
+        if(invite.type==='code'){
+          const result=response(await client.rpc('peak_join_code',{invite_code:invite.value}))
+          if(result.error)throw Error(result.error)
+          activeId=result.squad_id
+        }else activeId=response(await client.rpc('peak_join',{invite:invite.value}))
         pendingInvite=''
         form.elements.invite.defaultValue=''
         try{sessionStorage.removeItem('peak.squad.invite')}catch{/* Optional storage. */}
@@ -422,7 +426,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     }
     if(action==='select'){
       if(busy)return
-      activeId=id;inviteLink='';members=[];items=[];profiles=[];photosLoadedAt=0;paint();void refresh(true);cue('select');return
+      activeId=id;inviteLink='';inviteCode='';members=[];items=[];profiles=[];photosLoadedAt=0;paint();void refresh(true);cue('select');return
     }
     if(action==='leave'&&button.dataset.confirm!=='yes'){
       button.dataset.confirm='yes';
@@ -433,18 +437,19 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     void run(async()=>{
       if(action==='google')response(await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:callback()}}))
       if(action==='invite'){
-        const invite=response(await client.rpc('peak_invite',{squad:activeId}))
-        inviteLink=callback()+'?invite='+invite;paint()
+        const invite=response(await client.rpc('peak_invite_code',{squad:activeId}))
+        inviteLink=callback()+'?invite='+invite.token;inviteCode=invite.code;paint()
       }
       if(action==='copy')await navigator.clipboard.writeText(inviteLink)
+      if(action==='copy-code')await navigator.clipboard.writeText(inviteCode)
       if(action==='leave'){
         response(await client.rpc('peak_leave',{squad:activeId}))
       }
       if(action==='stage')response(await client.from('peak_squad_items').update({stage:value}).eq('squad_id',activeId).eq('id',id).select('id').single())
       if(action==='delete')response(await client.from('peak_squad_items').delete().eq('squad_id',activeId).eq('id',id).select('id').single())
       if(action==='stop')response(await client.rpc('peak_group_timer',{squad:activeId,minutes:0}))
-      if(!['copy','invite','google'].includes(action))await refresh(true,true)
-    },action==='copy'?'Invite copied.':'Saved.')
+      if(!['copy','copy-code','invite','google'].includes(action))await refresh(true,true)
+    },action==='copy'?'Invite link copied.':action==='copy-code'?'Invite code copied.':'Saved.')
   })
   withView.configured=configured
   withView.start=()=>{if(configured&&!loading)loading=connect()}

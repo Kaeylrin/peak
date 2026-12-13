@@ -37,6 +37,12 @@
 .squad-welcome p{line-height:1.6}
 .squad-content [data-squad-members],.squad-content [data-squad-timer]{padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--chip)}
 .squad-content [data-squad-members]{display:grid;gap:10px}
+.squad-invite{display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--line)}
+.squad-invite p{margin:0;font-size:12px;line-height:1.5}
+.squad-invite-row{display:flex;align-items:end;gap:8px;min-width:0}
+.squad-invite-row label{display:grid;gap:5px;flex:1;min-width:0;font-size:12px;font-weight:600}
+.squad-content .squad-invite-row input[readonly]{min-height:40px;font-size:12px}
+.squad-invite-row .btn{flex:none;min-height:40px}
 .squad-content [data-squad-timer]{display:grid;gap:16px}
 .squad-timer-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .squad-timer-heading h3{margin:4px 0}
@@ -62,6 +68,7 @@
 .squad-calendar .btn{min-height:42px}
 .squad-avatars>button{border-radius:12px}
 @media(max-width:680px){.squad-page .squad-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){.squad-invite-row{align-items:stretch;flex-direction:column}}
 @media(prefers-reduced-motion:no-preference){
   .squad-page:not(.squad-entry) :is(.squad-profile-card,.squad-layout){animation:auth-enter var(--panel-open-dur) var(--acc-ease) both}
   .squad-page:not(.squad-entry) :is(input,textarea){transition:border-color var(--peak-quick),background-color var(--peak-quick)}
