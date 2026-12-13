@@ -26,10 +26,13 @@ Vite includes these values in the browser build. Keep your database password, Go
 
 1. Under **Authentication → URL Configuration**, set Site URL to your deployed Peak URL. Add the `#account` and `#squad` URLs for each environment. For local Vite, use `http://localhost:5173/#account` and `http://localhost:5173/#squad`. Include the subfolder and trailing slash if your app is deployed under a path.
 2. Enable email and password in the Supabase Auth providers. Use addresses you control for verification. Configure custom SMTP if confirmation emails need to reach users outside your Supabase team.
+   In the Auth password security settings, set a minimum of 12 characters and require lowercase letters, uppercase letters, numbers, and symbols. The sign-up form checks these requirements for usability; Supabase must enforce them independently. Enable leaked-password protection if your plan supports it. Keep email confirmation enabled.
 3. For Google sign-in, create a Google OAuth web client. Add the callback URL shown in the Supabase Google provider settings to Google’s authorized redirect URIs. Paste the OAuth client ID and secret into the Supabase **Google** provider and enable it.
 4. Run `npm ci`, then `npm run dev`. Choose **Sign in** and **Create an account**, then confirm the email. Open the personal workspace or visit Squad using the same account. Restart Vite after changing the environment file.
 
 [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls), [Password-based auth](https://supabase.com/docs/guides/auth/passwords), [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+
+Before public launch, review the [Supabase production security checklist](https://supabase.com/docs/guides/security/production-checklist), run Security Advisor, protect project administrator accounts with MFA, configure production URLs and SMTP, and complete the three-account permission test below. App-user MFA is not currently implemented.
 
 ## 4. Verify personal sync
 

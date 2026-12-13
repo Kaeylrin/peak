@@ -1,4 +1,6 @@
 import { localSlot } from './workspace/energy.js'
+import { passwordChecks, validNewPassword } from './password-policy.js'
+import './squad-auth.css'
 
 const stages = [['queued','Queue'],['working','In progress'],['done','Done']]
 const dayLabel = new Intl.DateTimeFormat(undefined,{dateStyle:'long'})
@@ -17,7 +19,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
   const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   const configured=Boolean(url&&key)
   let client,session,loading,authReady=false,connectError='',busy=false,version=0,fetching=false,root,mode,activeId,person
-  let creatingAccount=false
+  let creatingAccount=false,profileDirty=false,profileRevision=0
   let squads=[],members=[],items=[],profiles=[],ownProfile,inviteLink='',view='board',profileLoaded=false,photosLoadedAt=0
   let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1)
   let selectedDay=today()
@@ -40,14 +42,15 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
   }
   function account() {
     const title=creatingAccount?'Create your Peak account':'Sign in to Peak'
-    return '<section class="card glass squad-auth" aria-labelledby="squad-auth-heading"><h1 id="squad-auth-heading">'+title+'</h1>'+
-      '<p class="muted">Sync your personal workspace across devices and get access to Squad.</p>'+
-      '<aside class="workspace-warning"><strong>Export guest progress before signing in</strong><p>Your guest tasks, notes, habits, and history will disappear from view while you’re signed in. They stay in this browser and return when you sign out. To transfer them, export now, then import the backup from Settings after signing in.</p>'+
-      action('export-guest','Export guest backup')+'</aside>'+
-      '<form data-squad-form="auth"><label>Email<input name="email" type="email" autocomplete="email" required></label>'+
-      '<label>Password<input name="password" type="password" autocomplete="'+(creatingAccount?'new-password':'current-password')+'" minlength="6" required></label>'+
-      '<button class="btn primary" type="submit" value="'+(creatingAccount?'signup':'signin')+'">'+(creatingAccount?'Create account':'Sign in')+'</button></form>'+
-      '<button class="btn line" type="button" data-squad-action="google">Continue with Google</button>'+
+    return '<section class="card glass squad-auth auth-card'+(creatingAccount?' auth-card-signup':'')+'" aria-labelledby="squad-auth-heading"><div class="auth-intro"><span class="label">YOUR PEAK ACCOUNT</span><h1 id="squad-auth-heading">'+title+'</h1>'+
+      '<p class="muted">Your personal workspace, in sync. Your Squad, together.</p></div>'+
+      '<details class="workspace-warning auth-guest"><summary>What happens to my guest progress?</summary><p>Your guest progress stays in this browser and returns when you sign out. To move it to your account, export a backup now and restore it in Settings after signing in.</p>'+
+      action('export-guest','Export guest backup')+'</details>'+
+      '<form data-squad-form="auth" class="auth-form" novalidate><div class="auth-field"><label for="auth-email">Email address</label><input class="t-input" id="auth-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="auth-email-error" placeholder="you@example.com" required><p class="auth-error" id="auth-email-error" aria-live="polite"></p></div>'+
+      '<div class="auth-field"><label for="auth-password">Password</label><div class="auth-password"><input class="t-input" id="auth-password" name="password" type="password" autocomplete="'+(creatingAccount?'new-password':'current-password')+'" aria-describedby="auth-password-error'+(creatingAccount?' password-requirements':'')+'" required><button type="button" class="auth-show" data-squad-action="show-password" aria-controls="auth-password" aria-pressed="false">Show</button></div><p class="auth-error" id="auth-password-error" aria-live="polite"></p></div>'+
+      (creatingAccount?'<div id="password-requirements" class="auth-requirements"><p>Password must include</p><ul>'+[['length','12 or more characters'],['lowercase','A lowercase letter'],['uppercase','An uppercase letter'],['number','A number'],['symbol','A symbol']].map(([key,label])=>'<li data-password-check="'+key+'" aria-label="'+label+': not met"><span aria-hidden="true">○</span> '+label+'</li>').join('')+'</ul></div>':'')+
+      '<button class="btn primary auth-submit" type="submit" value="'+(creatingAccount?'signup':'signin')+'">'+(creatingAccount?'Create account':'Sign in')+'</button></form>'+
+      '<div class="auth-divider"><span>or</span></div><button class="btn line" type="button" data-squad-action="google">Continue with Google</button>'+
       '<div class="squad-auth-switch"><span class="muted">'+(creatingAccount?'Already have an account?':'New to Squad?')+'</span> '+
       '<button class="linkbtn" type="button" data-squad-action="auth-mode">'+(creatingAccount?'Sign in':'Create an account')+'</button></div>'+
       '<p class="squad-status muted" data-squad-status role="status"></p></section>'
@@ -204,7 +207,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
         void client.from('peak_profiles').update({last_seen:new Date().toISOString()}).eq('user_id',userId).then(()=>{})
       }
       if(mode==='squad')paint()
-      else if(force)render()
+      else if(force&&!profileDirty)render()
     }catch(error){
       if(propagate)throw error
       if(run===version)message(error.message||'Could not load Squad. Check the connection and try again.','error')
@@ -224,14 +227,14 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
         if(authReady&&session?.user.id===next?.user.id&&event!=='INITIAL_SESSION'){session=next;return}
         authReady=true
         session=next
-        version++;fetching=false;squads=[];members=[];items=[];profiles=[];ownProfile=null;activeId=null;person=null;inviteLink='';profileLoaded=false;photosLoadedAt=0
+        version++;fetching=false;squads=[];members=[];items=[];profiles=[];ownProfile=null;activeId=null;person=null;inviteLink='';profileLoaded=false;profileDirty=false;photosLoadedAt=0
         queueMicrotask(()=>{authChanged(session,client);render();if(session)void refresh(true)})
       })
     }catch{connectError=true;authChanged(null);render()}
   }
   function withView(page, nextMode, hash){
     if(!page){
-      if(root){root.replaceChildren();root=null;version++;fetching=false;person=null}
+      if(root){root.replaceChildren();root=null;version++;fetching=false;person=null;profileDirty=false}
       return
     }
     root=page.querySelector('[data-squad-view]')
@@ -262,22 +265,45 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     busy=true
     const oldRoot=root
     oldRoot.setAttribute('aria-busy','true')
+    const authButtons=[...oldRoot.querySelectorAll('.auth-card button')].filter((button)=>!button.disabled)
+    authButtons.forEach((button)=>{button.disabled=true})
     message('Working…')
     try{await work();message(success);cue('success')}
     catch(error){message(error.message||'Unable to complete that action.','error');cue('error')}
-    finally{busy=false;oldRoot.removeAttribute('aria-busy')}
+    finally{busy=false;oldRoot.removeAttribute('aria-busy');authButtons.forEach((button)=>{button.disabled=false})}
+  }
+  function authError(input,text) {
+    const error=root.querySelector('#auth-'+input.name+'-error')
+    error.textContent=text
+    input.setAttribute('aria-invalid','true')
+    input.classList.remove('is-shaking')
+    void input.offsetWidth
+    input.classList.add('is-shaking')
+    input.focus()
+    cue('error')
+  }
+  function validateAuth(form) {
+    const email=form.elements.email, password=form.elements.password
+    email.value=email.value.trim()
+    if(!email.value||email.validity.typeMismatch){authError(email,'Enter a valid email address.');return false}
+    if(!password.value){authError(password,'Enter your password.');return false}
+    if(creatingAccount&&!validNewPassword(password.value)){authError(password,'Complete all the password requirements below.');return false}
+    return true
   }
   document.addEventListener('submit',(event)=>{
     const form=event.target.closest('[data-squad-form]')
     if(!form||!root?.contains(form))return
     event.preventDefault()
+    if(form.dataset.squadForm==='auth'&&!validateAuth(form))return
     const fields=new FormData(form)
     const name=form.dataset.squadForm
     const submittingUser=session?.user.id
+    const submittingProfileRevision=profileRevision
     void run(async()=>{
       if(name==='auth'){
         const credentials={email:fields.get('email').trim(),password:fields.get('password')}
         if(event.submitter?.value==='signup'){
+          if(!validNewPassword(credentials.password))throw Error('Use at least 12 characters, including an uppercase letter, a lowercase letter, a number, and a symbol.')
           const data=response(await client.auth.signUp({...credentials,options:{emailRedirectTo:callback()}}))
           if(!data.session){message('Check your email to confirm your account.');return}
         }else response(await client.auth.signInWithPassword(credentials))
@@ -309,16 +335,37 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
           focus_minutes:fields.has('stats')?focusTotal():null,
           share_online:shareOnline,last_seen:shareOnline?new Date().toISOString():null,
         }))
+        if(profileRevision===submittingProfileRevision)profileDirty=false
       }
       if(['create','join','item'].includes(name))form.reset()
       await refresh(true,true)
     },name==='auth'&&event.submitter?.value==='signup'?'Check your email for a confirmation link.':'Saved.')
+  })
+  document.addEventListener('input',(event)=>{
+    if(root?.contains(event.target)&&event.target.closest('[data-squad-form="auth"]')){
+      const input=event.target
+      input.removeAttribute('aria-invalid');input.classList.remove('is-shaking')
+      const error=root.querySelector('#auth-'+input.name+'-error')
+      if(error)error.textContent=''
+      if(input.name==='password')for(const [name,met] of Object.entries(passwordChecks(input.value))){
+        const item=root.querySelector('[data-password-check="'+name+'"]')
+        if(item){item.dataset.met=String(met);item.firstElementChild.textContent=met?'✓':'○';item.setAttribute('aria-label',item.textContent.slice(2).trim()+': '+(met?'met':'not met'))}
+      }
+    }
+    if(root?.contains(event.target)&&event.target.closest('[data-squad-form="profile"]')){profileDirty=true;profileRevision++}
+  })
+  document.addEventListener('change',(event)=>{
+    if(root?.contains(event.target)&&event.target.closest('[data-squad-form="profile"]')){profileDirty=true;profileRevision++}
   })
   document.addEventListener('click',(event)=>{
     const button=event.target.closest('[data-squad-action]')
     if(!button||!root?.contains(button))return
     const {squadAction:action,id,value,delta,day}=button.dataset
     if(action==='export-guest'){exportGuest();return}
+    if(action==='show-password'){
+      const input=root.querySelector('#auth-password'), visible=input.type==='password'
+      input.type=visible?'text':'password';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-pressed',String(visible));cue('toggle');return
+    }
     if(action==='auth-mode'){
       if(busy)return
       const email=root.querySelector('[name="email"]').value
@@ -331,6 +378,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
       return
     }
     if(action==='profile'||action==='member'||action==='back'){
+      profileDirty=false
       person=action==='member'&&id!==session?.user.id?id:null
       navigate(action==='back'?'squad':'profile');cue('tap');return
     }
