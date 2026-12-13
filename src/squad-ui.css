@@ -48,7 +48,7 @@
 .squad-timer-heading h3{margin:4px 0}
 .squad-timer-heading p{margin:0;font-size:12px;line-height:1.5}
 .squad-content [data-squad-timer] [data-group-clock]{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-.squad-content [data-squad-timer] [data-group-clock]:is([data-state="ready"],[data-state="complete"]){display:inline-flex;align-items:center;gap:7px;padding:0;border:0;background:transparent;color:var(--muted);font:500 12px var(--body)}
+.squad-content [data-squad-timer] [data-group-clock]:is([data-state="ready"],[data-state="complete"],[data-state="syncing"]){display:inline-flex;align-items:center;gap:7px;padding:0;border:0;background:transparent;color:var(--muted);font:500 12px var(--body)}
 .squad-content [data-squad-timer] form{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
 .squad-content [data-squad-timer] form label{width:145px}
 .squad-content [data-squad-timer] .actions{gap:8px}

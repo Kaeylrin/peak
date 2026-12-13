@@ -9,7 +9,8 @@ Guests can open Peak without signing in. Signing in opens a private personal wor
 3. Run [002_peak_personal_workspace.sql](./supabase/migrations/002_peak_personal_workspace.sql) in a second query. It adds private account snapshots and rejects stale writes.
 4. Run [003_peak_invite_codes.sql](./supabase/migrations/003_peak_invite_codes.sql) in a third query. It adds single-use invite codes and a per-account limit on code guesses. If migrations 001 and 002 are already installed, run only 003.
 5. Run [004_peak_squad_realtime.sql](./supabase/migrations/004_peak_squad_realtime.sql) in a fourth query. It enables private Squad change notifications. If migrations 001–003 are already installed, run only 004.
-6. Leave the `peak_private` schema out of your Data API’s exposed schemas. The front end uses the `public` schema.
+6. Run [005_peak_server_clock.sql](./supabase/migrations/005_peak_server_clock.sql) in a fifth query. It lets Squad timers use the database clock instead of the device clock.
+7. Leave the `peak_private` schema out of your Data API’s exposed schemas. The front end uses the `public` schema.
 
 Free currently includes 500 MB of database space and 50,000 monthly active users. Squad receives private Realtime change notifications and refreshes every six seconds as a fallback while the tab is visible. Check the current quotas before deploying to a large group. [Supabase billing and quotas](https://supabase.com/docs/guides/platform/billing-on-supabase)
 

@@ -3,6 +3,7 @@ import { passwordChecks, validNewPassword } from './password-policy.js'
 import { accountErrorMessage } from './auth-errors.js'
 import { joinSquadInvite, parseSquadInvite } from './squad-invites.js'
 import { createSquadRealtime } from './squad-realtime.js'
+import { createSquadClock } from './squad-clock.js'
 import './squad-auth.css'
 import './squad-ui.css'
 
@@ -24,6 +25,8 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
   const configured=Boolean(url&&key)
   let client,session,loading,authReady=false,connectError='',busy=false,version=0,fetching=false,root,mode,activeId,person,realtime,realtimeTimer,realtimePending=false
   let creatingAccount=false,profileDirty=false,profileRevision=0,googleEnabled=false
+  const serverClock=createSquadClock()
+  let clockUnavailable=false
   let squads=[],members=[],items=[],profiles=[],ownProfile,inviteLink='',inviteCode='',view='board',profileLoaded=false,photosLoadedAt=0
   let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1)
   let selectedDay=today()
@@ -177,10 +180,11 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     const target=root?.querySelector('[data-group-clock]')
     if(!target)return
     const end=active()?.timer_ends_at
-    const seconds=Math.max(0,Math.ceil((Date.parse(end)-Date.now())/1000))
-    const label=!end?'Ready to focus':seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Focus complete'
+    const serverNow=serverClock.now()
+    const seconds=end&&serverNow!==null?Math.max(0,Math.ceil((Date.parse(end)-serverNow)/1000)):null
+    const label=!end?'Ready to focus':seconds===null?(clockUnavailable?'Clock unavailable':'Syncing timer…'):seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Focus complete'
     if(target.textContent!==label)target.textContent=label
-    target.dataset.state=!end?'ready':seconds?'running':'complete'
+    target.dataset.state=!end?'ready':seconds===null?'syncing':seconds?'running':'complete'
     const stop=root?.querySelector('[data-squad-action="stop"]')
     if(stop)stop.disabled=!end||seconds===0
   }
@@ -204,11 +208,17 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     const userId=session.user.id
     fetching=true
     try{
-      const [nextSquads,profile]=await Promise.all([
+      const sentAt=performance.now()
+      const clockRequest=mode==='squad'?client.rpc('peak_server_time').then((result)=>({result,receivedAt:performance.now()})):Promise.resolve(null)
+      const [nextSquads,profile,clockResult]=await Promise.all([
         client.from('peak_squads').select('id,name,owner_id,timer_ends_at').order('name').then(response),
         force||!profileLoaded?client.from('peak_profiles').select('*').eq('user_id',userId).maybeSingle().then(response):ownProfile,
+        clockRequest,
       ])
       if(run!==version||!root?.isConnected)return
+      if(clockResult){
+        clockUnavailable=Boolean(clockResult.result.error)||!serverClock.sync(clockResult.result.data,sentAt,clockResult.receivedAt)
+      }
       const changed=!nextSquads.some(({id})=>id===activeId)
       squads=nextSquads;ownProfile=profile;profileLoaded=true
       if(changed){activeId=squads[0]?.id;inviteLink='';inviteCode='';members=[];items=[];profiles=[];photosLoadedAt=0}
