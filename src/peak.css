@@ -454,9 +454,9 @@ body:has(.overlay[open]){overflow:hidden}
 .t-input-wrap{min-width:0}
 :is(.addform,.park) .t-input-wrap{flex:1}
 .t-input-wrap :is(input,textarea){width:100%}
-.t-input-wrap .t-error-msg{margin:5px 0 0;color:var(--fg);font-size:13px}
+.t-input-wrap .t-error-msg{margin:5px 0 0;color:var(--heavy);font-size:13px}
 .t-error-msg:empty{display:none}
-.t-input-wrap.is-error .t-input{border-color:var(--muted)}
+.t-input-wrap.is-error .t-input{border-color:var(--heavy)}
 .t-clear{position:relative}
 .t-clear input{padding-right:39px}
 .t-clear input[type="search"]::-webkit-search-cancel-button{display:none}
