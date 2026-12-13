@@ -3,6 +3,9 @@
 .account-toolbar-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;color:var(--muted);font-size:12px}
 .account-toolbar-status:is([data-state="conflict"],[data-state="unsynced"]){flex:1 1 100%;justify-content:flex-end;color:var(--heavy)}
 .account-profile{flex:none}
+.pill-nav>.landing-signout{padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-weight:500}
+.pill-nav>.landing-signout:hover{color:var(--fg);background:var(--chip)}
+@media(max-width:760px){.pill-nav>.landing-signout{display:none}}
 .squad-entry .squad-auth.auth-card{width:min(100%,480px);gap:18px}
 .auth-intro{display:grid;gap:8px}
 .auth-intro .label{font-size:10px;letter-spacing:.13em}

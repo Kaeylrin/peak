@@ -16,7 +16,7 @@ const response = ({data,error}) => {
   return data
 }
 
-export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,authChanged,exportGuest,beforeSignOut}) {
+export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,authChanged,exportGuest,beforeSignOut,requestSignOut}) {
   const url=import.meta.env.VITE_SUPABASE_URL
   const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   const configured=Boolean(url&&key)
@@ -75,10 +75,10 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
       '<fieldset class="squad-privacy"><legend>What your Squad can see</legend><p class="muted">Choose what you want to share with teammates.</p>'+
       '<label class="squad-checkbox"><input type="checkbox" name="stats"'+(user?.focus_minutes!=null?' checked':'')+'><span>Share my total focus minutes</span></label>'+
       '<label class="squad-checkbox"><input type="checkbox" name="online"'+(user?.share_online?' checked':'')+'><span>Show when I’m active in Squad</span></label></fieldset>'+
-      '<div class="actions"><button type="submit" class="btn primary">Save profile</button>'+action('back','Back to Squad')+'</div></form></section>'
+      '<div class="actions"><button type="submit" class="btn primary">Save profile</button>'+action('back','Back to Squad')+action('signout','Sign out')+'</div></form></section>'
   }
   function panel() {
-    return '<div class="squad-layout"><section class="card glass squad-index"><div class="card-head"><h2>Your squads</h2>'+action('profile','Profile')+'</div>'+
+    return '<div class="squad-layout"><section class="card glass squad-index"><div class="card-head"><div><span class="label">Your spaces</span><h2>Your squads</h2></div>'+action('profile','Profile')+'</div>'+
       '<div class="squad-list" data-squad-list></div><form data-squad-form="create"><label>New squad<input name="name" type="text" maxlength="80" required></label>'+
       '<button class="btn line sm" type="submit">Create squad</button></form>'+
       '<form data-squad-form="join"><label>Invite link or code<input name="invite" type="text" placeholder="Paste an invite" value="'+safe(pendingInvite)+'" required></label>'+
@@ -114,8 +114,8 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     const id=safe(item.id)
     return '<li class="row squad-item"><div><strong>'+safe(item.title)+'</strong>'+
       (item.scheduled_on?'<small class="muted"> '+dayLabel.format(new Date(item.scheduled_on+'T12:00'))+'</small>':'')+'</div><div class="actions">'+
-      stages.filter(([stage])=>stage!==item.stage).map(([stage,label])=>action('stage',label,'data-id="'+id+'" data-value="'+stage+'" aria-label="Move to '+label+'"')).join('')+
-      (isOwner()||item.created_by===session.user.id?action('delete','Remove','data-id="'+id+'"'):'')+'</div></li>'
+      stages.filter(([stage])=>stage!==item.stage).map(([stage,label])=>action('stage',label,'data-id="'+id+'" data-value="'+stage+'" aria-label="Move '+safe(item.title)+' to '+label+'"')).join('')+
+      (isOwner()||item.created_by===session.user.id?action('delete','Remove','data-id="'+id+'" aria-label="Remove '+safe(item.title)+'"'):'')+'</div></li>'
   }
   function calendar() {
     const year=calendarMonth.getFullYear(),month=calendarMonth.getMonth()
@@ -130,7 +130,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     return '<div class="card-head"><h3>'+safe(monthLabel.format(calendarMonth))+'</h3><div class="actions">'+action('month','Previous month','data-delta="-1"')+action('month','Next month','data-delta="1"')+'</div></div>'+
       '<div class="squad-calendar">'+['Mo','Tu','We','Th','Fr','Sa','Su'].map((day)=>'<span class="muted">'+day+'</span>').join('')+
       '<span></span>'.repeat(prefix)+cells+'</div><h3>'+safe(dayLabel.format(new Date(selectedDay+'T12:00')))+'</h3>'+
-      '<ul class="rows">'+items.filter((item)=>item.scheduled_on===selectedDay).map(row).join('')+'</ul>'
+      '<ul class="rows">'+(items.filter((item)=>item.scheduled_on===selectedDay).map(row).join('')||'<li class="squad-empty">Nothing planned for this day yet.</li>')+'</ul>'
   }
   function paint() {
     if(!root?.isConnected||mode!=='squad'||!session)return
@@ -140,7 +140,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     const host=root.querySelector('[data-squad-content]')
     if(!squad){
       delete host.dataset.id
-      swap(host,'<p class="workspace-empty">Shared tasks, dates, and the group timer appear here.</p>')
+      swap(host,'<div class="squad-welcome"><span class="label">Better together</span><h2>A little space for big plans.</h2><p class="muted">Create a squad or join with an invite to plan tasks, share dates, and focus together.</p></div>')
       return
     }
     if(host?.dataset.id!==squad.id){
@@ -165,8 +165,10 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
         '<div class="actions"><button type="submit" class="btn line sm">Start</button>'+action('stop','Stop')+'</div></form>':'')+'</div>')
     for(const button of host.querySelectorAll('[data-squad-action="view"]'))button.setAttribute('aria-pressed',String(button.dataset.value===view))
     host.querySelector('[data-squad-add]').textContent=view==='calendar'?'Add to selected day':'Add task'
-    swap(host.querySelector('[data-squad-items]'),view==='calendar'?calendar():'<div class="squad-board">'+stages.map(([stage,title])=>
-      '<section><h3>'+title+'</h3><ul class="rows">'+items.filter((item)=>item.stage===stage).map(row).join('')+'</ul></section>').join('')+'</div>')
+    swap(host.querySelector('[data-squad-items]'),view==='calendar'?calendar():'<div class="squad-board">'+stages.map(([stage,title])=>{
+      const group=items.filter((item)=>item.stage===stage)
+      return '<section><h3>'+title+' <span class="squad-count">'+group.length+'</span></h3><ul class="rows">'+(group.map(row).join('')||'<li class="squad-empty">No tasks here yet.</li>')+'</ul></section>'
+    }).join('')+'</div>')
     clock()
   }
   function clock(){
@@ -386,6 +388,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     if(!button||!root?.contains(button))return
     const {squadAction:action,id,value,delta,day}=button.dataset
     if(action==='export-guest'){exportGuest();return}
+    if(action==='signout'){requestSignOut();return}
     if(action==='show-password'){
       const input=root.querySelector('#auth-password'), visible=input.type==='password'
       input.type=visible?'text':'password';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-pressed',String(visible));cue('toggle');return
@@ -427,7 +430,6 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     }
     void run(async()=>{
       if(action==='google')response(await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:callback()}}))
-      if(action==='signout'){await withView.signOut();return}
       if(action==='invite'){
         const invite=response(await client.rpc('peak_invite',{squad:activeId}))
         inviteLink=callback()+'?invite='+invite;paint()

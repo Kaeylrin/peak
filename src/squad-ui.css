@@ -6,6 +6,7 @@
 .squad-page:not(.squad-entry) .squad-status[data-kind="error"]{border-color:var(--heavy)}
 .squad-page .squad-layout{grid-template-columns:minmax(230px,290px) minmax(0,1fr);gap:16px}
 .squad-index{gap:18px}
+.squad-index .card-head h2{margin-top:4px}
 .squad-index form{padding-top:15px;border-top:1px solid var(--line)}
 .squad-page:not(.squad-entry) form label{font-size:13px;font-weight:600}
 .squad-page:not(.squad-entry) form label small{font-weight:400}
@@ -30,6 +31,10 @@
 .squad-checkbox input:checked{border-color:var(--accent);background:var(--accent)}
 .squad-checkbox input:checked::before{transform:scale(1)}
 .squad-content>[data-squad-content]{gap:18px}
+.squad-welcome{display:grid;justify-items:start;align-content:center;gap:10px;min-height:260px;padding:clamp(16px,4vw,40px)}
+.squad-welcome h2,.squad-welcome p{margin:0;max-width:430px}
+.squad-welcome h2{font-size:clamp(23px,3vw,32px);line-height:1.15}
+.squad-welcome p{line-height:1.6}
 .squad-content [data-squad-members],.squad-content [data-squad-timer]{padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--chip)}
 .squad-content [data-squad-members]{display:grid;gap:10px}
 .squad-content [data-squad-timer] [data-group-clock]{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -39,7 +44,9 @@
 .squad-view-switch .btn{border-color:transparent;background:transparent}
 .squad-board{gap:12px}
 .squad-board>section{padding:14px;border:1px solid var(--line);border-radius:14px}
-.squad-board>section h3{margin:0 0 12px}
+.squad-board>section h3{margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.squad-count{min-width:24px;padding:2px 7px;border-radius:999px;background:var(--panel2);text-align:center;font:500 11px var(--mono);color:var(--muted)}
+.squad-empty{list-style:none;padding:12px 2px;color:var(--muted);font-size:12px;line-height:1.5}
 .squad-item{gap:10px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
 .squad-item .actions{gap:5px}
 .squad-item .btn{min-height:32px;font-size:12px}

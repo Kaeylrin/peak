@@ -220,6 +220,7 @@ const squadApp=$('squad-app');
 const mountSquad=createSquad({
   escape:esc,cue,navigate:setView,
   authChanged:changeWorkspaceAccount,
+  requestSignOut:()=>requestSignOut(),
   exportGuest:()=>{downloadBackup(readGuest());cue('success');toast('Guest backup exported');},
   beforeSignOut:async()=>{
     if(accountSync&&!await accountSync.flush()){
@@ -257,6 +258,7 @@ function loadAccount(){
 function changeWorkspaceAccount(session,client){
   const nextId=session?.user.id??null;
   authPending=false;
+  syncLandingAccount(nextId);
   if(nextId===accountId){if(!appwrap.hidden)render();return;}
   accountSync?.close();
   accountId=nextId;
@@ -288,6 +290,21 @@ function changeWorkspaceAccount(session,client){
   });
   loadAccount();
 }
+function syncLandingAccount(userId){
+  for(const link of landing.querySelectorAll('[data-account-link], a[href="#account"]')){
+    link.dataset.accountLink='';
+    link.href=userId?'#profile':'#account';
+    link.textContent=userId?'Profile':'Sign in';
+    let signout=link.nextElementSibling;
+    if(!signout?.matches('[data-landing-signout]')){
+      signout=document.createElement('button');
+      signout.type='button';signout.dataset.act='account-signout';signout.dataset.landingSignout='';
+      signout.className=link.classList.contains('navbtn')?'navbtn landing-signout':'link landing-signout';
+      signout.textContent='Sign out';link.after(signout);
+    }
+    signout.hidden=!userId;
+  }
+}
 setInterval(()=>{if(!document.hidden)void accountSync?.poll();},8000);
 window.addEventListener('online',()=>void accountSync?.poll());
 function navHTML(preview=false){
@@ -317,6 +334,12 @@ function renderShell(){
       anchor.innerHTML=svg('squad',20)+'<span>Squad</span>';
       (container.querySelector('.side-gap')||settings).before(anchor);
     }else if(!accountId)squad?.remove();
+    let signout=container.querySelector('[data-sidebar-signout]');
+    if(accountId&&!signout){
+      signout=document.createElement('button');signout.type='button';signout.className='navbtn';
+      signout.dataset.act='account-signout';signout.dataset.sidebarSignout='';
+      signout.innerHTML=svg('back',20)+'<span>Sign out</span>';container.append(signout);
+    }else if(!accountId)signout?.remove();
   }
   const counts={today:openPlan().length,backlog:backlog().length};
   for(const container of [side,appMenu]){
@@ -1010,7 +1033,12 @@ function renderOverlay(){
   ov.querySelectorAll("video").forEach((video)=>video.pause());
   document.body.append(toastEl);
   let html='';
-  if(ovMode==='document'){
+  if(ovMode==='signout'){
+    html='<div class="sheet">'+dialogHeading('Sign out of Peak?')+
+      '<p>You can sign back in to your account anytime. Your guest workspace will be available in this browser after you sign out.</p><div class="actions">'+
+      '<button class="btn line" type="button" data-act="close" autofocus>Stay signed in</button><button class="btn primary" type="button" data-act="account-confirm-signout">Sign out</button></div></div>';
+  }
+  else if(ovMode==='document'){
     const [title,content]=documents[location.hash];
     html='<article class="sheet document-sheet">'+dialogHeading(title)+content+'</article>';
   }
@@ -1319,6 +1347,7 @@ function closeOverlay(){
   weightTrigger?.focus({preventScroll:true});weightTrigger=null;
   dateTrigger?.focus({preventScroll:true});dateTrigger=null;
 }
+function requestSignOut(){ovMode='signout';renderOverlay();cue('open');}
 function setMapDay(value){
   if(!dateFromSlot(value+'T12:00'))return;
   mapDay=value;
@@ -1335,9 +1364,11 @@ function act(name,ds,control){
   switch(name){
   case 'account-retry':loadAccount();return;
   case 'account-signout':
+    requestSignOut();return;
+  case 'account-confirm-signout':
     if(control.disabled)return;
     control.disabled=true;
-    void mountSquad.signOut().catch((error)=>toast(error.message||'Couldn’t sign out. Try again.')).finally(()=>{control.disabled=false;});
+    void mountSquad.signOut().then(()=>{if(ovMode==='signout')closeOverlay();cue('close');}).catch((error)=>{toast(error.message||'Couldn’t sign out. Try again.');cue('error');}).finally(()=>{control.disabled=false;});
     return;
   case 'sync-retry':void accountSync?.poll();return;
   case 'sync-cloud':case 'sync-local':accountSync?.resolve(name==='sync-local');return;
