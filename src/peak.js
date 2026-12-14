@@ -1139,7 +1139,6 @@ function dismissDocument(){
   documentScroll=null;
 }
 const guideSections=['#features','#guide','#why'];
-const guideVideo=document.querySelector('#guide video');
 const landingNav=document.querySelector('.pill-nav');
 function markLandingNavigation(animate=true){
   const links=[...landingNav.querySelectorAll('a.link')];
@@ -1160,9 +1159,14 @@ window.addEventListener('resize',()=>{
   }
 });
 function pauseGuideVideo(){
-  guideVideo.pause();
-  ov.querySelectorAll("video").forEach((video)=>video.pause());
+  document.querySelectorAll('#guide video, #overlay video').forEach((video)=>video.pause());
 }
+document.addEventListener('play',(event)=>{
+  if(!event.target.matches?.('#guide video, #overlay video'))return;
+  for(const video of document.querySelectorAll('#guide video, #overlay video')){
+    if(video!==event.target)video.pause();
+  }
+},true);
 ov.addEventListener("close",pauseGuideVideo);
 window.addEventListener('pagehide',pauseGuideVideo);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGuideVideo();});

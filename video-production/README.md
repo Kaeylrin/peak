@@ -31,6 +31,21 @@ Set `PEAK_ORIGIN` and `PEAK_CDP` to use different local ports. Start each take w
 
 Chromium advances one frame and the app clock together. Every action uses real browser input, including pointer movement, task dragging, and typing. The recording profile hides the account and Squad shortcuts for this guest walkthrough. The Cuelume Bubble graph runs against the same clock and renders to a separate stereo PCM stem. The compositor adds the black macOS-style pointer with its white outline, places captions below the viewport, and mixes the original instrumental under the app sounds.
 
+## Record the Squad walkthrough
+
+Use the same capture and composition tools with `PEAK_SCENE=squad`. Start from a production preview with Squad enabled so a source edit cannot interrupt the capture. The recording browser uses a local sample account and sample tasks. Its requests to the configured Supabase project are blocked, and the invite shown in the recording is fictional.
+
+```powershell
+$env:PEAK_ORIGIN = 'http://127.0.0.1:4173/'
+$env:PEAK_SCENE = 'squad'
+node video-production/record.mjs video-production/work/squad
+node video-production/music.mjs video-production/work/squad/instrumental.wav
+node video-production/compose.mjs video-production/work/squad
+node video-production/inspect.mjs video-production/work/squad video-production/work/squad/peak-walkthrough.mp4
+```
+
+The take follows creating a Squad, moving a board task, starting and stopping group focus, changing profile privacy, and finding an invite to share. The player and written instructions for joining and scheduling appear together under **Getting started with Squad** in the Guide.
+
 ## Edit and publish
 
 To refresh only Notes, use a separate isolated browser and set `PEAK_SCENE=notes`

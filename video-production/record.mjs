@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createFrameCapture, offlineAudio } from './frame-capture.mjs'
+import { loadEnv } from 'vite'
+import { squadRecordingFixture } from './squad-fixture.mjs'
 
 const origin = new URL(process.env.PEAK_ORIGIN ?? 'http://localhost:5173/')
 if (!['localhost', '127.0.0.1'].includes(origin.hostname)) throw Error('Record a local Peak server')
@@ -10,6 +12,7 @@ const [tab] = (await (await fetch(cdp+'/json/list')).json()).filter(item=>item.t
 if(!tab)throw Error('Open a single blank tab in the isolated recording browser')
 const out=resolve(process.argv[2] ?? 'video-production/work')
 const notesScene=process.env.PEAK_SCENE==='notes'
+const squadScene=process.env.PEAK_SCENE==='squad'
 mkdirSync(out,{recursive:true})
 const socket = new WebSocket(tab.webSocketDebuggerUrl)
 await new Promise(resolve => socket.addEventListener('open', resolve, { once: true }))
@@ -124,6 +127,15 @@ async function move(tx,ty,held=false) {
   const started=take.seconds()
   const duration=Math.max(265,Math.min(560,Math.hypot(tx-sx,ty-sy)*0.58))
   const span={start:started,from:[sx,sy],to:[tx,ty],end:0}
+  if(squadScene){
+    await delay(duration)
+    x=tx;y=ty
+    await input('dispatchMouseEvent',{type:'mouseMoved',x,y,buttons:0})
+    span.end=take.seconds()
+    movements.push(span)
+    checkpoint()
+    return
+  }
   let progress=0
   while(progress<1){
     progress=Math.min(1,(take.seconds()-started)*1000/duration)
@@ -136,6 +148,19 @@ async function move(tx,ty,held=false) {
   movements.push(span)
   checkpoint()
 }
+async function scrollSquadTarget(node, block='center'){
+  const {from,to}=await evaluate(`(()=>{
+    const bounds=${node}.getBoundingClientRect()
+    const target=scrollY+bounds.top-(${JSON.stringify(block)}==='end'?innerHeight-bounds.height:(innerHeight-bounds.height)/2)
+    return {from:scrollY,to:Math.max(0,Math.min(target,document.documentElement.scrollHeight-innerHeight))}
+  })()`)
+  for(let frame=1;frame<=24;frame++){
+    const progress=frame/24
+    const eased=progress*progress*(3-2*progress)
+    await evaluate('window.scrollTo({top:'+String(from+(to-from)*eased)+',behavior:"instant"})')
+    await delay(1000/frameRate)
+  }
+}
 async function press(selector, after=0.5, leftInset=null) {
   const node='document.querySelector('+JSON.stringify(selector)+')'
   await until(()=>evaluate('Boolean('+node+')'))
@@ -143,8 +168,11 @@ async function press(selector, after=0.5, leftInset=null) {
   for(let attempt=0;attempt<3;attempt++){
     let r=await target(selector)
     if(!r.visible||attempt){
-      await evaluate(node+'.scrollIntoView({block:"center",behavior:"smooth"})')
-      await delay(460)
+      if(squadScene)await scrollSquadTarget(node)
+      else{
+        await evaluate(node+'.scrollIntoView({block:"center",behavior:"smooth"})')
+        await delay(460)
+      }
       r=await target(selector)
     }
     const clickX=leftInset===null?r.x:await evaluate(node+'.getBoundingClientRect().left+'+leftInset)
@@ -209,10 +237,55 @@ async function recordNotesScene(){
   await press('[data-act="clear-field"][data-id="notes-search"]',.4)
   await press('#side [data-v=today]',.45)
 }
+async function recordSquadScene(){
+  const form=name=>'[data-squad-form="'+name+'"]'
+  const action=name=>'[data-squad-action="'+name+'"]'
+  const submit=name=>form(name)+' button[type=submit]'
+  await caption('Create a Squad  /  Start a shared space for a project or study group.')
+  await hold(1)
+  await press(form('create')+' input',.15)
+  await typeText(['Field Notes'])
+  await press(submit('create'),.8)
+  await until(()=>evaluate("document.querySelector('.squad-content h2')?.textContent==='Field Notes'"))
+  await caption('Add shared work  /  A new board task starts in Queue.')
+  await press(form('item')+' input',.15)
+  await typeText(['Review field notes'])
+  await press(submit('item'),.7)
+  assert.match(await evaluate("document.querySelector('[data-squad-items]').textContent"),/Review field notes/)
+  await caption('Move a task  /  Move work into In progress as teammates get started.')
+  await press(action('stage')+'[data-value=working]',.8)
+  assert.match(await evaluate("document.querySelector('.squad-board section:nth-child(2)').textContent"),/Review field notes/)
+  await caption('Group focus  /  The owner starts one countdown for the whole Squad.')
+  await press(submit('timer'),1.65)
+  assert.equal(await evaluate("document.querySelector('[data-group-clock]').dataset.state"),'running')
+  await press(action('stop'),.65)
+  assert.equal(await evaluate("document.querySelector('[data-group-clock]').dataset.state"),'ready')
+  await caption('Profile privacy  /  Choose what teammates see. Focus minutes and active status are optional.')
+  await press(action('profile'),1)
+  await until(()=>evaluate("Boolean(document.querySelector('[data-squad-form=profile]'))"))
+  await press(form('profile')+' input[name=stats]',.6)
+  await press(submit('profile'),.65)
+  await caption('Invite a teammate  /  Share a single-use link or code. Both expire after 24 hours.')
+  await press(action('back'),.65)
+  await press(action('invite'),1.5)
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Invite code\"]').value"),'PEAK-7K2M9Q')
+  const code=await target(action('copy-code'))
+  await move(code.x,code.y)
+  await hold(2.6)
+}
 try {
   await send('Runtime.enable')
   await send('Page.enable')
   await send('Page.addScriptToEvaluateOnNewDocument',{source:offlineAudio})
+  if(squadScene){
+    const configured=process.env.VITE_SUPABASE_URL??loadEnv('development',process.cwd(),'VITE_').VITE_SUPABASE_URL
+    if(!configured)throw Error('The recording app needs a Supabase URL to enable Squad.')
+    const api=new URL(configured)
+    const key='sb-'+api.hostname.split('.')[0]+'-auth-token'
+    await send('Network.enable')
+    await send('Network.setBlockedURLs',{urls:[api.origin+'/*','wss://'+api.host+'/*']})
+    await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+squadRecordingFixture.toString()+')('+JSON.stringify(api.origin)+','+JSON.stringify(key)+')'})
+  }
   if(notesScene){
     const fixture=JSON.parse(readFileSync(process.env.PEAK_SCENE_FIXTURE,'utf8'))
     await send('Page.addScriptToEvaluateOnNewDocument',{source:'localStorage.setItem("peak.v2",'+JSON.stringify(JSON.stringify(fixture))+');localStorage.setItem("peak.theme","light");'})
@@ -221,17 +294,17 @@ try {
     width:viewport.width,height:viewport.height,deviceScaleFactor:1,mobile:false,
   })
   await send('Emulation.setLocaleOverride',{locale:'en_US'})
-  const launch=new URL(notesScene?'#today':'#home',origin)
+  const launch=new URL(squadScene?'#squad':notesScene?'#today':'#home',origin)
   launch.searchParams.set('recording',String(Date.now()))
   await send('Page.navigate',{url:launch.href})
-  await until(()=>evaluate("!!document.querySelector('#preview-main .next')&&!document.documentElement.hasAttribute('data-peak-loading')"))
+  await until(()=>evaluate(squadScene?"!!document.querySelector('[data-squad-form=create]')":"!!document.querySelector('#preview-main .next')&&!document.documentElement.hasAttribute('data-peak-loading')"))
   if (!notesScene&&await evaluate("localStorage.getItem('peak.v2')!==null")) throw Error('Use a fresh recording profile without any saved Peak data')
   assert.equal(await evaluate('document.documentElement.dataset.theme'),'light')
   await evaluate('document.fonts.ready.then(()=>true)',true)
 
   await evaluate(`(()=>{
     const style=document.createElement('style');
-    style.textContent='html{zoom:1.5} a[href="#squad"],a[href="#account"]{display:none!important}';
+    style.textContent=${JSON.stringify(squadScene?'html{zoom:1.2}':'html{zoom:1.5} a[href="#squad"],a[href="#account"]{display:none!important}')};
     document.head.append(style);
   })()`)
   if(notesScene){
@@ -245,7 +318,9 @@ try {
   })
   await evaluate('window.peakRecordingStart=performance.now()')
   await delay(34)
-  if(notesScene){
+  if(squadScene){
+    await recordSquadScene()
+  }else if(notesScene){
     await recordNotesScene()
   }else{
   await caption('Peak  /  Plan around your energy, focus on one task, and review your day.')

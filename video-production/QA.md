@@ -30,3 +30,9 @@ App cues, captions, and cursor positions after the replacement were shifted by
 Failed and partial attempts are excluded from the published assets.
 
 [Recording instructions](./README.md) - [Timeline](./solo-timeline.json)
+
+## Squad walkthrough
+
+The [Squad demo](../public/guide/peak-squad-walkthrough.mp4) runs 22.4 seconds in one continuous take using fictional data. The fixed 1920 × 990 source and 1920 × 1080 H.264 export each contain 1,344 frames at 60 fps. The export has stereo AAC at 48 kHz, and the complete decode found no black-frame events.
+
+Reviewed a frame from each of the six captions and selected the poster from the same take. The landing Guide and workspace Guide dialog both played the Squad video in browser checks. Starting either Guide video paused the other, and leaving the Guide or closing its dialog stopped playback. The landing Guide fit desktop and phone widths.
