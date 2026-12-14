@@ -287,6 +287,7 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     const invite=new URLSearchParams(hash.split('?')[1]).get('invite')
     if(invite&&uuid.test(invite)){
       pendingInvite=invite
+      attemptedInvite=''
       try{sessionStorage.setItem('peak.squad.invite',invite)}catch{/* Sign-in can still proceed. */}
     }
     render()
@@ -334,7 +335,8 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     await run(async()=>{
       const joined=await joinSquadInvite(client,invite)
       if(session?.user.id!==userId)throw Error('Your account changed. Open the invite again to join.')
-      activeId=joined;clearPendingInvite()
+      activeId=joined
+      if(pendingInvite===invite.value)clearPendingInvite()
       await refresh(true,true)
     },'You joined the squad.')
   }
@@ -435,12 +437,42 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
     if(event.isTrusted&&root?.contains(event.target)&&event.target.matches('[data-squad-form] input[type="checkbox"], [data-squad-form] input[type="file"]'))cue('toggle')
     if(root?.contains(event.target)&&event.target.closest('[data-squad-form="profile"]')){profileDirty=true;profileRevision++}
   })
+  function confirmTaskRemoval(id){
+    if(busy||!session||root.querySelector('[data-squad-delete]'))return
+    const item=items.find((task)=>task.id===id)
+    if(!item||(!isOwner()&&item.created_by!==session.user.id))return
+
+    const squadId=activeId, userId=session.user.id, squadRoot=root
+    const dialog=document.createElement('dialog')
+    dialog.className='overlay'
+    dialog.dataset.squadDelete=''
+    dialog.setAttribute('aria-labelledby','squad-delete-title')
+    dialog.setAttribute('aria-describedby','squad-delete-description')
+    dialog.innerHTML='<form class="sheet t-modal" method="dialog"><h2 id="squad-delete-title">Remove shared task?</h2>'+
+      '<p id="squad-delete-description">“'+safe(item.title)+'” will be removed for everyone in this squad.</p>'+
+      '<div class="actions"><button type="submit" class="btn line" value="cancel" autofocus>Keep task</button>'+
+      '<button type="submit" class="btn primary" value="remove">Remove task</button></div></form>'
+    dialog.addEventListener('close',()=>{
+      const confirmed=dialog.returnValue==='remove'&&dialog.isConnected
+      dialog.remove()
+      if(!confirmed){cue('close');return}
+      if(root!==squadRoot||mode!=='squad'||activeId!==squadId||session?.user.id!==userId)return
+      void run(async()=>{
+        response(await client.from('peak_squad_items').delete().eq('squad_id',squadId).eq('id',id).select('id').single())
+        await refresh(true,true)
+      },'Task removed.')
+    },{once:true})
+    root.append(dialog)
+    dialog.showModal()
+    cue('open')
+  }
   document.addEventListener('click',(event)=>{
     const button=event.target.closest('[data-squad-action]')
     if(!button||!root?.contains(button))return
     const {squadAction:action,id,value,delta,day}=button.dataset
     if(action==='export-guest'){exportGuest();return}
     if(action==='signout'){requestSignOut();return}
+    if(action==='delete'){confirmTaskRemoval(id);return}
     if(action==='show-password'){
       const input=root.querySelector('#auth-password'), visible=input.type==='password'
       input.type=visible?'text':'password';button.textContent=visible?'Hide':'Show';button.setAttribute('aria-pressed',String(visible));cue('toggle');return
@@ -492,7 +524,6 @@ export function createSquad({escape,cue,navigate,focusTotal,clearInviteRoute,aut
         response(await client.rpc('peak_leave',{squad:activeId}))
       }
       if(action==='stage')response(await client.from('peak_squad_items').update({stage:value}).eq('squad_id',activeId).eq('id',id).select('id').single())
-      if(action==='delete')response(await client.from('peak_squad_items').delete().eq('squad_id',activeId).eq('id',id).select('id').single())
       if(action==='stop')response(await client.rpc('peak_group_timer',{squad:activeId,minutes:0}))
       if(!['copy','copy-code','invite','google'].includes(action))await refresh(true,true)
     },action==='copy'?'Invite link copied.':action==='copy-code'?'Invite code copied.':'Saved.')
